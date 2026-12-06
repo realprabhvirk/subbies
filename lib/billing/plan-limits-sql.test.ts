@@ -48,7 +48,7 @@ function sqlLimits(): Map<string, number | null> {
 }
 
 test("every plan limit in plans.ts matches the latest subbies_plan_limit", () => {
-  const sql = sqlLimits();
+  const sql = new Map([...sqlLimits()].filter(([k]) => !k.endsWith(".seats")));
   const expected = new Map<string, number | null>();
   for (const plan of Object.values(PLANS)) {
     for (const [sqlName, tsName] of Object.entries(RESOURCE)) {
@@ -56,6 +56,21 @@ test("every plan limit in plans.ts matches the latest subbies_plan_limit", () =>
     }
   }
   assert.deepEqual(Object.fromEntries(sql), Object.fromEntries(expected));
+});
+
+test("seat limits in plans.ts match the latest subbies_plan_limit", () => {
+  const sql = sqlLimits();
+  for (const plan of Object.values(PLANS)) {
+    assert.equal(sql.get(`${plan.id}.seats`), plan.seats, `${plan.id} seats`);
+  }
+});
+
+test("the SQL seat count includes members and open, unexpired invites", () => {
+  const fn = ASSERT.sql.slice(ASSERT.sql.indexOf("function public.subbies_assert_can_add"));
+  const body = fn.slice(0, fn.indexOf("$$;"));
+  assert.match(body, /p_resource = 'seats'/);
+  assert.match(body, /from public\.company_members m where m\.company_id = p_company_id/);
+  assert.match(body, /i\.accepted_at is null\s+and i\.revoked_at is null and i\.expires_at > now\(\)/);
 });
 
 test("the access statuses match the latest subbies_company_has_access", () => {
