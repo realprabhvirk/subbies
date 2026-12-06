@@ -10,8 +10,9 @@ Start each session with: "Continue the Subbies upgrade from `docs/upgrade/PROGRE
 | 1 Foundation | `feature/upgrade-p1-foundation` | Done. Merged to `main` 2026-11-11 (0021 applied first). |
 | 2 Project workspace | `feature/upgrade-p2-project-workspace` (branched from the Phase 1 branch, which isn't merged) | Done. Merged to `main` 2026-11-11 (0021 and 0022 applied and verified first). |
 | 3 Location and photos | `feature/upgrade-p3-location-photos` (from `main`) | Done. Merged to `main` 2026-11-11 (0022 and 0023 applied to the live database first). Mapbox tokens still to be added in Vercel. |
-| 4 PDF compliance report | `feature/upgrade-p4-pdf` (from `main`) | Done, pushed, not merged. No migration needed. |
-| 5A onwards | | Not started |
+| 4 PDF compliance report | `feature/upgrade-p4-pdf` (from `main`) | Done. Merged to `main`. No migration needed. |
+| 5 Team members | `feature/upgrade-p5-team` (from `main`) | Done. Merged to `main` 2026-12-06 (0024 applied to the live database and verified first). |
+| 6 onwards | | Not started |
 
 ## Before merging Phase 1
 
@@ -150,6 +151,28 @@ The code reads `contractors.archived_at`. Without 0021, the dashboard and contra
 - **Fixed on the way (a live Phase 2 bug):** on Starter the locked tabs' screen-reader text escaped the tab strip's scroll clipping and made project pages 216px too wide at 390px. Each tab link is now `relative`. The shared `PageHeader` action row can now wrap (`min-w-0 max-w-full`).
 - **New dependency:** `@react-pdf/renderer` 4.9.0 (the brief's choice, D2; React 19 compatible; pinned; already on Next's server-external list).
 
+## Phase 5: what shipped
+
+- **Seats:** Starter 1, Business 5, Pro 20. The owner and open invites count. No per-seat billing. Enforced in SQL (`subbies_assert_can_add('seats')` under the company's advisory lock; 20 parallel invites let exactly 4 through).
+- **Roles (enforced in SQL, mirrored in the app):**
+  - Owner: everything, including billing and deleting the company.
+  - Manager: everything except billing, deleting the company and changing the owner. Can invite, remove and re-role members and managers, never the owner.
+  - Member: view, review documents, upload photos, add contractors and send onboarding requests. Can't edit document types, settings, projects, requirements, contractor details or the team.
+- **Migration 0024:** `company_members`, `company_invites` (sha256 of the token only, 7-day expiry), `company_activity`. Every RLS policy now resolves the company through membership. Ten existing RPCs gained a manager check (`SUBBIES_FORBIDDEN`). New RPCs: create/resend/revoke/accept invite, remove member, change role, list members.
+- **App:**
+  - Every write server action checks the role (`requireManager()` / `requireOwner()`), and SQL checks again.
+  - Billing actions, `/onboarding` and `/billing/return` are owner-only. Settings tabs by role (member: Account only).
+  - Members don't see Document types in the nav or on the dashboard home, or edit/delete controls anywhere.
+  - Deleting a member's account removes only their login: no Stripe, no company wipe.
+  - Activity by other people shows as "A team member".
+- **Team page** `/dashboard/settings/team`: seats, invite form, members (role change, remove), pending invites (resend, cancel). Over the cap after a downgrade: everyone keeps access, no new invites, and the page says so. Starter sees the upgrade prompt.
+- **Invite flow** `/invite/[token]`: email through the existing Resend path (per-company daily send cap plus 20 invites an hour). Signed out: create an account with the invited email, or log in. Signed in as someone else, or already in a company: refused with a clear message. Invitees never see plan selection or checkout. A stale invite cookie can't trap anyone (only an open invite redirects).
+- **Pricing:** "Team members (up to 5/20)" on Business/Pro cards, a comparison row ("Owner only" on Starter) and an FAQ.
+- **QA (2026-12-06):**
+  - 478 unit tests, SQL tests 0020 to 0024 plus the 0024 race test, tsc, eslint (app and lib; the two `ads/` script errors predate this phase) and build all pass.
+  - End to end in Chromium against the local Postgres replica with real RLS (a test-only Supabase stand-in), 31/31: invite email, sign up from the link, join, member sees only company A, member blocked from billing, team, onboarding and document types, member's direct invite RPC refused in SQL, 5 of 5 seats then the next invite refused in SQL, removal cuts access (0 rows from the API), company B isolated, the wrong signed-in account refused, 0 px overflow at 390px on the team and invite pages.
+  - Found and fixed: the dashboard home showed members a Document types link that bounced them.
+
 ## Phase 3 follow-up: public token only, map and photos live (2026-11-11)
 
 - **Searched addresses save with only `NEXT_PUBLIC_MAPBOX_TOKEN`.** Before, they needed `MAPBOX_SERVER_TOKEN` for permanent geocoding, and without it a searched address couldn't be saved.
@@ -193,6 +216,10 @@ The code reads `contractors.archived_at`. Without 0021, the dashboard and contra
 - (P3) The upload route uses the signed-in user's Supabase client for Storage, so the company-folder policies are what enforce access. The orphan sweep uses the service role, as other cron jobs do.
 - (P3) Without a session the upload route gets the shared auth helper's redirect to /login (303), not a JSON 401. Nothing is processed.
 
+- (P5) Members can add contractors and send onboarding requests (the brief's "send onboarding requests"). Managers can invite and remove other managers.
+- (P5) One company per user. Accepting needs a confirmed email that matches the invite.
+- (P5) Expiry and escalation emails still go to the owner only.
+
 ## Deviations from the brief
 
 - Plan config stays in `lib/billing/plans.ts` (already imported across the app). `lib/plans.ts` re-exports it.
@@ -222,6 +249,8 @@ The code reads `contractors.archived_at`. Without 0021, the dashboard and contra
 - (P4) The PDF map was tested end to end in Chromium with Mapbox mocked in the browser and no server token: the map arrives in the PDF, and with Mapbox refusing (403) the report still downloads without it. A non-image "map" is ignored, a 2 MB upload gets a 413, Starter gets a 403, and no session redirects to /login. Real Mapbox (the CORS response on the static image) and font tracing on Vercel aren't verified until a deploy downloads a report.
 - (P2) Not exercised end to end: Request, add/remove requirement, Load more, the cron project job, and token upload fan-out. The SQL functions are covered by SQL tests and the engine and register by unit tests.
 
+- (P5) The e2e run used a stand-in for Supabase Auth and REST over the real schema. Not checked live: the real email-confirmation link returning to `/invite/<token>` (the redirect URL must be allowed in Supabase Auth settings), a real Resend delivery, and a real-browser sign-in on production.
+
 ## Env vars
 
 No new env vars in Phase 1 or Phase 2. Phase 3 (add in Vercel, Production and Preview):
@@ -239,14 +268,17 @@ None.
 
 ## Migrations
 
-See `MIGRATIONS.md`. None applied to production by Claude.
+See `MIGRATIONS.md`.
 
 - 2026-11-11: 0021 confirmed applied on the live database. 0022 turned out NOT to be applied there (a status check showed no project_activity table), although its verification was reported as matching, most likely run in another project. 0022 and 0023 were then applied to the live database and checked (all expected values returned). Phase 2 code was built to degrade without 0022 (no requirements, no activity) and did not break.
+
+- 2026-12-06: Claude applied 0023 (it was missing) and 0024 to the live database through the Supabase connector, each after a yes for that migration, and verified both. See `MIGRATIONS.md`.
 
 ## Founder decisions to confirm
 
 - D8: only completed projects are excluded from the project limit (there's no project archive). Confirm, or ask for a project archive in a later phase.
-- D9: Pro seat cap of 10 is in config. Nothing enforces it until the team phase.
+- D9: Pro seat cap is 20 (confirmed 2026-12-06), enforced in SQL.
 - D10: priority support is listed as "Coming soon" on Pro until the `[Priority]` route ships.
-- D11: Manager role sees all projects. Nothing to do until the team phase.
+- D11: Managers and members see all projects. Per-project access would be a later phase.
+- Owner transfer isn't built. Until it is, changing the owner needs a support request.
 - Starter now includes 1 project. Existing Starter customers gain it on deploy.
