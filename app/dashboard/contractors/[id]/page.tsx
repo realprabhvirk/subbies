@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { TabStrip } from "@/app/components/tab-strip";
 import { notFound } from "next/navigation";
 import { Mail, Phone, Briefcase, Hash, FileCheck, History } from "lucide-react";
 
@@ -377,36 +377,27 @@ export default async function ContractorDetailPage(
           wider. The bottom rule is an inset shadow, not a border, so the
           active tab's underline can sit on it without the -mb-px overhang
           that a scroll container would clip. */}
-      <div className="-mx-(--page-padding) flex gap-1 overflow-x-auto px-(--page-padding) shadow-[inset_0_-1px_0_var(--color-line)] sm:mx-0 sm:px-0">
-        {TABS.map((t) => {
-          const active = t.id === tab;
+      <TabStrip
+        ariaLabel="Contractor sections"
+        active={tab}
+        items={TABS.map((t) => {
           const count =
             t.id === "projects" && activeProjectCount > 0
               ? activeProjectCount
               : t.id === "notes" && (notesCount ?? 0) > 0
                 ? (notesCount ?? 0)
                 : null;
-          return (
-            <Link
-              key={t.id}
-              href={`/dashboard/contractors/${contractor.id}?tab=${t.id}`}
-              aria-current={active ? "page" : undefined}
-              className={`flex h-12 shrink-0 items-center gap-2 whitespace-nowrap border-b-[3px] px-4 text-sm transition-colors ${
-                active
-                  ? "border-brand font-semibold text-ink"
-                  : "border-transparent font-medium text-ink-muted hover:border-line-strong hover:text-ink"
-              }`}
-            >
-              {t.label}
-              {count !== null && (
-                <span className="rounded-full bg-surface-muted px-2 font-mono text-2xs text-ink-muted">
-                  {count}
-                </span>
-              )}
-            </Link>
-          );
+          return {
+            key: t.id,
+            href: `/dashboard/contractors/${contractor.id}?tab=${t.id}`,
+            label: t.label,
+            extra:
+              count !== null ? (
+                <span className="rounded-full bg-surface-muted px-2 font-mono text-2xs text-ink-muted">{count}</span>
+              ) : undefined,
+          };
         })}
-      </div>
+      />
 
       {tab === "documents" && (
         <div className="space-y-6">

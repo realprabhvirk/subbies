@@ -1,5 +1,6 @@
 "use client";
 
+import { Segmented as GlassSegmented } from "@/app/components/segmented";
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -27,25 +28,20 @@ export interface RequirementView {
 
 function Segmented({ value, onChange, disabled, label }: { value: boolean; onChange: (v: boolean) => void; disabled?: boolean; label: string }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex rounded-md border border-line-strong bg-surface p-0.5">
-      {[
-        { v: true, text: "Mandatory" },
-        { v: false, text: "Optional" },
-      ].map((o) => (
-        <button
-          key={o.text}
-          type="button"
-          aria-pressed={value === o.v}
-          disabled={disabled}
-          onClick={() => value !== o.v && onChange(o.v)}
-          className={`min-h-10 rounded-[10px] px-3 text-xs font-semibold transition-colors ${
-            value === o.v ? "bg-brand text-white" : "text-ink-muted hover:text-ink"
-          }`}
-        >
-          {o.text}
-        </button>
-      ))}
-    </div>
+    <GlassSegmented
+      size="sm"
+      ariaLabel={label}
+      disabled={disabled}
+      active={value ? "mandatory" : "optional"}
+      onSelect={(key) => {
+        const v = key === "mandatory";
+        if (v !== value) onChange(v);
+      }}
+      items={[
+        { key: "mandatory", label: "Mandatory" },
+        { key: "optional", label: "Optional" },
+      ]}
+    />
   );
 }
 

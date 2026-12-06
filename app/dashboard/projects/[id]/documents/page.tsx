@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Segmented } from "@/app/components/segmented";
 import Link from "next/link";
 import { FileSearch } from "lucide-react";
 
@@ -89,26 +90,11 @@ export default async function ProjectDocumentsPage(props: PageProps<"/dashboard/
 
   return (
     <div className="space-y-5">
-      <nav aria-label="Filter documents by status" className="-mx-1 flex flex-wrap gap-2 px-1">
-        {REGISTER_FILTERS.map((f) => {
-          const active = f.id === filter;
-          return (
-            <Link
-              key={f.id}
-              href={href(f.id)}
-              aria-current={active ? "page" : undefined}
-              className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors ${
-                active ? "border-brand bg-brand text-white" : "border-line-strong bg-surface text-ink hover:bg-surface-muted"
-              }`}
-            >
-              {f.label}
-              <span className={`rounded-full px-2 py-0.5 font-mono text-2xs font-medium ${active ? "bg-white/20 text-white" : "bg-surface-muted text-ink-muted"}`}>
-                {view.counts[f.id]}
-              </span>
-            </Link>
-          );
-        })}
-      </nav>
+      <Segmented
+        ariaLabel="Filter documents by status"
+        active={filter}
+        items={REGISTER_FILTERS.map((f) => ({ key: f.id, label: f.label, href: href(f.id), count: view.counts[f.id] }))}
+      />
 
       {view.rows.length === 0 ? (
         <EmptyState

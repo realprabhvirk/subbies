@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Plus, Users } from "lucide-react";
 
 import { PageHeader } from "@/app/components/page-header";
@@ -7,6 +6,7 @@ import { Avatar } from "@/app/components/avatar";
 import { ListRow, RowList } from "@/app/components/list-row";
 import { complianceTodayUtcMs } from "@/lib/time/compliance-today";
 import { bucketContractors } from "@/lib/dashboard-buckets";
+import { Segmented } from "@/app/components/segmented";
 import { CONTRACTOR_FILTERS, parseContractorFilter, type ContractorFilter } from "@/lib/contractor-filter";
 
 import { createClient } from "@/lib/supabase/server";
@@ -213,32 +213,16 @@ export default async function ContractorsPage(
         />
       ) : (
         <>
-          <nav aria-label="Filter contractors by status" className="-mx-1 flex flex-wrap gap-2 px-1">
-            {CONTRACTOR_FILTERS.map((f) => {
-              const active = f.id === filter;
-              return (
-                <Link
-                  key={f.id}
-                  href={f.id === "all" ? "/dashboard/contractors" : `/dashboard/contractors?status=${f.id}`}
-                  aria-current={active ? "page" : undefined}
-                  className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors duration-[var(--duration-fast)] ${
-                    active
-                      ? "border-brand bg-brand text-white"
-                      : "border-line-strong bg-surface text-ink hover:border-field-line hover:bg-surface-muted"
-                  }`}
-                >
-                  {f.label}
-                  <span
-                    className={`rounded-full px-2 py-0.5 font-mono text-2xs font-medium ${
-                      active ? "bg-white/20 text-white" : "bg-surface-muted text-ink-muted"
-                    }`}
-                  >
-                    {filterCounts[f.id]}
-                  </span>
-                </Link>
-              );
-            })}
-          </nav>
+          <Segmented
+            ariaLabel="Filter contractors by status"
+            active={filter}
+            items={CONTRACTOR_FILTERS.map((f) => ({
+              key: f.id,
+              label: f.label,
+              href: f.id === "all" ? "/dashboard/contractors" : `/dashboard/contractors?status=${f.id}`,
+              count: filterCounts[f.id],
+            }))}
+          />
 
           {visible.length === 0 ? (
             <EmptyState

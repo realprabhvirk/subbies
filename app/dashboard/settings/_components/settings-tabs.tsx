@@ -9,6 +9,7 @@ import { IconDisc } from "@/app/components/icon-disc";
 import { CompanyProfileForm } from "./company-profile-form";
 import { ChangePasswordForm } from "./change-password-form";
 import { DeleteAccountSection } from "./delete-account-section";
+import { TabStrip } from "@/app/components/tab-strip";
 import { BillingPanel, type BillingEntitlementView } from "./billing-panel";
 import type { LimitedResource } from "@/lib/billing/plans";
 import type { BillingPlan } from "@/app/components/plan-cards";
@@ -88,35 +89,30 @@ export function SettingsTabs({
 
   return (
     <>
-      <div className="-mx-(--page-padding) flex gap-1 overflow-x-auto px-(--page-padding) shadow-[inset_0_-1px_0_var(--color-line)] sm:mx-0 sm:px-0">
-        {visibleTabs.map((t) => {
-          const active = t.id === tab;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => switchTab(t.id)}
-              aria-current={active ? "page" : undefined}
-              className={`flex h-12 shrink-0 items-center border-b-[3px] px-4 text-sm transition-colors ${
-                active
-                  ? "border-brand font-semibold text-ink"
-                  : "border-transparent font-medium text-ink-muted hover:border-line-strong hover:text-ink"
-              }`}
-            >
-              {t.label}
-            </button>
-          );
-        })}
-        {role !== "member" && (
-          <Link
-            href="/dashboard/settings/team"
-            className="flex h-12 shrink-0 items-center gap-1.5 border-b-[3px] border-transparent px-4 text-sm font-medium text-ink-muted transition-colors hover:border-line-strong hover:text-ink"
-          >
-            <Users className="h-4 w-4" strokeWidth={2} aria-hidden />
-            Team
-          </Link>
-        )}
-      </div>
+      <TabStrip
+        ariaLabel="Settings sections"
+        active={tab}
+        onSelect={(key) => {
+          if (isTabId(key)) switchTab(key);
+        }}
+        items={[
+          ...visibleTabs.map((t) => ({ key: t.id, label: t.label })),
+          ...(role !== "member"
+            ? [
+                {
+                  key: "team",
+                  href: "/dashboard/settings/team",
+                  label: (
+                    <>
+                      <Users className="h-4 w-4" strokeWidth={2} aria-hidden />
+                      Team
+                    </>
+                  ),
+                },
+              ]
+            : []),
+        ]}
+      />
 
       {allowed.includes("company") && (
       <div className="mt-8 max-w-3xl space-y-6" hidden={tab !== "company"}>
