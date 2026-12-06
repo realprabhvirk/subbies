@@ -22,7 +22,8 @@ import {
 } from "lucide-react";
 
 import { createClient } from "@/lib/supabase/server";
-import { getCompany } from "@/lib/supabase/dal";
+import { getCompany, getRole } from "@/lib/supabase/dal";
+import { canManage } from "@/lib/team/roles";
 import { complianceTodayUtcMs } from "@/lib/time/compliance-today";
 import { bucketContractors, EXPIRING_WINDOW_DAYS } from "@/lib/dashboard-buckets";
 import { relativeTime } from "@/lib/relative-time";
@@ -64,8 +65,10 @@ interface DocRow {
 }
 
 export default async function DashboardPage() {
-  const company = await getCompany();
+  const [company, role] = await Promise.all([getCompany(), getRole()]);
   if (!company) return null;
+  // Members can't edit document types (Phase 5), so don't point them there.
+  const manager = canManage(role);
 
   const supabase = await createClient();
   // The contractor list, the project rollup and the recent activity are
@@ -217,7 +220,7 @@ export default async function DashboardPage() {
     needs: (
       <>
           {total === 0 ? (
-            <GettingStarted />
+            <GettingStarted manager={manager} />
           ) : (
             <SectionCard
               id="needs-you"
@@ -371,7 +374,7 @@ export default async function DashboardPage() {
             <div className="@container"><div className="grid grid-cols-2 gap-4 @xl:grid-cols-4">
               <ActionTile href="/dashboard/contractors/new" icon={UserPlus} label="Add contractor" variant="primary" />
               <ActionTile href="/dashboard/projects" icon={FolderKanban} label="Projects" />
-              <ActionTile href="/dashboard/document-types" icon={FileText} label="Document types" />
+              {manager && <ActionTile href="/dashboard/document-types" icon={FileText} label="Document types" />}
               <ActionTile href="/dashboard/settings" icon={Settings} label="Settings" />
             </div></div>
           </SectionCard>
@@ -510,8 +513,8 @@ export default async function DashboardPage() {
 }
 
 /** First-run card: the three real steps, each pointing at the real page. */
-function GettingStarted() {
-  const steps = [
+function GettingStarted({ manager }: { manager: boolean }) {
+  const allSteps = [
     {
       icon: FileText,
       title: "Set your document checklist",
@@ -534,9 +537,10 @@ function GettingStarted() {
       cta: "Contractors",
     },
   ];
+  const steps = manager ? allSteps : allSteps.filter((step) => step.href !== "/dashboard/document-types");
   return (
-    <SectionCard id="getting-started" icon={ListChecks} tone="brand" title="Get set up in three steps">
-      <ol className="grid gap-4 md:grid-cols-3">
+    <SectionCard id="getting-started" icon={ListChecks} tone="brand" title={`Get set up in ${steps.length === 3 ? "three" : "two"} steps`}>
+      <ol className={`grid gap-4 ${steps.length === 3 ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
         {steps.map((step, i) => (
           <li key={step.title} className="flex flex-col rounded-lg border border-line bg-surface-muted p-5">
             <div className="flex items-center justify-between">
