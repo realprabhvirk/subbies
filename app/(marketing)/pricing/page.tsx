@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Check, X } from "lucide-react";
+import { Check, Minus } from "lucide-react";
 
 import { Band, Section, CtaBand, FaqList, SectionHead, H1 } from "../_components/ui";
 import { InView } from "../_components/motion";
@@ -32,39 +32,29 @@ function limitText(v: number | null): string {
   return v === null ? "Unlimited" : String(v);
 }
 
-const COMPARISON: {
-  label: string;
-  value: (p: (typeof TIERS)[number]) => string;
-  /** Renders a cross instead of the value when the plan doesn't include it. */
-  notIncluded?: (p: (typeof TIERS)[number]) => boolean;
-}[] = [
+type Tier = (typeof TIERS)[number];
+
+/** Rows that actually differ between plans. Anything every plan gets goes in EVERY_PLAN. */
+const LIMIT_ROWS: { label: string; value: (p: Tier) => string; notIncluded?: (p: Tier) => boolean }[] = [
   { label: "Contractors", value: (p) => limitText(p.limits.contractors) },
   { label: "Document types", value: (p) => limitText(p.limits.documentTypes) },
-  {
-    label: "Projects",
-    value: (p) => limitText(p.limits.projects),
-    notIncluded: (p) => isNotIncluded(p.limits.projects),
-  },
+  { label: "Projects", value: (p) => limitText(p.limits.projects), notIncluded: (p) => isNotIncluded(p.limits.projects) },
   // Seats count the owner (Phase 5). Starter is the owner alone.
-  { label: "Team members", value: (p) => (p.seats <= 1 ? "Owner only" : `Up to ${p.seats}`) },
+  { label: "Team", value: (p) => (p.seats <= 1 ? "Just you" : `${p.seats} people`) },
 ];
 
-/** Announced features, marked "Coming soon" wherever a plan will include them. */
-const COMING_SOON = (Object.keys(FEATURE_MIN_PLAN) as PlanFeature[]).filter((f) => !isShipped(f));
+/** Shipped features that not every plan has, in plan order. */
+const FEATURE_ROWS = (Object.keys(FEATURE_MIN_PLAN) as PlanFeature[]).filter(
+  (f) => isShipped(f) && FEATURE_MIN_PLAN[f] !== "starter" && f !== "team",
+);
 
-const INCLUDED: {
-  label: string;
-  included?: (p: (typeof TIERS)[number]) => boolean;
-}[] = [
-  { label: "Contractor onboarding & secure upload links" },
-  { label: "Document review, approval & rejection" },
-  { label: "Compliance status tracking" },
-  { label: "Expiry reminders" },
-  { label: "Project assignment and compliance", included: (p) => !isNotIncluded(p.limits.projects) },
-  { label: "Project map and location", included: (p) => !isNotIncluded(p.limits.projects) },
-  { label: "Jobsite photos (3 per project)", included: (p) => !isNotIncluded(p.limits.projects) },
-  { label: "Email notifications" },
-];
+/** Announced Pro features, listed under the table instead of as rows. */
+const COMING_SOON = (Object.keys(FEATURE_MIN_PLAN) as PlanFeature[]).filter(
+  (f) => !isShipped(f) && FEATURE_MIN_PLAN[f] === "pro",
+);
+
+const EVERY_PLAN =
+  "Secure upload links, document review, expiry reminders, compliance tracking, project map and 3 photos per project.";
 
 // Answers restate what the site already commits to elsewhere (trial terms,
 // plan changes, cancellation, AUD pricing, contractor access). No new claims.
@@ -103,29 +93,19 @@ const CELL = "h-12 px-5 py-2.5 align-middle";
 
 function Yes() {
   return (
-    <span className="inline-flex items-center gap-2 font-medium">
-      <Check className="h-4 w-4 text-brand" strokeWidth={2.5} aria-hidden />
-      Yes
-    </span>
+    <>
+      <Check className="h-5 w-5 text-brand" strokeWidth={2.5} aria-hidden />
+      <span className="sr-only">Included</span>
+    </>
   );
 }
 
 function No() {
   return (
-    <span className="inline-flex items-center gap-2 text-ink-muted">
-      <X className="h-4 w-4 text-ink-subtle" strokeWidth={2.5} aria-hidden />
-      No
-    </span>
-  );
-}
-
-function GroupRow({ label }: { label: string }) {
-  return (
-    <tr className="bg-surface-muted/60">
-      <th scope="colgroup" colSpan={TIERS.length + 1} className="label-caps h-12 px-5 text-left text-ink-muted">
-        {label}
-      </th>
-    </tr>
+    <>
+      <Minus className="h-5 w-5 text-ink-subtle" strokeWidth={2} aria-hidden />
+      <span className="sr-only">Not included</span>
+    </>
   );
 }
 
@@ -221,8 +201,7 @@ export default function PricingPage() {
               </tr>
             </thead>
             <tbody className="[&_td]:border-b [&_td]:border-line [&_th]:border-b [&_th]:border-line [&_tr:last-child>*]:border-b-0">
-              <GroupRow label="Limits" />
-              {COMPARISON.map((row) => (
+              {LIMIT_ROWS.map((row) => (
                 <tr key={row.label}>
                   <th scope="row" className={`${CELL} text-left font-medium text-ink-muted`}>
                     {row.label}
@@ -237,37 +216,31 @@ export default function PricingPage() {
                   ))}
                 </tr>
               ))}
-              <GroupRow label="Included" />
-              {INCLUDED.map((feature) => (
-                <tr key={feature.label}>
-                  <th scope="row" className={`${CELL} text-left font-medium text-ink-muted`}>
-                    {feature.label}
-                  </th>
-                  {TIERS.map((t) => {
-                    const included = feature.included ? feature.included(t) : true;
-                    return (
-                      <td key={t.id} className={`${CELL} ${t.featured ? "bg-brand-tint/30" : ""}`}>
-                        {included ? <Yes /> : <No />}
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-              {COMING_SOON.length > 0 && <GroupRow label="Coming soon" />}
-              {COMING_SOON.map((feature) => (
+              {FEATURE_ROWS.map((feature) => (
                 <tr key={feature}>
                   <th scope="row" className={`${CELL} text-left font-medium text-ink-muted`}>
                     {FEATURE_LABEL[feature]}
                   </th>
                   {TIERS.map((t) => (
                     <td key={t.id} className={`${CELL} ${t.featured ? "bg-brand-tint/30" : ""}`}>
-                      {can(t.id, feature) ? <ComingSoon /> : <No />}
+                      {can(t.id, feature) ? <Yes /> : <No />}
                     </td>
                   ))}
                 </tr>
               ))}
             </tbody>
           </table>
+        </div>
+        <div className="mt-6 space-y-2 text-[15px] text-ink-muted">
+          <p>
+            <span className="font-semibold text-ink">Every plan:</span> {EVERY_PLAN}
+          </p>
+          {COMING_SOON.length > 0 && (
+            <p>
+              <span className="font-semibold text-ink">Coming to Pro:</span>{" "}
+              {COMING_SOON.map((f) => FEATURE_LABEL[f].toLowerCase()).join(", ").replace(/^./, (c) => c.toUpperCase())}.
+            </p>
+          )}
         </div>
       </Band>
 
