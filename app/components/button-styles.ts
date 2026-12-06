@@ -24,7 +24,7 @@ export type ButtonSize = "sm" | "md" | "lg" | "cta";
 
 const VARIANT: Record<ButtonVariant, string> = {
   primary:
-    "bg-brand text-white border border-brand hover:bg-brand-hover hover:border-brand-hover active:bg-brand-active",
+    "bg-[linear-gradient(180deg,var(--color-accent-600),var(--color-accent-500))] text-white border border-brand shadow-[inset_0_1px_0_rgb(255_255_255/0.14)] hover:bg-[linear-gradient(180deg,color-mix(in_oklch,var(--color-accent-600)_85%,white),var(--color-accent-600))] hover:border-brand-hover active:bg-brand-active",
   secondary:
     "bg-surface text-ink border border-line-strong hover:border-field-line hover:bg-surface-muted",
   ghost:
@@ -51,7 +51,7 @@ const SIZE: Record<ButtonSize, string> = {
   sm: "h-10 px-4 text-xs gap-1.5",
   md: "h-12 px-5 text-sm gap-2",
   lg: "h-12 px-6 text-base gap-2",
-  cta: "h-11 px-5 text-[15px] gap-2",
+  cta: "h-11 px-5 text-xs gap-2",
 };
 
 // The big marketing buttons get a soft shadow and a 1px lift on hover

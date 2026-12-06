@@ -18,10 +18,10 @@
       shrink on phones through the :root overrides below
     - layout constants: 16.5rem rail, 4.5rem top bar, 80rem content width
 
-  Type: Mona Sans (variable, with a width axis) for everything - normal width
-  for reading, semi-expanded for headings and big numbers - plus JetBrains
-  Mono for reference data (dates in tables, ABNs, file names). Loaded via
-  next/font in app/layout.tsx; never @import a font here.
+  Type: Bricolage Grotesque for headings, big numbers and the wordmark;
+  Mona Sans for everything you read, including reference data (dates,
+  counts, ABNs) with lining figures. Loaded via next/font in app/layout.tsx;
+  never @import a font here. The text floor is 14px; secondary text is 16px.
 
   The whole app is written against the semantic utility names (bg-surface,
   text-ink, border-line, bg-brand, rounded-card, the status colours ...), so
@@ -33,10 +33,12 @@
 @theme {
   --font-sans: var(--font-mona), ui-sans-serif, system-ui, -apple-system,
     "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --font-display: var(--font-mona), ui-sans-serif, system-ui, -apple-system,
-    "Segoe UI", Roboto, Arial, sans-serif;
-  --font-mono: var(--font-jetbrains), ui-monospace, "SF Mono", Menlo, Consolas,
-    monospace;
+  --font-display: var(--font-bricolage), var(--font-mona), ui-sans-serif,
+    system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  /* No monospace in the product any more: "mono" is Mona Sans with lining,
+     proportional figures, so dates and counts read as part of the sentence. */
+  --font-mono: var(--font-mona), ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 
   /* Warm neutral ramp */
   --color-warm-0: oklch(99% 0.002 90);
@@ -61,6 +63,10 @@
   --color-accent-500: #1E3A5F;
   --color-accent-600: #2C4F7C;
   --color-accent-700: #16283F;
+  /* Spark: a brighter blue for highlights only (eyebrow dots, gradients,
+     the featured plan glow). Never for text on cream, never for status. */
+  --color-spark: oklch(58% 0.19 258);
+  --color-spark-soft: oklch(92% 0.045 258);
 
   /* Sidebar — near-black navy with a cool blue cast. Its own token set, not
      derived from the warm neutral ramp or the accent scale, because it's the
@@ -142,10 +148,10 @@
      people who aren't at a desk. The numbered steps below are what existing
      components use (text-sm IS the body size); the semantic sizes after them
      are what new surfaces should reach for. */
-  --text-2xs: 0.8125rem; /* 13px - eyebrow labels, counts. Never smaller than 12. */
-  --text-2xs--line-height: 1.125rem;
-  --text-xs: 0.9375rem; /* 15px - secondary text, meta, hints */
-  --text-xs--line-height: 1.375rem;
+  --text-2xs: 0.875rem; /* 14px - eyebrow labels, counts. The floor. */
+  --text-2xs--line-height: 1.25rem;
+  --text-xs: 1rem; /* 16px - secondary text, meta, hints */
+  --text-xs--line-height: 1.5rem;
   --text-sm: 1.0625rem; /* 17px - body copy, buttons, list-row names */
   --text-sm--line-height: 1.6rem;
   --text-base: 1.1875rem; /* 19px - lead paragraphs */
@@ -167,8 +173,8 @@
 
   /* Semantic sizes. page-title, hero and stat get smaller on phones (see the
      :root overrides below the theme block). */
-  --text-eyebrow: 0.8125rem; /* 13px uppercase, tracked */
-  --text-eyebrow--line-height: 1.125rem;
+  --text-eyebrow: 0.875rem; /* 14px uppercase, tracked */
+  --text-eyebrow--line-height: 1.25rem;
   --text-nav: 1.125rem; /* 18px semibold */
   --text-nav--line-height: 1.5rem;
   --text-card-title: 1.75rem; /* 28px */
@@ -204,7 +210,7 @@
      carries a faint lift; real elevation is for things that float, and
      --shadow-md is the hover lift for clickable cards only. */
   --shadow-sm:
-    0 1px 2px oklch(17% 0.007 30 / 0.04), 0 6px 20px oklch(17% 0.007 30 / 0.05);
+    0 1px 2px oklch(17% 0.007 30 / 0.05), 0 8px 24px -6px oklch(17% 0.007 30 / 0.08);
   --shadow-md:
     0 2px 4px oklch(17% 0.007 30 / 0.05), 0 14px 36px oklch(17% 0.007 30 / 0.1);
   --shadow-lg:
@@ -236,8 +242,8 @@
   /* Width-axis settings for Mona Sans. Headings and figures are set
      semi-expanded — the sturdy, signage-like proportion that is the
      typographic signature of the product. Body text stays at 100%. */
-  --font-stretch-display: 112%;
-  --font-stretch-wide: 118%;
+  --font-stretch-display: 100%;
+  --font-stretch-wide: 100%;
 }
 
 @media (max-width: 39.99rem) {
@@ -266,6 +272,13 @@
 
   body {
     background-color: var(--color-canvas);
+    /* A faint cool glow from the top right: depth without a pattern. */
+    background-image: radial-gradient(
+      70rem 34rem at 92% -12%,
+      color-mix(in oklch, var(--color-spark-soft) 70%, transparent),
+      transparent 70%
+    );
+    background-repeat: no-repeat;
     color: var(--color-ink);
     font-family: var(--font-sans);
     line-height: 1.5;
@@ -279,16 +292,16 @@
   h3,
   h4 {
     font-family: var(--font-display);
-    font-stretch: var(--font-stretch-display);
+    font-optical-sizing: auto;
     color: var(--color-ink);
-    line-height: 1.2;
-    letter-spacing: -0.015em;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
     font-weight: 650;
     text-wrap: balance;
   }
 
   h1 {
-    letter-spacing: -0.025em;
+    letter-spacing: -0.035em;
     font-weight: 700;
   }
 
@@ -297,11 +310,15 @@
   }
 
   /* Tabular / technical values */
+  /* Reference values (dates, counts, ABNs): the body face with lining
+     figures, a touch heavier so they still scan as data. Not tabular:
+     Mona Sans' tabular zero is slashed. */
   .font-mono,
   [data-mono] {
     font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
+    font-variant-numeric: lining-nums proportional-nums;
     font-stretch: normal;
+    font-weight: 500;
     letter-spacing: 0;
   }
 
@@ -340,7 +357,7 @@
   /* Semi-expanded display setting — headings, figures, the wordmark. */
   .font-display {
     font-family: var(--font-display);
-    font-stretch: var(--font-stretch-display);
+    font-optical-sizing: auto;
   }
   .stretch-wide {
     font-stretch: var(--font-stretch-wide);
@@ -354,10 +371,28 @@
      in a lone figure. Columns of numbers use the mono face instead. */
   .figure {
     font-family: var(--font-display);
-    font-stretch: var(--font-stretch-wide);
-    font-weight: 650;
-    letter-spacing: -0.03em;
+    font-optical-sizing: auto;
+    font-variant-numeric: lining-nums;
+    font-weight: 700;
+    letter-spacing: -0.035em;
     line-height: 1;
+  }
+
+  /* Eyebrow with a small spark dot: section labels on marketing pages. */
+  .eyebrow-dot::before {
+    content: "";
+    display: inline-block;
+    width: 0.5em;
+    height: 0.5em;
+    margin-right: 0.6em;
+    border-radius: 999px;
+    background: var(--color-spark);
+    vertical-align: 0.08em;
+  }
+
+  /* Resting card surface: soft lift plus a 1px top highlight. */
+  .surface-raised {
+    box-shadow: var(--shadow-sm), inset 0 1px 0 rgb(255 255 255 / 0.9);
   }
 
   /* Size-specific tracking for display text (large type wants negative). */
@@ -369,8 +404,8 @@
   .label-caps {
     font-size: var(--text-2xs);
     line-height: var(--text-2xs--line-height);
-    font-weight: 600;
-    letter-spacing: 0.06em;
+    font-weight: 650;
+    letter-spacing: 0.07em;
     text-transform: uppercase;
   }
 

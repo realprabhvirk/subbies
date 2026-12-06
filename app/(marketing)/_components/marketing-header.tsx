@@ -39,7 +39,7 @@ export function MarketingHeader() {
                 key={l.href}
                 href={l.href}
                 aria-current={active ? "page" : undefined}
-                className={`relative inline-flex min-h-11 items-center rounded-md px-3 text-[15px] font-medium transition-colors ${
+                className={`relative inline-flex min-h-11 items-center rounded-md px-3 text-xs font-medium transition-colors ${
                   active ? "text-ink" : "text-ink-muted hover:bg-surface-muted hover:text-ink"
                 }`}
               >
@@ -53,7 +53,7 @@ export function MarketingHeader() {
         <div className="hidden items-center gap-3 md:flex">
           <Link
             href="/login"
-            className="inline-flex min-h-11 items-center rounded-md px-3 text-[15px] font-medium text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink"
+            className="inline-flex min-h-11 items-center rounded-md px-3 text-xs font-medium text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink"
           >
             Log in
           </Link>

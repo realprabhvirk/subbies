@@ -42,7 +42,10 @@ export default function LandingPage() {
         <Section className="grid grid-cols-[minmax(0,1fr)] items-center gap-14 py-14 sm:py-20 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:gap-16">
           <div>
             <h1 className="rise max-w-[15ch] text-[2.375rem] leading-[1.02] tracking-display sm:text-5xl lg:text-[3.5rem] xl:text-[4rem]">
-              Stop chasing paperwork. Know who&apos;s cleared for site.
+              Stop chasing paperwork.{" "}
+              <span className="box-decoration-clone bg-[linear-gradient(transparent_64%,var(--color-spark-soft)_64%,var(--color-spark-soft)_92%,transparent_92%)] text-brand">
+                Know who&apos;s cleared for site.
+              </span>
             </h1>
             <p className="rise mt-6 max-w-[30rem] text-lg text-ink-muted [--anim-delay:120ms]">
               Collect insurance, licences and workers comp from your
