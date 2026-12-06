@@ -227,7 +227,7 @@ select
   (select count(*) from public.companies c
     where not exists (select 1 from public.company_members m where m.company_id = c.id and m.role = 'owner')) as companies_without_owner_row,
   (select count(*) from pg_policies where schemaname in ('public', 'storage')
-    and coalesce(qual, '') || coalesce(with_check, '') ~ 'user_id = .*auth\.uid') = 1 as only_insert_policy_uses_user_id,
+    and coalesce(qual, '') || coalesce(with_check, '') ~* 'user_id') = 1 as only_insert_policy_uses_user_id,
   public.subbies_plan_limit('business', 'seats') as business_seats,
   public.subbies_plan_limit('pro', 'seats') as pro_seats,
   'business_team=' || public.subbies_plan_has_feature('business', 'team') as team_on_business;
