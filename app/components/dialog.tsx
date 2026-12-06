@@ -41,7 +41,7 @@ export function DialogFrame({
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
       <div
-        className="dialog-backdrop absolute inset-0 bg-warm-900/45"
+        className="dialog-backdrop absolute inset-0 bg-warm-900/35 backdrop-blur-[6px]"
         onClick={closeDisabled ? undefined : onClose}
       />
       <div
@@ -49,7 +49,7 @@ export function DialogFrame({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={describedById}
-        className={`dialog-panel relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-xl border border-line bg-surface shadow-xl sm:rounded-xl ${
+        className={`dialog-panel relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-xl border border-white/80 bg-surface shadow-[inset_0_1px_0_white,0_30px_80px_-20px_rgb(22_40_63/0.45),0_8px_24px_-8px_rgb(22_40_63/0.2)] sm:rounded-xl ${
           size === "xl" ? "sm:max-w-3xl" : size === "lg" ? "sm:max-w-xl" : "sm:max-w-md"
         }`}
       >

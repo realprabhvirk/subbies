@@ -65,7 +65,7 @@ export function NotificationsBell({
       </button>
 
       {open && (
-        <div className="absolute right-0 z-50 mt-2 w-[22rem] max-w-[calc(100vw-1.5rem)] origin-top-right overflow-hidden rounded-card border border-line bg-surface text-ink shadow-lg">
+        <div className="glass-pop pop-panel absolute right-0 z-50 mt-2 w-[22rem] max-w-[calc(100vw-1.5rem)] origin-top-right overflow-hidden rounded-card text-ink">
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
             <p className="label-caps text-ink-muted">Notifications</p>
           </div>

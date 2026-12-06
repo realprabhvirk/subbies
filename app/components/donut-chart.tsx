@@ -17,7 +17,8 @@ export interface DonutSegment {
 }
 
 const SIZE = 220;
-const STROKE = 34;
+// A slimmer ring leaves a roomy centre for the total and its label.
+const STROKE = 20;
 const RADIUS = (SIZE - STROKE) / 2;
 const CIRC = 2 * Math.PI * RADIUS;
 
@@ -38,9 +39,11 @@ export function DonutChart({
     .join(", ")}`;
 
   let offset = 0;
-  // A hairline gap between segments, only when there is more than one.
+  // Rounded segment ends with a clear gap between them; a single segment is
+  // a plain closed ring.
   const visible = segments.filter((s) => s.value > 0);
-  const gap = visible.length > 1 ? 3 : 0;
+  const multi = visible.length > 1;
+  const gap = multi ? 8 : 0;
 
   return (
     <div className={`relative mx-auto aspect-square ${className}`}>
@@ -48,20 +51,21 @@ export function DonutChart({
         viewBox={`0 0 ${SIZE} ${SIZE}`}
         role="img"
         aria-label={alt}
-        className="h-full w-full -rotate-90"
+        className="donut-in h-full w-full -rotate-90"
       >
         <circle
           cx={SIZE / 2}
           cy={SIZE / 2}
           r={RADIUS}
           fill="none"
-          stroke="var(--color-line)"
+          stroke="var(--color-surface-muted)"
           strokeWidth={STROKE}
         />
         {total > 0 &&
           visible.map((s) => {
             const length = (s.value / total) * CIRC;
-            const dash = Math.max(length - gap, 0.5);
+            // Round caps add half the stroke at each end, so take it back off.
+            const dash = multi ? Math.max(length - gap - STROKE, 0.5) : length;
             const circle = (
               <circle
                 key={s.key}
@@ -71,8 +75,9 @@ export function DonutChart({
                 fill="none"
                 stroke={s.color}
                 strokeWidth={STROKE}
+                strokeLinecap={multi ? "round" : "butt"}
                 strokeDasharray={`${dash} ${CIRC - dash}`}
-                strokeDashoffset={-offset}
+                strokeDashoffset={-(offset + (multi ? (gap + STROKE) / 2 : 0))}
               />
             );
             offset += length;
@@ -83,8 +88,8 @@ export function DonutChart({
         aria-hidden
         className="absolute inset-0 flex flex-col items-center justify-center text-center"
       >
-        <span className="figure text-5xl text-ink">{total}</span>
-        <span className="mt-1 max-w-[9ch] text-xs leading-tight text-ink-muted">{centerLabel}</span>
+        <span className="figure text-[3.25rem] text-ink">{total}</span>
+        <span className="mt-1.5 max-w-[10ch] text-xs font-medium leading-tight text-ink-muted">{centerLabel}</span>
       </div>
     </div>
   );
@@ -98,15 +103,13 @@ export function DonutLegend({ segments }: { segments: DonutSegment[] }) {
         <li key={s.key} className="flex items-center gap-3 text-sm">
           <span
             aria-hidden
-            className="h-3.5 w-3.5 shrink-0 rounded-full"
-            style={{ backgroundColor: s.color }}
+            className="h-3 w-3 shrink-0 rounded-full ring-4"
+            style={{ backgroundColor: s.color, ["--tw-ring-color" as string]: `color-mix(in oklch, ${s.color} 18%, transparent)` }}
           />
           <span className="min-w-0 flex-1 text-ink">{s.label}</span>
-          <span className="font-mono text-xs font-medium text-ink">
-            {s.value}
-            <span className="ml-1.5 text-ink-muted">
-              ({total > 0 ? Math.round((s.value / total) * 100) : 0}%)
-            </span>
+          <span className="font-display text-base font-bold text-ink">{s.value}</span>
+          <span className="w-12 rounded-full bg-surface-muted py-0.5 text-center text-2xs font-semibold text-ink-muted">
+            {total > 0 ? Math.round((s.value / total) * 100) : 0}%
           </span>
         </li>
       ))}

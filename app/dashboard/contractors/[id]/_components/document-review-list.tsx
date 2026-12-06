@@ -180,7 +180,7 @@ function ActionsMenu({
       </IconButton>
 
       {open && (
-        <div className="absolute right-0 z-20 mt-1 w-56 origin-top-right overflow-hidden rounded-card border border-line bg-surface p-1 shadow-lg">
+        <div className="glass-pop pop-panel absolute right-0 z-20 mt-1 w-56 origin-top-right overflow-hidden rounded-card p-1">
           {resendable &&
             item(
               // An approved copy stays valid; what's being asked for is a fresh one.

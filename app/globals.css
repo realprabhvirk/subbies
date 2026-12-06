@@ -487,12 +487,19 @@
   @keyframes subbies-backdrop-in {
     from {
       opacity: 0;
+      backdrop-filter: blur(0);
     }
   }
   @keyframes subbies-panel-in {
     from {
       opacity: 0;
-      transform: translateY(8px) scale(0.985);
+      transform: translateY(14px) scale(0.96);
+    }
+  }
+  /* Phones: dialogs are bottom sheets, so they rise from the bottom edge. */
+  @keyframes subbies-sheet-up {
+    from {
+      transform: translateY(100%);
     }
   }
   @keyframes subbies-sheet-in {
@@ -500,14 +507,39 @@
       transform: translateX(-100%);
     }
   }
+  @keyframes subbies-pop {
+    from {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.95);
+    }
+  }
   .dialog-backdrop {
-    animation: subbies-backdrop-in var(--duration-slow) var(--ease-out) both;
+    animation: subbies-backdrop-in 320ms var(--ease-glide) both;
   }
   .dialog-panel {
-    animation: subbies-panel-in var(--duration-slow) var(--ease-out) both;
+    animation: subbies-panel-in var(--duration-glide) var(--ease-glide) both;
+  }
+  @media (max-width: 39.99rem) {
+    .dialog-panel {
+      animation: subbies-sheet-up var(--duration-glide) var(--ease-glide) both;
+    }
   }
   .drawer-panel {
-    animation: subbies-sheet-in var(--duration-slow) var(--ease-out) both;
+    animation: subbies-sheet-in var(--duration-glide) var(--ease-glide) both;
+  }
+  /* Donut charts settle into place on load. */
+  @keyframes subbies-donut-in {
+    from {
+      opacity: 0;
+      rotate: -150deg;
+    }
+  }
+  .donut-in {
+    animation: subbies-donut-in 700ms var(--ease-glide) both;
+  }
+  /* Dropdowns and popovers: scale in from their anchor corner. */
+  .pop-panel {
+    animation: subbies-pop 260ms var(--ease-glide) both;
   }
 }
 

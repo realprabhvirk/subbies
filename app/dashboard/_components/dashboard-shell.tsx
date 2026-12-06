@@ -266,7 +266,7 @@ export function DashboardShell({
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div
-            className="dialog-backdrop absolute inset-0 bg-warm-900/55"
+            className="dialog-backdrop absolute inset-0 bg-warm-900/40 backdrop-blur-[6px]"
             onClick={() => setMobileOpen(false)}
           />
           <div

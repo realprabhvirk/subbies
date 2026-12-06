@@ -278,7 +278,7 @@ export default async function DashboardPage() {
     overview: (
           <SectionCard id="overview" icon={ChartPie} tone="brand" title="Compliance overview">
             <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-6">
-              <DonutChart segments={segments} centerLabel="Total contractors" className="w-44 shrink-0" />
+              <DonutChart segments={segments} centerLabel="Contractors" className="w-48 shrink-0" />
               <div className="min-w-56 flex-1">
                 {total === 0 ? (
                   <div>
