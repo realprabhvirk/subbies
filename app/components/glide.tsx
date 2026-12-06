@@ -89,6 +89,8 @@ const VARIANT = {
   glass: "glass-thumb rounded-full",
   /** Frosted pill on navy: the sidebar. */
   dark: "glass-thumb-dark rounded-md",
+  /** A soft brand wash behind a hovered card (plan picker). */
+  tint: "-z-10 bg-brand-tint/70",
   /** A 3px brand bar under the selected tab. */
   underline: "rounded-full bg-brand",
 } as const;

@@ -1,6 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import { Check } from "lucide-react";
+
+import { GlideThumb, useGlide } from "@/app/components/glide";
 
 import { Button } from "@/app/components/button";
 import type { PlanId } from "@/lib/billing/plans";
@@ -34,14 +37,24 @@ export function PlanCards({
   // One rate card, three columns divided by rules — read across like a price
   // list, not three floating tiles. The featured plan is marked by a steel
   // bar along its top edge and a caps label, not by being bigger.
+  const [hovered, setHovered] = useState<PlanId | null>(null);
+  const glide = useGlide(hovered ?? plans.find((p) => p.featured)?.id ?? null);
   return (
-    <div className="grid overflow-hidden rounded-card border border-line bg-surface lg:grid-cols-3">
+    <div className="relative isolate grid overflow-hidden rounded-card border border-line bg-surface lg:grid-cols-3">
+      {/* A soft wash rests on the featured plan and glides to whichever plan
+          you point at or tab into. */}
+      <GlideThumb glide={glide} variant="tint" />
       {plans.map((plan, i) => (
         <div
           key={plan.id}
+          ref={glide.ref(plan.id)}
+          onMouseEnter={() => setHovered(plan.id)}
+          onMouseLeave={() => setHovered(null)}
+          onFocus={() => setHovered(plan.id)}
+          onBlur={() => setHovered(null)}
           className={`relative flex flex-col p-6 sm:p-7 ${
             i > 0 ? "border-t border-line lg:border-l lg:border-t-0" : ""
-          } ${plan.featured ? "bg-brand-tint/40" : ""}`}
+          }`}
         >
           {plan.featured && (
             <span aria-hidden className="absolute inset-x-0 top-0 h-1 bg-brand" />

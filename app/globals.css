@@ -227,6 +227,10 @@
      soft deceleration: quick to leave, gentle to land. */
   --ease-glide: cubic-bezier(0.22, 1, 0.36, 1);
   --duration-glide: 420ms;
+  /* Every Tailwind transition-* utility without its own easing uses the
+     glide curve, so hovers, lifts and fades all feel like the sliders. */
+  --default-transition-timing-function: var(--ease-glide);
+  --default-transition-duration: 220ms;
 
   --duration-fast: 150ms;
   --duration-base: 200ms;
@@ -526,6 +530,16 @@
   }
   .drawer-panel {
     animation: subbies-sheet-in var(--duration-glide) var(--ease-glide) both;
+  }
+  /* Dashboard pages fade up on navigation (app/dashboard/template.tsx). */
+  @keyframes subbies-page-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+  .page-in {
+    animation: subbies-page-in 360ms var(--ease-glide) both;
   }
   /* Donut charts settle into place on load. */
   @keyframes subbies-donut-in {
