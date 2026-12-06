@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Check } from "lucide-react";
 
-import { Band, Section, SectionHead, H1, PrimaryLink, SecondaryLink, CtaBand, FaqList } from "../_components/ui";
+import { Band, Glow, Section, SectionHead, H1, PrimaryLink, SecondaryLink, CtaBand, FaqList } from "../_components/ui";
 import { InView, StoryScroller } from "../_components/motion";
 import { UploadPreview } from "../_components/upload-preview";
 import { ReminderPreview } from "../_components/reminder-preview";
@@ -97,9 +97,12 @@ const FAQ = [
 export default function HowItWorksPage() {
   return (
     <>
-      <Section className="grid grid-cols-[minmax(0,1fr)] items-center gap-14 py-16 sm:py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16">
+      <Section className="relative isolate grid grid-cols-[minmax(0,1fr)] items-center gap-14 py-16 sm:py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16">
         <div>
-          <h1 className={`rise max-w-[18ch] ${H1}`}>The paperwork problem, solved from both sides.</h1>
+          <p className="rise label-caps eyebrow-dot mb-5 text-brand">How it works</p>
+          <h1 className={`rise max-w-[18ch] ${H1}`}>
+            The paperwork problem, <span className="text-brand">solved from both sides.</span>
+          </h1>
           <p className="rise mt-6 max-w-[34rem] text-lg text-ink-muted [--anim-delay:120ms]">
             Fast for you, almost effortless for your contractors, and current long after.
           </p>
@@ -109,7 +112,9 @@ export default function HowItWorksPage() {
           </div>
         </div>
         {/* Both sides: the contractor's phone, and your review of what they sent. */}
-        <div aria-hidden className="relative mx-auto hidden w-full max-w-[34rem] sm:block">
+        <div aria-hidden className="relative isolate mx-auto hidden w-full max-w-[34rem] sm:block">
+          <Glow className="right-0 top-0 h-80 w-80" />
+          <Glow tone="soft" className="-left-10 bottom-0 h-64 w-64" />
           <div className="rise w-[62%] [--anim-delay:150ms]">
             <UploadPreview />
           </div>
@@ -123,17 +128,20 @@ export default function HowItWorksPage() {
         <StoryScroller steps={STEPS} />
       </Band>
 
-      <Band tone="canvas" innerClassName="py-section">
+      <Band tone="canvas" className="relative isolate overflow-hidden" innerClassName="py-section">
+        <Glow tone="soft" className="-right-40 top-10 h-[28rem] w-[28rem]" />
         <InView>
           <SectionHead label="Why it works" title="Built for one job, done properly." />
         </InView>
-        <ol className="mt-12 divide-y divide-line border-y border-line">
+        <ol className="mt-12 grid gap-5 sm:grid-cols-2">
           {DIFFERENT.map((d, i) => (
-            <li key={d.title}>
-              <InView delay={i * 100} className="grid gap-2 py-7 sm:grid-cols-[4rem_minmax(0,1fr)_minmax(0,1fr)] sm:items-baseline sm:gap-8">
-                <span className="font-mono text-sm text-ink-subtle">0{i + 1}</span>
-                <p className="font-display text-2xl font-semibold leading-tight sm:text-[1.75rem]">{d.title}</p>
-                <p className="text-lg text-ink-muted">{d.body}</p>
+            <li key={d.title} className="flex">
+              <InView delay={(i % 2) * 100} className="surface-raised flex flex-1 flex-col rounded-card border border-line bg-surface p-6 sm:p-8">
+                <span className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-brand font-display text-lg font-bold text-white shadow-md">
+                  {i + 1}
+                </span>
+                <p className="mt-5 font-display text-2xl font-bold leading-tight sm:text-[1.75rem]">{d.title}</p>
+                <p className="mt-2 text-lg text-ink-muted">{d.body}</p>
               </InView>
             </li>
           ))}

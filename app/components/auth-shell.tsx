@@ -1,7 +1,11 @@
 import Link from "next/link";
 import Image from "next/image";
 
+import { Check, CircleCheck } from "lucide-react";
+
 import { Logo } from "@/app/components/logo";
+
+const PERKS = ["Contractors upload from any phone", "Reminders before anything expires", "See who's cleared for every site"];
 
 /**
  * The shared frame for login, signup, the password screens and plan selection.
@@ -87,15 +91,38 @@ function PhotoPanel({ wide }: { wide: boolean }) {
       />
       <div
         aria-hidden
-        className="absolute inset-0 bg-gradient-to-b from-sidebar-bg/80 via-sidebar-bg/25 to-sidebar-bg/90"
+        className="absolute inset-0 bg-gradient-to-b from-sidebar-bg/85 via-sidebar-bg/40 to-sidebar-bg/95"
       />
+      <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-spark opacity-35 blur-3xl" />
       <div className="relative flex h-full flex-col justify-between p-10 xl:p-14">
         <Link href="/" prefetch={false} aria-label="Subbies home" className="self-start rounded-md">
           <Logo tone="inverse" height={40} />
         </Link>
-        <p className="rise max-w-md font-display text-4xl font-bold leading-[1.08] tracking-display text-sidebar-ink [--anim-delay:200ms] xl:text-5xl">
-          Compliance builds progress.
-        </p>
+        {!wide && (
+          <div aria-hidden className="pop-in flex w-fit items-center gap-3 self-end rounded-full border border-white/15 bg-white/10 py-2 pl-2 pr-5 text-sidebar-ink shadow-xl backdrop-blur-md [--anim-delay:700ms]">
+            <span className="grid h-9 w-9 place-items-center rounded-full bg-approved text-white">
+              <CircleCheck className="h-5 w-5" strokeWidth={2.25} />
+            </span>
+            <span className="text-sm font-semibold">Harbour Concreting cleared for site</span>
+          </div>
+        )}
+        <div>
+          <p className="rise max-w-md font-display text-4xl font-bold leading-[1.05] tracking-display text-sidebar-ink [--anim-delay:200ms] xl:text-[3.25rem]">
+            Compliance builds progress.
+          </p>
+          {!wide && (
+            <ul className="rise mt-7 space-y-3 text-base text-sidebar-ink [--anim-delay:320ms]">
+              {PERKS.map((p) => (
+                <li key={p} className="flex items-center gap-3">
+                  <span className="grid h-6 w-6 place-items-center rounded-full bg-white/15">
+                    <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden />
+                  </span>
+                  {p}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </div>
     </aside>
   );

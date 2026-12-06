@@ -25,13 +25,13 @@ export function MarketingHeader() {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-canvas">
+    <header className="sticky top-0 z-40 border-b border-line/70 bg-canvas/80 backdrop-blur-lg backdrop-saturate-150">
       <div className={`${CONTAINER} flex h-16 items-center justify-between gap-6 lg:h-[72px]`}>
         <Link href="/" aria-label="Subbies home" className="rounded-md">
           <Logo size="brand" priority />
         </Link>
 
-        <nav aria-label="Main" className="hidden items-center gap-2 md:flex">
+        <nav aria-label="Main" className="hidden items-center gap-1 rounded-full border border-line bg-surface/70 p-1 shadow-sm md:flex">
           {LINKS.map((l) => {
             const active = pathname === l.href;
             return (
@@ -39,12 +39,11 @@ export function MarketingHeader() {
                 key={l.href}
                 href={l.href}
                 aria-current={active ? "page" : undefined}
-                className={`relative inline-flex min-h-11 items-center rounded-md px-3 text-xs font-medium transition-colors ${
-                  active ? "text-ink" : "text-ink-muted hover:bg-surface-muted hover:text-ink"
+                className={`inline-flex min-h-10 items-center rounded-full px-4 text-xs font-semibold transition-colors ${
+                  active ? "bg-brand text-white shadow-sm" : "text-ink-muted hover:bg-brand-tint hover:text-brand"
                 }`}
               >
                 {l.label}
-                {active && <span aria-hidden className="absolute inset-x-3.5 bottom-1 h-0.5 rounded-full bg-brand" />}
               </Link>
             );
           })}
@@ -53,11 +52,11 @@ export function MarketingHeader() {
         <div className="hidden items-center gap-3 md:flex">
           <Link
             href="/login"
-            className="inline-flex min-h-11 items-center rounded-md px-3 text-xs font-medium text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink"
+            className="inline-flex min-h-11 items-center rounded-full px-4 text-xs font-semibold text-ink-muted transition-colors hover:bg-brand-tint hover:text-brand"
           >
             Log in
           </Link>
-          <Link href="/signup" className={buttonClasses("primary", "cta", "group")}>
+          <Link href="/signup" className={buttonClasses("primary", "cta", "group rounded-full")}>
             Start free trial
             <ArrowRight className="h-4 w-4 transition-transform duration-[var(--duration-fast)] group-hover:translate-x-0.5" strokeWidth={2.25} aria-hidden />
           </Link>
@@ -76,7 +75,7 @@ export function MarketingHeader() {
       </div>
 
       {open && (
-        <div id="mobile-nav" className="border-t border-line bg-canvas md:hidden">
+        <div id="mobile-nav" className="border-t border-line bg-canvas/95 backdrop-blur-lg md:hidden">
           <nav aria-label="Main" className={`${CONTAINER} flex flex-col pb-6 pt-2`}>
             {LINKS.map((l) => (
               <Link
@@ -84,9 +83,10 @@ export function MarketingHeader() {
                 href={l.href}
                 onClick={() => setOpen(false)}
                 aria-current={pathname === l.href ? "page" : undefined}
-                className="flex min-h-14 items-center border-b border-line font-display text-lg font-semibold text-ink"
+                className={`flex min-h-14 items-center justify-between border-b border-line font-display text-xl font-bold ${pathname === l.href ? "text-brand" : "text-ink"}`}
               >
                 {l.label}
+                <ArrowRight className="h-5 w-5 text-brand" strokeWidth={2.25} aria-hidden />
               </Link>
             ))}
             <div className="mt-6 grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">

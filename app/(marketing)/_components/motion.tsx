@@ -84,7 +84,16 @@ export function StoryScroller({ steps }: { steps: StoryStep[] }) {
     <div className="lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-20">
       <div aria-hidden className="hidden lg:block">
         <div className="sticky top-24 h-[min(36rem,calc(100svh-8rem))]">
-          <div className="story-stage relative h-full overflow-hidden rounded-[28px] border border-line bg-surface-muted">
+          <div
+            data-surface="sidebar"
+            className="relative isolate h-full overflow-hidden rounded-[28px] bg-sidebar-bg shadow-xl"
+          >
+            <div className="pointer-events-none absolute -right-20 -top-24 -z-10 h-80 w-80 rounded-full bg-spark opacity-40 blur-3xl" />
+            <div className="pointer-events-none absolute -bottom-32 -left-16 -z-10 h-72 w-72 rounded-full bg-spark opacity-20 blur-3xl" />
+            <div
+              className="pointer-events-none absolute inset-0 -z-10 opacity-[0.07]"
+              style={{ backgroundImage: "radial-gradient(white 1px, transparent 1px)", backgroundSize: "22px 22px" }}
+            />
             {steps.map((s, i) => (
               <div
                 key={s.title}
@@ -98,7 +107,7 @@ export function StoryScroller({ steps }: { steps: StoryStep[] }) {
               {steps.map((s, i) => (
                 <span
                   key={s.title}
-                  className={`h-1.5 rounded-full transition-all duration-500 ${i === active ? "w-8 bg-brand" : "w-3 bg-line-strong"}`}
+                  className={`h-1.5 rounded-full transition-all duration-500 ${i === active ? "w-8 bg-white" : "w-3 bg-white/25"}`}
                 />
               ))}
             </div>
@@ -116,13 +125,28 @@ export function StoryScroller({ steps }: { steps: StoryStep[] }) {
             }}
             className="flex flex-col justify-center py-10 first:pt-6 lg:min-h-[70svh] lg:py-0"
           >
-            <div className={`transition-opacity duration-500 ${i === active ? "" : "lg:opacity-35"}`}>
-              <span className="font-mono text-sm text-brand">0{i + 1}</span>
-              <h3 className="mt-3 text-2xl leading-tight sm:text-[2rem]">{s.title}</h3>
+            <div
+              className={`relative border-l-[3px] pl-6 transition-[opacity,border-color] duration-500 sm:pl-8 ${
+                i === active ? "border-brand" : "border-line lg:opacity-40"
+              }`}
+            >
+              <span
+                className={`inline-flex h-11 w-11 items-center justify-center rounded-full font-display text-lg font-bold transition-colors duration-500 ${
+                  i === active ? "bg-brand text-white shadow-md" : "bg-brand-tint text-brand"
+                }`}
+              >
+                {i + 1}
+              </span>
+              <h3 className="mt-4 text-[1.75rem] leading-tight sm:text-[2.25rem]">{s.title}</h3>
               <div className="mt-3 max-w-[36ch] text-lg text-ink-muted">{s.body}</div>
             </div>
             <InView anim="scale" className="mt-8 lg:hidden">
-              <div aria-hidden className="story-stage rounded-[24px] border border-line bg-surface-muted px-5 py-8">
+              <div
+                aria-hidden
+                data-surface="sidebar"
+                className="relative isolate overflow-hidden rounded-[24px] bg-sidebar-bg px-5 py-8 shadow-lg"
+              >
+                <div className="pointer-events-none absolute -right-16 -top-16 -z-10 h-56 w-56 rounded-full bg-spark opacity-40 blur-3xl" />
                 <div className="mx-auto w-full max-w-sm">{s.visual}</div>
               </div>
             </InView>

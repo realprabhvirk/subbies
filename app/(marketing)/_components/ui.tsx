@@ -1,6 +1,8 @@
+import Link from "next/link";
 import { ArrowRight, Plus } from "lucide-react";
 
 import { ButtonLink } from "@/app/components/button";
+import { TRIAL_DAYS } from "@/lib/billing/plans";
 
 /** 12px caps label above a section heading. */
 export function Eyebrow({
@@ -11,6 +13,36 @@ export function Eyebrow({
   className?: string;
 }) {
   return <p className={`label-caps eyebrow-dot text-brand ${className}`}>{children}</p>;
+}
+
+/**
+ * Decorative blurred glow. Purely visual (aria-hidden), positioned by the
+ * caller with className (e.g. "-right-24 -top-24"). The parent needs
+ * `relative isolate overflow-hidden`.
+ */
+export function Glow({ className = "", tone = "spark" }: { className?: string; tone?: "spark" | "soft" }) {
+  return (
+    <div
+      aria-hidden
+      className={`pointer-events-none absolute -z-10 rounded-full blur-3xl ${
+        tone === "spark" ? "bg-spark opacity-30" : "bg-spark-soft opacity-80"
+      } ${className}`}
+    />
+  );
+}
+
+/** A small rounded announcement link: "New · Invite your team →". */
+export function AnnouncePill({ href, tag, children, className = "" }: { href: string; tag: string; children: React.ReactNode; className?: string }) {
+  return (
+    <Link
+      href={href}
+      className={`group inline-flex max-w-full items-center gap-2.5 rounded-full border border-brand-tint-line bg-surface/80 py-1 pl-1 pr-3.5 text-xs font-medium text-ink shadow-sm backdrop-blur transition-colors hover:border-brand ${className}`}
+    >
+      <span className="rounded-full bg-brand px-2.5 py-0.5 text-2xs font-semibold text-white">{tag}</span>
+      <span className="truncate">{children}</span>
+      <ArrowRight className="h-4 w-4 shrink-0 text-brand transition-transform duration-[var(--duration-fast)] group-hover:translate-x-0.5" strokeWidth={2.25} aria-hidden />
+    </Link>
+  );
 }
 
 /** Eases its children in as they scroll into view (progressive, never hides). */
@@ -183,10 +215,15 @@ export function CtaBand({
   secondary?: { href: string; label: string } | null;
 }) {
   return (
-    <Band tone="navy" innerClassName="py-section">
+    <Band tone="navy" className="relative isolate overflow-hidden" innerClassName="py-section">
+      <Glow className="-left-32 -top-40 h-96 w-96" />
+      <Glow className="-bottom-48 right-0 h-[28rem] w-[28rem] opacity-25" />
       <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
         <div className="max-w-2xl">
-          <h2 className={`${H2} text-sidebar-ink`}>{heading}</h2>
+          <p className="mb-5 inline-flex items-center rounded-full bg-white/10 px-3 py-1 text-2xs font-semibold text-sidebar-ink">
+            {TRIAL_DAYS} days free · cancel any time
+          </p>
+          <h2 className="text-[2.25rem] leading-[1.05] tracking-display text-sidebar-ink sm:text-5xl lg:text-[3.5rem]">{heading}</h2>
           <p className="mt-3 max-w-[52ch] text-lg text-sidebar-ink-muted">{sub}</p>
         </div>
         <div className="flex shrink-0 flex-col gap-3 sm:flex-row">
@@ -215,14 +252,17 @@ export function CtaBand({
  */
 export function FaqList({ items, className = "" }: { items: { q: string; a: string }[]; className?: string }) {
   return (
-    <div className={`divide-y divide-line border-y border-line ${className}`}>
+    <div className={`space-y-3 ${className}`}>
       {items.map((item) => (
-        <details key={item.q} className="group">
-          <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-6 rounded-md py-4 text-base font-semibold sm:text-lg [&::-webkit-details-marker]:hidden">
+        <details
+          key={item.q}
+          className="group rounded-lg border border-line bg-surface px-5 transition-[border-color,box-shadow] duration-[var(--duration-base)] open:border-brand-tint-line open:shadow-md sm:px-6"
+        >
+          <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-6 rounded-md py-4 text-base font-semibold sm:text-lg [&::-webkit-details-marker]:hidden">
             {item.q}
             <span
               aria-hidden
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line-strong text-brand transition-transform duration-[var(--duration-fast)] group-open:rotate-45 motion-reduce:transition-none"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-tint text-brand transition-[transform,background-color,color] duration-[var(--duration-fast)] group-open:rotate-45 group-open:bg-brand group-open:text-white motion-reduce:transition-none"
             >
               <Plus className="h-5 w-5" strokeWidth={2.25} />
             </span>
