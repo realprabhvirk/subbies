@@ -226,5 +226,7 @@ test("team seats are sold from the seat config", () => {
   assert.ok(PLANS.business.features.includes(teamLine(PLANS.business.seats)));
   assert.ok(PLANS.pro.features.includes(teamLine(PLANS.pro.seats)));
   assert.ok(!PLANS.starter.features.some((f) => f.startsWith("Team members")));
-  assert.equal(teamLine(5), "Team members (up to 5)");
+  assert.equal(teamLine(5), "Up to 5 team members");
+  assert.equal(teamLine(1), "1 user");
+  assert.ok(PLANS.starter.features.includes("1 user"));
 });

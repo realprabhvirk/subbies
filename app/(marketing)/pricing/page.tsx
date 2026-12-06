@@ -40,7 +40,7 @@ const LIMIT_ROWS: { label: string; value: (p: Tier) => string; notIncluded?: (p:
   { label: "Document types", value: (p) => limitText(p.limits.documentTypes) },
   { label: "Projects", value: (p) => limitText(p.limits.projects), notIncluded: (p) => isNotIncluded(p.limits.projects) },
   // Seats count the owner (Phase 5). Starter is the owner alone.
-  { label: "Team", value: (p) => (p.seats <= 1 ? "Just you" : `${p.seats} people`) },
+  { label: "Team members", value: (p) => (p.seats <= 1 ? "Just you" : `Up to ${p.seats}`) },
 ];
 
 /**
@@ -48,6 +48,7 @@ const LIMIT_ROWS: { label: string; value: (p: Tier) => string; notIncluded?: (p:
  * a row so the table stays short. A row shows only once all its features ship.
  */
 const FEATURE_ROW_GROUPS: { label: string; features: PlanFeature[] }[] = [
+  { label: "Invite your team, with roles", features: ["team"] },
   { label: "PDF compliance reports", features: ["pdfExport"] },
   { label: "Requirements, register and activity", features: ["requirements", "documentRegister", "activityView"] },
 ];
@@ -74,7 +75,7 @@ const FAQ = [
   },
   {
     q: "Can my team use Subbies?",
-    a: "Yes, on Business (up to 5 people) and Pro (up to 20), counting the owner. Everyone signs in with their own account. Managers can run the setup and the team; members review documents and send requests. Starter is for one person.",
+    a: "Yes, on Business (up to 5 people) and Pro (up to 20), counting the owner. Invite people by email and they sign in with their own account. Owners handle billing. Managers can run the setup and the team. Members review documents, add contractors and send requests. Starter is for one person.",
   },
   {
     q: "Can I change plan later?",

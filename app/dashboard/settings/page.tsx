@@ -4,7 +4,9 @@ import { PageHeader } from "@/app/components/page-header";
 import { getCompanyContext, getUser } from "@/lib/supabase/dal";
 import { getEntitlement, getUsageCounts } from "@/lib/billing/entitlements";
 import { reconcileCompanyFromStripe } from "@/lib/billing/sync";
-import { PLANS, PLAN_IDS } from "@/lib/billing/plans";
+import { PLANS, PLAN_IDS, limitFor } from "@/lib/billing/plans";
+import { createClient } from "@/lib/supabase/server";
+import { seatUsage } from "@/lib/team/seats";
 import { SettingsTabs } from "./_components/settings-tabs";
 import { isTabId, tabsForRole, type TabId } from "./tabs";
 
@@ -60,10 +62,15 @@ export default async function SettingsPage(
     );
   }
 
-  const [entitlement, usage] = await Promise.all([
+  const [entitlement, usage, seatRows] = await Promise.all([
     getEntitlement(company.id),
     getUsageCounts(company.id),
+    // Seats only show on Billing, which is the owner's alone.
+    role === "owner" ? loadSeatRows(company.id) : Promise.resolve(null),
   ]);
+  const seats = seatRows
+    ? seatUsage(seatRows.members, seatRows.invites, Math.max(1, limitFor(entitlement.plan, "seats") ?? 1))
+    : null;
 
   return (
     <div className="space-y-6">
@@ -90,6 +97,7 @@ export default async function SettingsPage(
         }}
         usage={usage}
         limits={entitlement.limits}
+        seats={seats ? { used: seats.used, limit: seats.limit } : null}
         plans={PLAN_IDS.map((id) => ({
           id,
           name: PLANS[id].name,
@@ -104,4 +112,23 @@ export default async function SettingsPage(
       />
     </div>
   );
+}
+
+/** Members plus open invites, the same count the seat check in SQL uses. */
+async function loadSeatRows(companyId: string) {
+  const supabase = await createClient();
+  const [members, invites] = await Promise.all([
+    supabase.from("company_members").select("id", { count: "exact", head: true }).eq("company_id", companyId),
+    supabase
+      .from("company_invites")
+      .select("accepted_at, revoked_at, expires_at")
+      .eq("company_id", companyId)
+      .is("accepted_at", null)
+      .is("revoked_at", null),
+  ]);
+  if (members.error || invites.error) {
+    console.error("settings: seat count failed", { members: members.error?.code, invites: invites.error?.code });
+    return null;
+  }
+  return { members: members.count ?? 0, invites: invites.data ?? [] };
 }

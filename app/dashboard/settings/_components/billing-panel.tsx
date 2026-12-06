@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CreditCard, Users, FileText, FolderKanban, type LucideIcon } from "lucide-react";
+import { CreditCard, Users, UsersRound, FileText, FolderKanban, type LucideIcon } from "lucide-react";
 
 import { Alert } from "@/app/components/alert";
 import { Button } from "@/app/components/button";
@@ -61,12 +61,15 @@ export function BillingPanel({
   entitlement,
   usage,
   limits,
+  seats,
   plans,
   checkout,
 }: {
   entitlement: BillingEntitlementView;
   usage: Record<LimitedResource, number>;
   limits: Record<LimitedResource, number | null>;
+  /** Members plus open invites against the plan's seat cap (Phase 5). */
+  seats: { used: number; limit: number } | null;
   plans: BillingPlan[];
   checkout: "success" | "cancelled" | null;
 }) {
@@ -260,7 +263,7 @@ export function BillingPanel({
         <h3 id="usage-heading" className="font-display text-card-title font-semibold">
           Usage
         </h3>
-        <div className="mt-4 grid gap-4 sm:grid-cols-3">
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {(Object.keys(RESOURCE_LABEL) as LimitedResource[]).map((r) => {
             const limit = limits[r];
             const used = usage[r];
@@ -292,9 +295,27 @@ export function BillingPanel({
               />
             );
           })}
+          {seats && (
+            <StatTile
+              tone="brand"
+              icon={UsersRound}
+              label="Team members"
+              value={seats.used}
+              caption={
+                seats.limit <= 1
+                  ? "Business and Pro add a team"
+                  : seats.used >= seats.limit
+                    ? `All ${seats.limit} seats in use`
+                    : `of ${seats.limit} on your plan`
+              }
+              progress={seats.limit > 1 ? Math.min(1, seats.used / seats.limit) : undefined}
+              progressLabel={seats.limit > 1 ? `${seats.used} of ${seats.limit} seats used` : undefined}
+              href="/dashboard/settings/team"
+            />
+          )}
         </div>
         <p className="mt-3 text-xs text-ink-muted">
-          Archived contractors and completed projects don&apos;t count towards your plan.
+          Archived contractors and completed projects don&apos;t count towards your plan. Pending invites hold a team seat.
         </p>
       </section>
     </div>

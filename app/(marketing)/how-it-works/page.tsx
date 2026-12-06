@@ -6,6 +6,7 @@ import { InView, StoryScroller } from "../_components/motion";
 import { UploadPreview } from "../_components/upload-preview";
 import { ReminderPreview } from "../_components/reminder-preview";
 import { RequestPreview, ReviewPreview } from "../_components/step-previews";
+import { PLANS } from "@/lib/billing/plans";
 
 export const metadata: Metadata = {
   title: "How Subbies works",
@@ -56,6 +57,10 @@ const DIFFERENT = [
   { title: "No contractor sign-up.", body: "Account creation is where onboarding stalls. It's gone." },
   { title: "Approval, not storage.", body: "A shared drive holds files. Subbies tells you who's cleared." },
   { title: "Tied to your jobs.", body: "See whether everyone on a site is compliant right now." },
+  {
+    title: "Your whole team.",
+    body: `On Business and Pro, invite up to ${PLANS.business.seats} or ${PLANS.pro.seats} people. Each gets their own login and a role.`,
+  },
 ];
 
 const FAQ = [
@@ -78,6 +83,10 @@ const FAQ = [
   {
     q: "What happens when a document expires?",
     a: "Subbies reminds the contractor ahead of time on your schedule, escalates to you if they don't respond, and reflects the lapse on your dashboard.",
+  },
+  {
+    q: "Can my office manager or site supervisor use it too?",
+    a: `Yes, on Business and Pro. Invite them by email from Settings → Team. Managers can set things up and manage the team; members can review documents and send requests. Only the owner sees billing.`,
   },
   {
     q: "Is there a free trial?",
