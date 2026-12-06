@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 
 import { Logo } from "@/app/components/logo";
+import { GlideThumb, useGlide, type Glide } from "@/app/components/glide";
 import { Spinner } from "@/app/components/spinner";
 import { Avatar, initialsOf } from "@/app/components/avatar";
 import { SignOutButton } from "./sign-out-button";
@@ -62,23 +63,31 @@ function NavIcon({ Icon }: { Icon: LucideIcon }) {
 function NavLink({
   item,
   active,
+  current,
+  glide,
   onNavigate,
 }: {
   item: NavItem;
+  /** The glass thumb is on this item (a click moves it before the route changes). */
   active: boolean;
+  /** This is the page you're on. */
+  current: boolean;
+  glide: Glide;
   onNavigate?: () => void;
 }) {
   return (
     <Link
       href={item.href}
-      onClick={onNavigate}
-      aria-current={active ? "page" : undefined}
-      // The active item is a filled brand-navy pill, white text; everything
-      // else is quiet. 56px tall so it is an easy target at arm's length.
-      className={`flex h-14 items-center gap-3.5 rounded-md px-4 text-nav font-semibold transition-colors duration-[var(--duration-fast)] ${
-        active
-          ? "bg-brand text-white"
-          : "text-sidebar-ink-muted hover:bg-sidebar-bg-elevated hover:text-sidebar-ink"
+      ref={glide.ref(item.href)}
+      onClick={() => {
+        glide.select(item.href);
+        onNavigate?.();
+      }}
+      aria-current={current ? "page" : undefined}
+      // A frosted glass thumb glides under the selected item (GlideThumb in
+      // the nav). 56px tall so it is an easy target at arm's length.
+      className={`relative z-10 flex h-14 items-center gap-3.5 rounded-md px-4 text-nav font-semibold transition-colors duration-300 ${
+        active ? "text-white" : "text-sidebar-ink-muted hover:text-sidebar-ink"
       }`}
     >
       <NavIcon Icon={item.icon} />
@@ -122,21 +131,27 @@ export function DashboardShell({
   const section = [...mainNav, ...ACCOUNT_NAV].find((item) =>
     isActive(pathname, item),
   );
+  // Two glides: the rail and the mobile drawer are separate DOM trees.
+  const railGlide = useGlide(section?.href ?? null);
+  const drawerGlide = useGlide(mobileOpen ? (section?.href ?? null) : null);
 
   /**
    * One sidebar body, rendered twice — fixed rail on desktop, drawer on
    * mobile. Same markup and same tokens both times, so the rail can't drift
    * from the drawer as either one gets edited.
    */
-  const sidebarBody = (onNavigate?: () => void) => (
+  const sidebarBody = (glide: Glide, onNavigate?: () => void) => (
     <>
-      <nav aria-label="Main" className="flex-1 overflow-y-auto px-4 py-5">
+      <nav aria-label="Main" className="relative flex-1 overflow-y-auto px-4 py-5">
+        <GlideThumb glide={glide} variant="dark" />
         <div className="flex flex-col gap-1.5">
           {mainNav.map((item) => (
             <NavLink
               key={item.href}
               item={item}
-              active={isActive(pathname, item)}
+              active={glide.selected === item.href}
+              current={isActive(pathname, item)}
+              glide={glide}
               onNavigate={onNavigate}
             />
           ))}
@@ -149,7 +164,9 @@ export function DashboardShell({
             <NavLink
               key={item.href}
               item={item}
-              active={isActive(pathname, item)}
+              active={glide.selected === item.href}
+              current={isActive(pathname, item)}
+              glide={glide}
               onNavigate={onNavigate}
             />
           ))}
@@ -221,7 +238,7 @@ export function DashboardShell({
             <Logo tone="inverse" height={36} priority />
           </Link>
         </div>
-        {sidebarBody()}
+        {sidebarBody(railGlide)}
       </aside>
 
       {/* Mobile header */}
@@ -267,7 +284,7 @@ export function DashboardShell({
                 <X className="h-6 w-6" strokeWidth={2} />
               </button>
             </div>
-            {sidebarBody(() => setMobileOpen(false))}
+            {sidebarBody(drawerGlide, () => window.setTimeout(() => setMobileOpen(false), 280))}
           </div>
         </div>
       )}
@@ -278,7 +295,7 @@ export function DashboardShell({
             avatar. No search field and no company switcher: the app has
             neither feature, and a control that does nothing is worse than
             no control. */}
-        <header className="sticky top-0 z-20 hidden h-(--header-height) items-center justify-between gap-4 border-b border-line bg-canvas/90 px-8 text-ink-muted backdrop-blur-sm lg:flex">
+        <header className="glass-header sticky top-0 z-20 hidden h-(--header-height) items-center justify-between gap-4 border-b border-line/70 px-8 text-ink-muted lg:flex">
           <p className="flex min-w-0 items-center gap-2.5 text-sm">
             <span className="truncate font-medium text-ink-muted">{companyName}</span>
             {section && (
@@ -294,7 +311,7 @@ export function DashboardShell({
             {notificationsSlot}
             <Link
               href="/dashboard/settings"
-              className="flex h-12 max-w-72 items-center gap-2.5 rounded-md border border-line-strong bg-surface px-4 text-sm font-semibold text-ink shadow-sm transition-colors hover:border-field-line"
+              className="glass-bar flex h-12 max-w-72 items-center gap-2.5 rounded-full px-5 text-sm font-semibold text-ink transition-transform duration-[var(--duration-base)] hover:-translate-y-px"
             >
               <Building2 className="h-5 w-5 shrink-0 text-ink-muted" strokeWidth={1.75} aria-hidden />
               <span className="truncate">{companyName}</span>
