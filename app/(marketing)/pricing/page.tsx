@@ -45,6 +45,8 @@ const COMPARISON: {
     value: (p) => limitText(p.limits.projects),
     notIncluded: (p) => isNotIncluded(p.limits.projects),
   },
+  // Seats count the owner (Phase 5). Starter is the owner alone.
+  { label: "Team members", value: (p) => (p.seats <= 1 ? "Owner only" : `Up to ${p.seats}`) },
 ];
 
 /** Announced features, marked "Coming soon" wherever a plan will include them. */
@@ -74,6 +76,10 @@ const FAQ = [
   {
     q: "Do you charge per contractor?",
     a: "No. Each plan is one monthly price. The table above shows how many contractors, document types and projects each plan includes.",
+  },
+  {
+    q: "Can my team use Subbies?",
+    a: "Yes, on Business (up to 5 people) and Pro (up to 20), counting the owner. Everyone signs in with their own account. Managers can run the setup and the team; members review documents and send requests. Starter is for one person.",
   },
   {
     q: "Can I change plan later?",
