@@ -32,7 +32,7 @@ export function ContactForm() {
   return (
     <form
       action={formAction}
-      className="space-y-5 rounded-card border border-line bg-surface p-6 shadow-sm sm:p-8"
+      className="space-y-5 rounded-card border border-line bg-surface p-6 shadow-xl sm:p-8"
     >
       {/* Honeypot */}
       <div aria-hidden className="hidden">
