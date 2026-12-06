@@ -1,18 +1,19 @@
 import type { Metadata } from "next";
-import { Mona_Sans, JetBrains_Mono } from "next/font/google";
+import { Bricolage_Grotesque, Mona_Sans } from "next/font/google";
 import "./globals.css";
 
 import { getSiteUrl } from "@/lib/site-url";
 
 /*
-  One variable Mona Sans file carries every weight AND width the product
-  uses: body/UI text at its normal width, headings and big numbers
-  semi-expanded (see --font-stretch-display in globals.css). Only the latin
-  subset is preloaded.
-
-  (Archivo was trialled first for the same width axis and rejected: its
-  stylised ampersand reads as a "6", and trade business names are full of
-  them — "K & J Carpentry", "Plumbing & Gas".)
+  Two faces:
+  - Mona Sans (variable) for everything you read: body, UI, tables, figures
+    in rows. Normal width.
+  - Bricolage Grotesque (variable, optical size axis) for headings, big
+    numbers and the wordmark. It gives the product its personality; the
+    optical size axis keeps it tight at hero sizes and open at card titles.
+  Only the latin subset is preloaded. Reference data (dates, ABNs, counts)
+  used to be set in JetBrains Mono; it read like a terminal, so it's now
+  Mona Sans with lining figures (see .font-mono in globals.css).
 */
 const sans = Mona_Sans({
   subsets: ["latin"],
@@ -21,11 +22,10 @@ const sans = Mona_Sans({
   display: "swap",
 });
 
-/* Reference data only — ABNs, dates in tables, file names. Two weights. */
-const mono = JetBrains_Mono({
+const display = Bricolage_Grotesque({
   subsets: ["latin"],
-  weight: ["400", "500"],
-  variable: "--font-jetbrains",
+  axes: ["opsz", "wdth"],
+  variable: "--font-bricolage",
   display: "swap",
 });
 
@@ -61,7 +61,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${sans.variable} ${mono.variable} h-full`}
+      className={`${sans.variable} ${display.variable} h-full`}
       data-scroll-behavior="smooth"
     >
       <body className="min-h-full antialiased">{children}</body>

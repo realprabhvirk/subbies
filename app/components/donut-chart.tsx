@@ -102,7 +102,7 @@ export function DonutLegend({ segments }: { segments: DonutSegment[] }) {
             style={{ backgroundColor: s.color }}
           />
           <span className="min-w-0 flex-1 text-ink">{s.label}</span>
-          <span className="font-mono text-xs font-medium tabular-nums text-ink">
+          <span className="font-mono text-xs font-medium text-ink">
             {s.value}
             <span className="ml-1.5 text-ink-muted">
               ({total > 0 ? Math.round((s.value / total) * 100) : 0}%)

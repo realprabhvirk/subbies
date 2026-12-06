@@ -94,7 +94,7 @@ const FAQ = [
   },
 ];
 
-const CELL = "h-12 px-5 py-2.5 align-middle";
+const CELL = "h-16 px-5 py-3 align-middle";
 
 function Yes() {
   return (
@@ -129,43 +129,59 @@ export default function PricingPage() {
       <Section className="pb-16 lg:pb-20">
         {/* Three equal-height cards; the button sits on each card's floor so
             all three line up whatever the feature count. */}
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-3 lg:gap-8">
-          {TIERS.map((tier, i) => (
+        <div className="grid grid-cols-[minmax(0,1fr)] items-stretch gap-6 lg:grid-cols-3 lg:gap-8 lg:py-4">
+          {TIERS.map((tier, i) => {
+            // The featured plan is the one dark card: the page's single loud moment.
+            const dark = tier.featured;
+            return (
             <InView key={tier.id} delay={i * 100} className="flex">
             <div
-              className={`relative flex flex-1 flex-col overflow-hidden rounded-card border bg-surface p-6 sm:p-8 ${
-                tier.featured ? "border-brand shadow-lg ring-1 ring-brand" : "border-line"
+              data-surface={dark ? "sidebar" : undefined}
+              className={`relative isolate flex flex-1 flex-col overflow-hidden rounded-card border p-6 sm:p-8 ${
+                dark
+                  ? "border-sidebar-bg bg-sidebar-bg text-sidebar-ink shadow-xl lg:-my-4 lg:py-12"
+                  : "surface-raised border-line bg-surface"
               }`}
             >
-              {tier.tag ? (
-                <p className="label-caps mb-3 text-brand">{tier.tag}</p>
-              ) : (
-                <p aria-hidden className="label-caps invisible mb-3 hidden lg:block">&nbsp;</p>
+              {dark && (
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute -right-24 -top-24 -z-10 h-72 w-72 rounded-full bg-spark opacity-35 blur-3xl"
+                />
               )}
-              <h2 className="text-xl sm:text-2xl">{tier.name}</h2>
-              <p className="mt-2 min-h-12 text-base text-ink-muted">{tier.blurb}</p>
-              <p className="mt-6 flex items-baseline gap-2">
-                <span className="figure text-5xl leading-none">A${tier.amount}</span>
-                <span className="text-base text-ink-muted">/ month</span>
+              {tier.tag ? (
+                <p className={`mb-4 inline-flex w-fit items-center rounded-full px-3 py-1 text-2xs font-semibold ${dark ? "bg-white/12 text-sidebar-ink" : "bg-brand-tint text-brand"}`}>
+                  {tier.tag}
+                </p>
+              ) : (
+                <p aria-hidden className="invisible mb-4 hidden py-1 text-2xs lg:block">&nbsp;</p>
+              )}
+              <h2 className={`text-2xl sm:text-[2rem] ${dark ? "text-sidebar-ink" : ""}`}>{tier.name}</h2>
+              <p className={`mt-2 min-h-12 text-base ${dark ? "text-sidebar-ink-muted" : "text-ink-muted"}`}>{tier.blurb}</p>
+              <p className="mt-7 flex items-baseline gap-2">
+                <span className="figure text-6xl leading-none">A${tier.amount}</span>
+                <span className={`text-base ${dark ? "text-sidebar-ink-muted" : "text-ink-muted"}`}>/ month</span>
               </p>
-              <ul className="mt-7 divide-y divide-line border-y border-line text-[15px]">
+              <ul className={`mt-8 space-y-3.5 text-sm ${dark ? "text-sidebar-ink" : ""}`}>
                 {tier.features.map((f) => (
-                  <li key={f} className="flex items-start gap-2.5 py-2.5">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand" strokeWidth={2.5} aria-hidden />
+                  <li key={f} className="flex items-start gap-3">
+                    <span className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full ${dark ? "bg-white/12" : "bg-brand-tint"}`}>
+                      <Check className={`h-3.5 w-3.5 ${dark ? "text-sidebar-ink" : "text-brand"}`} strokeWidth={3} aria-hidden />
+                    </span>
                     <span>{f}</span>
                   </li>
                 ))}
                 {tier.comingSoon.map((f) => (
-                  <li key={f} className="flex items-start justify-between gap-3 py-2.5 text-ink-muted">
+                  <li key={f} className={`flex items-start justify-between gap-3 ${dark ? "text-sidebar-ink-muted" : "text-ink-muted"}`}>
                     <span>{f}</span>
                     <ComingSoon />
                   </li>
                 ))}
               </ul>
-              <div className="mt-auto pt-8">
+              <div className="mt-auto pt-10">
                 <ButtonLink
                   href="/signup"
-                  variant={tier.featured ? "primary" : "outline"}
+                  variant={dark ? "inverse" : "outline"}
                   size="lg"
                   className="w-full"
                 >
@@ -174,7 +190,8 @@ export default function PricingPage() {
               </div>
             </div>
             </InView>
-          ))}
+            );
+          })}
         </div>
       </Section>
 
@@ -183,8 +200,8 @@ export default function PricingPage() {
           the nav while the rows scroll past. */}
       <Band tone="surface" bordered innerClassName="py-section">
         <SectionHead label="Compare plans" title="Side by side." />
-        <div className="relative mt-10 w-full min-w-0 max-w-full overflow-x-auto rounded-card border border-line bg-surface lg:overflow-visible">
-          <table className="w-full min-w-[640px] border-separate border-spacing-0 text-[15px]">
+        <div className="surface-raised relative mt-10 w-full min-w-0 max-w-full overflow-x-auto rounded-card border border-line bg-surface lg:overflow-visible">
+          <table className="w-full min-w-[640px] border-separate border-spacing-0 text-sm">
             <thead>
               <tr>
                 <th
@@ -197,12 +214,12 @@ export default function PricingPage() {
                   <th
                     key={t.id}
                     scope="col"
-                    className={`${CELL} border-b border-line-strong bg-surface-muted text-left font-display text-base font-semibold lg:sticky lg:top-[72px] lg:z-10 ${
+                    className={`${CELL} border-b border-line-strong bg-surface-muted text-left font-display text-xl font-bold lg:sticky lg:top-[72px] lg:z-10 ${
                       t.featured ? "text-brand" : ""
                     } ${i === TIERS.length - 1 ? "lg:rounded-tr-card" : ""}`}
                   >
                     {t.name}
-                    <span className="ml-2 font-sans text-sm font-normal text-ink-muted">A${t.amount}/mo</span>
+                    <span className="ml-2 font-sans text-xs font-medium text-ink-muted">A${t.amount}/mo</span>
                   </th>
                 ))}
               </tr>
@@ -216,7 +233,7 @@ export default function PricingPage() {
                   {TIERS.map((t) => (
                     <td
                       key={t.id}
-                      className={`${CELL} ${/^\d+$/.test(row.value(t)) ? "font-mono text-base" : "font-medium"} ${t.featured ? "bg-brand-tint/30" : ""}`}
+                      className={`${CELL} ${/^\d+$/.test(row.value(t)) ? "figure text-2xl" : row.value(t) === "Unlimited" ? "font-display text-lg font-bold" : "font-semibold"} ${t.featured ? "bg-brand-tint/30" : ""}`}
                     >
                       {row.notIncluded?.(t) ? <No /> : row.value(t)}
                     </td>
@@ -238,13 +255,13 @@ export default function PricingPage() {
             </tbody>
           </table>
         </div>
-        <div className="mt-6 space-y-2 text-[15px] text-ink-muted">
-          <p>
-            <span className="font-semibold text-ink">Every plan:</span> {EVERY_PLAN}
+        <div className="mt-8 grid gap-4 text-sm text-ink-muted sm:grid-cols-2">
+          <p className="rounded-lg border border-line bg-canvas p-5">
+            <span className="mb-1 block font-display text-lg font-bold text-ink">Every plan</span> {EVERY_PLAN}
           </p>
           {COMING_SOON.length > 0 && (
-            <p>
-              <span className="font-semibold text-ink">Coming to Pro:</span>{" "}
+            <p className="rounded-lg border border-line bg-canvas p-5">
+              <span className="mb-1 block font-display text-lg font-bold text-ink">Coming to Pro</span>
               {COMING_SOON.map((f) => FEATURE_LABEL[f].toLowerCase()).join(", ").replace(/^./, (c) => c.toUpperCase())}.
             </p>
           )}
@@ -266,7 +283,7 @@ export default function PricingPage() {
 
 function ComingSoon() {
   return (
-    <span className="inline-flex shrink-0 items-center rounded-full border border-line bg-surface-muted px-2.5 py-0.5 text-sm font-semibold text-ink-muted">
+    <span className="inline-flex shrink-0 items-center rounded-full border border-current/25 px-2.5 py-0.5 text-2xs font-semibold">
       Coming soon
     </span>
   );

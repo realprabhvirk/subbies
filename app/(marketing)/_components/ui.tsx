@@ -10,7 +10,7 @@ export function Eyebrow({
   children: React.ReactNode;
   className?: string;
 }) {
-  return <p className={`label-caps text-ink-muted ${className}`}>{children}</p>;
+  return <p className={`label-caps eyebrow-dot text-brand ${className}`}>{children}</p>;
 }
 
 /** Eases its children in as they scroll into view (progressive, never hides). */
@@ -120,7 +120,7 @@ export function SectionHead({
       <p className="flex items-center gap-3 text-ink-muted">
         {index && <span className="font-mono text-xs">{index}</span>}
         {index && <span aria-hidden className="h-px w-8 bg-line-strong" />}
-        <span className="label-caps">{label}</span>
+        <span className={`label-caps text-brand ${index ? "" : "eyebrow-dot"}`}>{label}</span>
       </p>
       <h2 className={`mt-4 ${H2}`}>{title}</h2>
       {intro && <p className="mt-4 max-w-[56ch] text-lg text-ink-muted">{intro}</p>}

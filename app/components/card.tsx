@@ -25,9 +25,9 @@ export function Card({
 }) {
   return (
     <div
-      className={`rounded-card border border-line bg-surface shadow-sm ${
+      className={`surface-raised rounded-card border border-line bg-surface ${
         interactive
-          ? "cursor-pointer transition-colors duration-[var(--duration-fast)] hover:border-line-strong hover:bg-surface-muted/40"
+          ? "cursor-pointer transition-[border-color,box-shadow,transform] duration-[var(--duration-base)] hover:-translate-y-0.5 hover:border-line-strong hover:shadow-md motion-reduce:hover:translate-y-0"
           : ""
       } ${padded ? "p-card sm:p-6" : ""} ${className}`}
     >

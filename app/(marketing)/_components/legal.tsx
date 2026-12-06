@@ -67,7 +67,7 @@ function TocList({ headings }: { headings: string[] }) {
         <li key={h}>
           <a
             href={`#${slug(h)}`}
-            className="flex min-h-11 items-center rounded-md py-1.5 text-[15px] leading-snug text-ink-muted transition-colors hover:text-brand"
+            className="flex min-h-11 items-center rounded-md py-1.5 text-xs leading-snug text-ink-muted transition-colors hover:text-brand"
           >
             {h}
           </a>
