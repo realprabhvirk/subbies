@@ -111,3 +111,63 @@ Founder to confirm with Mapbox whether storing an address text the user accepted
 - **Map loads:** only when someone opens the location editor, comfortably inside the free 50k.
 
 **Photo storage budget:** 3 photos per project. Each is a WebP at most 1600px (typically 150–400 KB) plus a 480px thumbnail (about 30 KB), so roughly 1.3 MB per project at most and well under 1 MB in practice. 1,000 projects with full photo slots is about 1 GB in Supabase Storage.
+
+## Phase 5 audit: every single-owner assumption (2026-12-06)
+
+Read from the live database (Supabase MCP, read-only) and the repo at `1c4de2f`. Live: 0021, 0022 and 0023 applied; 0024 not.
+
+### RLS policies (31, all keyed on the owner)
+Every policy below uses `companies.user_id = auth.uid()`, directly or through a join. All are rewritten in 0024 to use membership. A role is added where a write needs one.
+
+| Table | Policies | Phase 5 rule |
+|---|---|---|
+| `companies` | select, insert, update (own row) | Select: members. Update: owner and manager. Insert: unchanged (a user creating their own company), but refused if they're already a member somewhere |
+| `subscriptions` | select | Members can read (plan gating needs it). Billing UI and actions are owner only |
+| `contractors` | select, update, delete | Select and update: members (resending requests updates contractor fields). Delete: owner and manager |
+| `contractor_documents` | all | Members (reviewing is a member right) |
+| `contractor_document_files` | all | Members |
+| `contractor_tokens` | select | Members |
+| `contractor_notes` | read, insert, delete | Members. Delete: the author, or owner and manager |
+| `document_types` | select, update, delete | Select: members. Update and delete: owner and manager |
+| `notifications` | read, update | Members (company-wide feed, as now) |
+| `projects` | select, update, delete | Select: members. Update and delete: owner and manager |
+| `project_contractors` | select, update, delete | Select: members. Update and delete: owner and manager |
+| `project_requirements`, `project_activity`, `project_photos` | select | Members |
+| `storage.objects` (`project-photos`) | read, insert, delete | Folder = a company the caller is a member of |
+
+There are no Storage policies on `contractor-documents`: those files are only reached through signed URLs made by the server (service role) after a company check. Fixing the company lookup covers them.
+
+### Database functions
+- **`subbies_caller_company()`** (`companies.user_id = auth.uid()`): used by 20 RPCs. It changes to resolve through `company_members`, which carries every RPC over at once. **`subbies_caller_role()`** is new.
+- **RPCs that need a role check** (owner or manager): `create_document_type`, `create_project`, `assign_project_contractor`, `add/update/remove_project_requirement`, `set/clear_project_location`, `archive_contractor`, `restore_contractor`.
+- **RPCs open to members:** `create_contractor` (sending onboarding requests), photo add/replace/delete/move, `record_*_activity`, `sync_project_statuses`.
+- **`subbies_plan_limit`:** gains `seats` rows. **`subbies_assert_can_add`:** gains `seats` (members plus open, unexpired invites).
+- **Service-role only (unchanged):** `claim_*`, `check_rate_limit`, `consume_deletion_code_attempt`, `subbies_insert_project_activity`, `subbies_sync_project_statuses`, path-owner triggers.
+
+### App
+- **`lib/supabase/dal.ts`:**
+  - `getCompanyContext()` and `loadCompanyContextSeparately()` filter `companies.user_id = user.id`. Change them to the caller's membership (RLS already limits a user to their one company), and add `role`.
+  - `getCompany()` and `requireActiveCompany()` inherit the fix. Add `requireRole()` for actions that need owner or manager.
+- **Billing** (`settings/billing-actions.ts`, settings Billing tab, `/onboarding` plan selection, `/billing/return`): owner only, on the server and in the UI.
+- **Account deletion** (`settings/deletion-actions.ts`): **unsafe for members today.** It cancels the company's Stripe subscription and wipes every company document for whoever is signed in. It must branch:
+  - Owner: current behaviour, with a warning that the team is removed.
+  - Member: delete only their auth user, which cascades their membership. No Stripe call, no file wipe, no trial-ledger row.
+- **Company creation:**
+  - `signup/page.tsx` inserts a company right after sign-up.
+  - `dashboard-gate` shows `AccountSetupForm` when a user has no company. With membership, members resolve to their company and never see it.
+  - Invitees sign up on `/invite/[token]`, not `/signup`, so no company is created. Email confirmation returns through `/auth/callback?next=/invite/[token]`, which already supports a safe `next`.
+- **Server actions that need a role** (owner or manager; members are refused on the server):
+  - document types (`document-types/actions.ts`);
+  - company settings (`settings/actions.ts`);
+  - project create, edit, delete and assign (`projects/actions.ts`), requirements and location;
+  - contractor delete, archive and restore, and editing contractor details (`contractors/[id]/manage-actions.ts`).
+- **Server actions open to members:** document review (`contractors/[id]/actions.ts`, `document-lifecycle-actions.ts`), notes, photos, new contractor and resend requests, PDF report (still plan-gated).
+- **Crons and emails:**
+  - `getCompanyOwnerEmail()` (`lib/onboarding.ts`) reads `companies.user_id`. It stays the owner, so expiry escalations, trial reminders and the onboarding-email reply-to keep going to the owner.
+  - Sending escalations to managers too is a later option, not in this phase.
+- **Activity:** `project_activity.actor_user_id` already exists and is shown as "you" or the system. With several users it needs a name: use the member's email from `company_members` (via an RPC), falling back to "A team member".
+
+### Later items (not in Phase 5)
+- Owner transfer.
+- Escalation emails to managers.
+- A user belonging to more than one company. `user_id` is unique in `company_members` for now.
