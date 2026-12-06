@@ -40,11 +40,13 @@ export function Segmented({
   const h = size === "sm" ? "min-h-9 px-3 text-xs" : "min-h-10 px-4 text-sm";
   const Wrapper = items.some((i) => i.href) ? "nav" : "div";
   return (
-    <div className={`-mx-2 -mb-2 -mt-1 overflow-x-auto px-2 pb-3 pt-1 [scrollbar-width:none] ${className}`}>
+    <div className={`min-w-0 max-w-full ${className}`}>
       <Wrapper
         aria-label={ariaLabel}
         role={Wrapper === "div" ? "group" : undefined}
-        className="glass-bar relative inline-flex items-center gap-1 rounded-full p-1"
+        // The pill itself scrolls on a narrow screen, so its glass edge and
+        // shadow are never clipped; the thumb scrolls along with the items.
+        className="glass-bar relative inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-full p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         <GlideThumb glide={glide} variant="glass" />
         {items.map((i) => {

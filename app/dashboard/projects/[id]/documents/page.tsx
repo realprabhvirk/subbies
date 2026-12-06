@@ -89,7 +89,7 @@ export default async function ProjectDocumentsPage(props: PageProps<"/dashboard/
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <Segmented
         ariaLabel="Filter documents by status"
         active={filter}

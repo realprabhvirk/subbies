@@ -328,7 +328,7 @@ export function DashboardShell({
 
         {trialStrip}
 
-        <main className="mx-auto w-full max-w-(--content-max-width) flex-1 px-(--page-padding) pb-16 pt-8 lg:pt-10">
+        <main className="mx-auto w-full max-w-(--content-max-width) flex-1 overflow-x-clip px-(--page-padding) pb-16 pt-8 lg:pt-10">
           <RoleProvider role={role}>{children}</RoleProvider>
         </main>
       </div>

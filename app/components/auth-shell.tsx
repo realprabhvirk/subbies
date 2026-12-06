@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 
-import { Check, CircleCheck } from "lucide-react";
+import { Check } from "lucide-react";
 
 import { Logo } from "@/app/components/logo";
 
@@ -98,14 +98,6 @@ function PhotoPanel({ wide }: { wide: boolean }) {
         <Link href="/" prefetch={false} aria-label="Subbies home" className="self-start rounded-md">
           <Logo tone="inverse" height={40} />
         </Link>
-        {!wide && (
-          <div aria-hidden className="pop-in flex w-fit items-center gap-3 self-end rounded-full border border-white/15 bg-white/10 py-2 pl-2 pr-5 text-sidebar-ink shadow-xl backdrop-blur-md [--anim-delay:700ms]">
-            <span className="grid h-9 w-9 place-items-center rounded-full bg-approved text-white">
-              <CircleCheck className="h-5 w-5" strokeWidth={2.25} />
-            </span>
-            <span className="text-sm font-semibold">Harbour Concreting cleared for site</span>
-          </div>
-        )}
         <div>
           <p className="rise max-w-md font-display text-4xl font-bold leading-[1.05] tracking-display text-sidebar-ink [--anim-delay:200ms] xl:text-[3.25rem]">
             Compliance builds progress.
