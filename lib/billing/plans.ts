@@ -70,7 +70,7 @@ export interface PlanConfig {
   tag: string | null;
   featured: boolean;
   limits: PlanLimits;
-  /** Team members including the owner (D9: Pro is capped at 10). */
+  /** Team members including the owner (Starter 1, Business 5, Pro 20). */
   seats: number;
   /** Photos per item (D3). Same on every plan. */
   photos: number;
@@ -154,9 +154,9 @@ export const RESOURCE_NOUN: Record<LimitResource, { one: string; many: string }>
   photos: { one: "photo", many: "photos" },
 };
 
-/** "Team members (up to 5)": the seat cap counts the owner. */
+/** "Up to 5 team members" / "1 user": the seat cap counts the owner. */
 export function teamLine(seats: number): string {
-  return `Team members (up to ${seats})`;
+  return seats <= 1 ? "1 user" : `Up to ${seats} team members`;
 }
 
 /** "5 contractors", "1 project", "Unlimited projects". */
@@ -192,6 +192,7 @@ export const PLAN_CONFIG: Record<PlanId, PlanConfig> = {
     photos: 3,
     features: [
       ...limitFeatures(STARTER_LIMITS),
+      teamLine(1),
       "Secure upload links",
       "Review, approve and reject",
       "Expiry reminders",
@@ -212,7 +213,15 @@ export const PLAN_CONFIG: Record<PlanId, PlanConfig> = {
     limits: BUSINESS_LIMITS,
     seats: 5,
     photos: 3,
-    features: [...limitFeatures(BUSINESS_LIMITS), teamLine(5), "Everything in Starter"],
+    features: [
+      ...limitFeatures(BUSINESS_LIMITS),
+      teamLine(5),
+      "Owner, manager and member roles",
+      "PDF compliance reports",
+      "Project requirements and document register",
+      "Activity history",
+      "Everything in Starter",
+    ],
     comingSoon: comingSoonAt("business"),
   },
   pro: {

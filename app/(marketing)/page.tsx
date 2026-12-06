@@ -124,7 +124,9 @@ export default function LandingPage() {
         <InView>
           <p className="font-display text-2xl font-semibold sm:text-[1.75rem]">
             From A${PLANS.starter.amount} a month.{" "}
-            <span className="text-ink-muted">No per-contractor fees.</span>
+            <span className="text-ink-muted">
+              No per-contractor fees. Team plans from A${PLANS.business.amount}.
+            </span>
           </p>
         </InView>
         <SecondaryLink href="/pricing">Compare plans</SecondaryLink>

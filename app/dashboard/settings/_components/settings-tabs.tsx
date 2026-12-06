@@ -47,6 +47,7 @@ export function SettingsTabs({
   entitlement,
   usage,
   limits,
+  seats,
   plans,
   checkout,
 }: {
@@ -57,6 +58,7 @@ export function SettingsTabs({
   entitlement: BillingEntitlementView;
   usage: Record<LimitedResource, number>;
   limits: Record<LimitedResource, number | null>;
+  seats: { used: number; limit: number } | null;
   plans: BillingPlan[];
   checkout: "success" | "cancelled" | null;
 }) {
@@ -157,6 +159,7 @@ export function SettingsTabs({
           entitlement={entitlement}
           usage={usage}
           limits={limits}
+          seats={seats}
           plans={plans}
           checkout={checkout}
         />
