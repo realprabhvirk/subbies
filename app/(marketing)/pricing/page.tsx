@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Check, Minus } from "lucide-react";
+import { Check, X } from "lucide-react";
 
 import { Band, Section, CtaBand, FaqList, SectionHead, H1 } from "../_components/ui";
 import { InView } from "../_components/motion";
@@ -43,10 +43,15 @@ const LIMIT_ROWS: { label: string; value: (p: Tier) => string; notIncluded?: (p:
   { label: "Team", value: (p) => (p.seats <= 1 ? "Just you" : `${p.seats} people`) },
 ];
 
-/** Shipped features that not every plan has, in plan order. */
-const FEATURE_ROWS = (Object.keys(FEATURE_MIN_PLAN) as PlanFeature[]).filter(
-  (f) => isShipped(f) && FEATURE_MIN_PLAN[f] !== "starter" && f !== "team",
-);
+/**
+ * Feature rows: only what a cheaper plan misses out on. Related features share
+ * a row so the table stays short. A row shows only once all its features ship.
+ */
+const FEATURE_ROW_GROUPS: { label: string; features: PlanFeature[] }[] = [
+  { label: "PDF compliance reports", features: ["pdfExport"] },
+  { label: "Requirements, register and activity", features: ["requirements", "documentRegister", "activityView"] },
+];
+const FEATURE_ROWS = FEATURE_ROW_GROUPS.filter((row) => row.features.every(isShipped));
 
 /** Announced Pro features, listed under the table instead of as rows. */
 const COMING_SOON = (Object.keys(FEATURE_MIN_PLAN) as PlanFeature[]).filter(
@@ -54,7 +59,7 @@ const COMING_SOON = (Object.keys(FEATURE_MIN_PLAN) as PlanFeature[]).filter(
 );
 
 const EVERY_PLAN =
-  "Secure upload links, document review, expiry reminders, compliance tracking, project map and 3 photos per project.";
+  "Upload links, document review, expiry reminders, compliance tracking, project map and 3 photos per project.";
 
 // Answers restate what the site already commits to elsewhere (trial terms,
 // plan changes, cancellation, AUD pricing, contractor access). No new claims.
@@ -100,12 +105,14 @@ function Yes() {
   );
 }
 
+/** The one thing the table is for: what a cheaper plan doesn't get. */
 function No() {
   return (
-    <>
-      <Minus className="h-5 w-5 text-ink-subtle" strokeWidth={2} aria-hidden />
-      <span className="sr-only">Not included</span>
-    </>
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-surface-muted px-2.5 py-0.5 text-sm font-semibold text-ink">
+      <X className="h-3.5 w-3.5" strokeWidth={2.75} aria-hidden />
+      No
+      <span className="sr-only">, not included</span>
+    </span>
   );
 }
 
@@ -216,14 +223,14 @@ export default function PricingPage() {
                   ))}
                 </tr>
               ))}
-              {FEATURE_ROWS.map((feature) => (
-                <tr key={feature}>
+              {FEATURE_ROWS.map((row) => (
+                <tr key={row.label}>
                   <th scope="row" className={`${CELL} text-left font-medium text-ink-muted`}>
-                    {FEATURE_LABEL[feature]}
+                    {row.label}
                   </th>
                   {TIERS.map((t) => (
                     <td key={t.id} className={`${CELL} ${t.featured ? "bg-brand-tint/30" : ""}`}>
-                      {can(t.id, feature) ? <Yes /> : <No />}
+                      {row.features.every((f) => can(t.id, f)) ? <Yes /> : <No />}
                     </td>
                   ))}
                 </tr>
