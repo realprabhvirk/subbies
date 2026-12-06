@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { createClient } from "@/lib/supabase/server";
 import { getUser } from "@/lib/supabase/dal";
-import { requireActiveCompany } from "@/lib/billing/require-active";
+import { requireActiveCompany, requireManager } from "@/lib/billing/require-active";
 import { canAddContractor } from "@/lib/billing/entitlements";
 import type { PlanError } from "@/lib/billing/plans";
 import { rpcErrorMessage, subbiesRpcCode } from "@/lib/db/rpc-errors";
@@ -55,7 +55,7 @@ export type RestoreResult =
  * write; archived_at isn't writable any other way.
  */
 export async function archiveContractor(contractorId: string): Promise<ArchiveResult> {
-  const access = await requireActiveCompany();
+  const access = await requireManager();
   if (!access.ok) return { ok: false, error: access.error };
   if (typeof contractorId !== "string" || !contractorId) {
     return { ok: false, error: "Couldn't find that contractor." };
@@ -83,7 +83,7 @@ export async function archiveContractor(contractorId: string): Promise<ArchiveRe
  * create (that's the real gate).
  */
 export async function restoreContractor(contractorId: string): Promise<RestoreResult> {
-  const access = await requireActiveCompany();
+  const access = await requireManager();
   if (!access.ok) return { ok: false, error: access.error };
   const company = access.company;
   if (typeof contractorId !== "string" || !contractorId) {
@@ -141,7 +141,7 @@ export async function updateContractorDetails(
   contractorId: string,
   input: ContractorDetailsInput,
 ): Promise<UpdateDetailsResult> {
-  const access = await requireActiveCompany();
+  const access = await requireManager();
   if (!access.ok) return { ok: false, error: access.error };
   const company = access.company;
   if (typeof contractorId !== "string" || !contractorId) {
@@ -216,7 +216,7 @@ export async function updateContractorDetails(
 export async function revokeUploadLink(
   contractorId: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-  const access = await requireActiveCompany();
+  const access = await requireManager();
   if (!access.ok) return { ok: false, error: access.error };
 
   const supabase = await createClient();
@@ -268,7 +268,7 @@ export type DeleteContractorResult =
 export async function deleteContractor(
   contractorId: string,
 ): Promise<DeleteContractorResult> {
-  const access = await requireActiveCompany();
+  const access = await requireManager();
   if (!access.ok) return { ok: false, error: access.error };
   const company = access.company;
   if (typeof contractorId !== "string" || !contractorId) {

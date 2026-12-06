@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { installServerModuleStubs } from "../test-support/server-module-stubs.ts";
 import { resetFake, fakeModuleSource } from "../test-support/fake-supabase.ts";
 
-const st = { events: [] as string[], deleteUserFails: false, wipeFails: false };
+const st = { events: [] as string[], deleteUserFails: false, wipeFails: false, role: "owner" as "owner" | "manager" | "member" };
 (globalThis as Record<string, unknown>).__del = st;
 
 installServerModuleStubs({
@@ -18,6 +18,9 @@ installServerModuleStubs({
   "@/lib/supabase/dal": `
     export async function requireUser(){ return { id: "u1", email: "Owner@Acme.test" }; }
     export async function getCompany(){ return { id: "c1", name: "Acme" }; }
+    export async function getCompanyContext(){
+      return { company: { id: "c1", name: "Acme" }, subscription: null, role: globalThis.__del.role };
+    }
   `,
   "@/lib/supabase/admin": fakeModuleSource(`
     export function createAdminClient(){
@@ -54,6 +57,7 @@ function reset() {
   st.events = [];
   st.deleteUserFails = false;
   st.wipeFails = false;
+  st.role = "owner";
   return s;
 }
 
@@ -92,4 +96,23 @@ test("L7: a partial file wipe after the user is gone still reports success (and 
   }
   assert.equal(logged.length, 1);
   assert.ok(!JSON.stringify(logged).includes("x.pdf"), "paths aren't logged, only counts");
+});
+
+test("Phase 5: a member or manager deleting their account removes only their login", async () => {
+  for (const role of ["member", "manager"] as const) {
+    const s = reset();
+    st.role = role;
+    assert.deepEqual(await confirmAccountDeletion("123456", true), { ok: true });
+    assert.deepEqual(st.events, ["deleteUser"], `${role}: no Stripe cancel, no ledger, no file wipe`);
+    assert.deepEqual(s.tables.used_trial_emails, [{ email: "owner@acme.test" }], `${role}: ledger untouched`);
+  }
+});
+
+test("Phase 5: a member whose delete fails gets an error and nothing else happens", async () => {
+  reset();
+  st.role = "member";
+  st.deleteUserFails = true;
+  const r = await quiet(() => confirmAccountDeletion("123456", true));
+  assert.equal(r.ok, false);
+  assert.deepEqual(st.events, ["deleteUser"]);
 });

@@ -8,6 +8,7 @@ import { MapPin, Pencil, Search } from "lucide-react";
 import { Button } from "@/app/components/button";
 import { DialogFrame } from "@/app/components/dialog";
 import type { SavedLocation } from "./location-picker";
+import { useCanManage } from "@/app/dashboard/_components/role-context";
 
 // Map JavaScript (mapbox-gl) only loads when this dialog opens.
 const LocationPicker = dynamic(() => import("./location-picker"), {
@@ -34,6 +35,8 @@ export function LocationDialogButton({
   const titleId = useId();
   const label = mode === "edit" ? "Edit location" : mode === "find" ? "Find this address" : "Add location";
   const Icon = mode === "edit" ? Pencil : mode === "find" ? Search : MapPin;
+  const canManage = useCanManage();
+  if (!canManage) return null;
   return (
     <>
       <Button type="button" variant={mode === "edit" ? "secondary" : "primary"} size="sm" onClick={() => setOpen(true)}>

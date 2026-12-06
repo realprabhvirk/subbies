@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { createClient } from "@/lib/supabase/server";
-import { requireActiveCompany } from "@/lib/billing/require-active";
+import { requireManager } from "@/lib/billing/require-active";
 import { canAddDocumentType, limitMessage } from "@/lib/billing/entitlements";
 import { rpcErrorMessage, subbiesRpcCode } from "@/lib/db/rpc-errors";
 
@@ -87,7 +87,7 @@ export async function createDocumentType(
   _prev: DocumentTypeFormState | null,
   formData: FormData,
 ): Promise<DocumentTypeFormState> {
-  const access = await requireActiveCompany();
+  const access = await requireManager();
   if (!access.ok) return { ok: false, error: access.error };
   const company = access.company;
 
@@ -122,7 +122,7 @@ export async function updateDocumentType(
   _prev: DocumentTypeFormState | null,
   formData: FormData,
 ): Promise<DocumentTypeFormState> {
-  const access = await requireActiveCompany();
+  const access = await requireManager();
   if (!access.ok) return { ok: false, error: access.error };
   const company = access.company;
 
@@ -155,7 +155,7 @@ export async function updateDocumentType(
 export async function deleteDocumentType(
   id: string,
 ): Promise<{ ok: boolean; error?: string }> {
-  const access = await requireActiveCompany();
+  const access = await requireManager();
   if (!access.ok) return { ok: false, error: access.error };
   const company = access.company;
 

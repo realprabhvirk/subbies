@@ -40,6 +40,9 @@ export const RATE_LIMITS = {
   photoUpload: { bucket: "photo_upload", limit: 30, windowSeconds: 600 },
   // PDF reports, per company: each one renders a document and fetches a map.
   pdfReport: { bucket: "pdf_report", limit: 10, windowSeconds: 60 },
+  // Team invites and resends, per company: each one emails an address the
+  // company typed in, on top of the daily email cap.
+  teamInvite: { bucket: "team_invite", limit: 20, windowSeconds: 3600 },
 } as const satisfies Record<string, RateLimitRule>;
 
 /**

@@ -10,6 +10,7 @@ import { SectionCard } from "@/app/components/section-card";
 import { Spinner } from "@/app/components/spinner";
 import { getDocumentFileUrl } from "../actions";
 import { deleteDocument } from "../document-lifecycle-actions";
+import { useCanManage } from "@/app/dashboard/_components/role-context";
 
 export interface HistoryItem {
   id: string;
@@ -63,6 +64,8 @@ function HistoryRow({ item }: { item: HistoryItem }) {
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [confirmError, setConfirmError] = useState<string | null>(null);
+  // Deleting a document for good is for owners and managers (Phase 5).
+  const canDelete = useCanManage();
 
   const view = (fileId: string) => {
     setError(null);
@@ -101,7 +104,7 @@ function HistoryRow({ item }: { item: HistoryItem }) {
             {" · "}Archived {item.archivedLabel}
           </p>
         </div>
-        <IconButton
+        {canDelete && <IconButton
           tone="danger"
           onClick={() => {
             setConfirmError(null);
@@ -111,7 +114,7 @@ function HistoryRow({ item }: { item: HistoryItem }) {
           aria-label={`Delete ${item.documentName} permanently`}
         >
           <Trash2 className="h-4 w-4" strokeWidth={2} />
-        </IconButton>
+        </IconButton>}
       </div>
 
       {item.files.length > 0 ? (

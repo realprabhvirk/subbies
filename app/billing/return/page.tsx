@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-import { requireUser, getCompany } from "@/lib/supabase/dal";
+import { requireUser, getCompany, getRole } from "@/lib/supabase/dal";
 import { reconcileCompanyFromStripe } from "@/lib/billing/sync";
 import { getEntitlement } from "@/lib/billing/entitlements";
 
@@ -17,6 +17,8 @@ export default async function BillingReturnPage(
   await requireUser();
   const company = await getCompany();
   if (!company) redirect("/dashboard");
+  // Plan selection and checkout are the owner's alone (Phase 5).
+  if ((await getRole()) !== "owner") redirect("/dashboard");
 
   const sp = await props.searchParams;
   const cancelled = sp.state === "cancelled";

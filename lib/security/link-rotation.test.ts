@@ -25,7 +25,7 @@ installServerModuleStubs({
     export async function getCompanyContext(){
       const s = F.fake();
       if (!s.company) return null;
-      return { company: s.company, subscription: (s.tables.subscriptions ?? []).find((r) => r.company_id === s.company.id) ?? null };
+      return { company: s.company, subscription: (s.tables.subscriptions ?? []).find((r) => r.company_id === s.company.id) ?? null, role: s.role ?? "owner" };
     }
   `),
   "@/lib/app-url": `export async function getAppUrl(){ return "https://app.test"; }`,

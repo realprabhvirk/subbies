@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/server";
 import type { Company, Subscription } from "@/lib/types";
+import { isTeamRole, type TeamRole } from "@/lib/team/roles";
 
 /**
  * Data Access Layer.
@@ -58,6 +59,17 @@ export interface CompanyContext {
   company: Company;
   /** null when the company has no subscription row yet. */
   subscription: Subscription | null;
+  /** The signed-in user's role in this company (migration 0024). */
+  role: TeamRole;
+}
+
+/**
+ * The role from the membership row. An owner whose row is somehow missing
+ * still resolves as owner (the SQL helpers fall back the same way).
+ */
+function resolveRole(memberRole: unknown, company: Company, userId: string): TeamRole {
+  if (isTeamRole(memberRole)) return memberRole;
+  return company.user_id === userId ? "owner" : "member";
 }
 
 interface CompanyRow extends Company {
@@ -79,20 +91,27 @@ export const getCompanyContext = cache(
     const user = await requireUser();
     const supabase = await createClient();
 
-    const { data, error } = await supabase
-      .from("companies")
-      .select(
-        "id, user_id, name, address, phone, created_at, subscriptions(*)",
-      )
-      .eq("user_id", user.id)
-      .maybeSingle<CompanyRow>();
+    // Phase 5: the company is found through membership, not ownership. RLS
+    // only lets a user see the one company they belong to (owner, manager or
+    // member), so no user filter is needed here, and the membership row
+    // carries the role.
+    const [companyResult, memberResult] = await Promise.all([
+      supabase
+        .from("companies")
+        .select("id, user_id, name, address, phone, created_at, subscriptions(*)")
+        .order("created_at", { ascending: true })
+        .limit(1)
+        .maybeSingle<CompanyRow>(),
+      supabase.from("company_members").select("role").eq("user_id", user.id).maybeSingle<{ role: string }>(),
+    ]);
+    const { data, error } = companyResult;
 
     if (error) {
       // A failure to resolve the embed (PGRST200) would otherwise make every
       // dashboard page think the account has no company at all. Fall back to
       // the two-query form so a schema-cache hiccup costs latency, not access.
       console.error("Company+subscription embed failed, falling back", error);
-      return loadCompanyContextSeparately(user.id);
+      return loadCompanyContextSeparately(user.id, memberResult.data?.role);
     }
     if (!data) return null;
 
@@ -101,20 +120,22 @@ export const getCompanyContext = cache(
       ? (subscriptions[0] ?? null)
       : (subscriptions ?? null);
 
-    return { company, subscription };
+    return { company, subscription, role: resolveRole(memberResult.data?.role, company, user.id) };
   },
 );
 
 /** The pre-embed path: company and subscription as two sequential queries. */
 async function loadCompanyContextSeparately(
   userId: string,
+  memberRole: unknown,
 ): Promise<CompanyContext | null> {
   const supabase = await createClient();
 
   const { data: company, error } = await supabase
     .from("companies")
     .select("id, user_id, name, address, phone, created_at")
-    .eq("user_id", userId)
+    .order("created_at", { ascending: true })
+    .limit(1)
     .maybeSingle<Company>();
 
   if (error) {
@@ -129,7 +150,7 @@ async function loadCompanyContextSeparately(
     .eq("company_id", company.id)
     .maybeSingle<Subscription>();
 
-  return { company, subscription: subscription ?? null };
+  return { company, subscription: subscription ?? null, role: resolveRole(memberRole, company, userId) };
 }
 
 /**
@@ -140,4 +161,10 @@ async function loadCompanyContextSeparately(
 export const getCompany = cache(async (): Promise<Company | null> => {
   const context = await getCompanyContext();
   return context?.company ?? null;
+});
+
+/** The signed-in user's role in their company, or null with no company. */
+export const getRole = cache(async (): Promise<TeamRole | null> => {
+  const context = await getCompanyContext();
+  return context?.role ?? null;
 });

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { createClient } from "@/lib/supabase/server";
-import { requireActiveCompany } from "@/lib/billing/require-active";
+import { requireManager } from "@/lib/billing/require-active";
 import { canAddProject, limitMessage } from "@/lib/billing/entitlements";
 import { rpcErrorMessage, subbiesRpcCode } from "@/lib/db/rpc-errors";
 import type { ProjectStatus } from "@/lib/types";
@@ -72,7 +72,7 @@ export async function createProject(
   _prev: ProjectFormState | null,
   formData: FormData,
 ): Promise<ProjectFormState> {
-  const access = await requireActiveCompany();
+  const access = await requireManager();
   if (!access.ok) return { ok: false, error: access.error };
   const company = access.company;
 
@@ -118,7 +118,7 @@ export async function updateProject(
   _prev: ProjectFormState | null,
   formData: FormData,
 ): Promise<ProjectFormState> {
-  const access = await requireActiveCompany();
+  const access = await requireManager();
   if (!access.ok) return { ok: false, error: access.error };
   const company = access.company;
 
@@ -176,7 +176,7 @@ export async function assignContractor(
   contractorId: string,
   role: string,
 ): Promise<{ ok: boolean; error?: string }> {
-  const access = await requireActiveCompany();
+  const access = await requireManager();
   if (!access.ok) return { ok: false, error: access.error };
   const company = access.company;
 
@@ -231,7 +231,7 @@ export async function assignContractor(
 export async function removeContractor(
   projectContractorId: string,
 ): Promise<{ ok: boolean; error?: string }> {
-  const access = await requireActiveCompany();
+  const access = await requireManager();
   if (!access.ok) return { ok: false, error: access.error };
   const company = access.company;
 

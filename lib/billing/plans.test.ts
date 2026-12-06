@@ -13,6 +13,7 @@ import {
   limitFor,
   limitLine,
   planToAdd,
+  teamLine,
   type PlanFeature,
 } from "./plans.ts";
 
@@ -42,17 +43,19 @@ test("Business: 25 contractors, 15 document types, 10 projects", () => {
   assert.equal(limitFor("business", "projects"), 10);
 });
 
-test("Pro: unlimited contractors, document types and projects; 10 seats", () => {
+test("Pro: unlimited contractors, document types and projects; 20 seats", () => {
   assert.equal(limitFor("pro", "contractors"), null);
   assert.equal(limitFor("pro", "documentTypes"), null);
   assert.equal(limitFor("pro", "projects"), null);
-  assert.equal(limitFor("pro", "seats"), 10);
+  assert.equal(limitFor("pro", "seats"), 20);
 });
 
-test("photos are capped at 3 on every plan; seats are 1 below Pro", () => {
+test("photos are capped at 3 on every plan; seats are 1, 5 and 20", () => {
   for (const id of PLAN_IDS) assert.equal(limitFor(id, "photos"), 3, id);
   assert.equal(limitFor("starter", "seats"), 1);
-  assert.equal(limitFor("business", "seats"), 1);
+  assert.equal(limitFor("business", "seats"), 5);
+  assert.equal(PLANS.business.seats, 5);
+  assert.equal(PLANS.pro.seats, 20);
 });
 
 test("no plan or an unknown plan gets nothing", () => {
@@ -65,8 +68,8 @@ test("no plan or an unknown plan gets nothing", () => {
 
 test("feature flags: all plans, Business and up, Pro only", () => {
   const allPlans: PlanFeature[] = ["projectCompliance", "map", "photos"];
-  const businessUp: PlanFeature[] = ["requirements", "documentRegister", "activityView", "pdfExport"];
-  const proOnly: PlanFeature[] = ["analytics", "team", "bulkTools", "auditExports", "prioritySupport"];
+  const businessUp: PlanFeature[] = ["requirements", "documentRegister", "activityView", "pdfExport", "team"];
+  const proOnly: PlanFeature[] = ["analytics", "bulkTools", "auditExports", "prioritySupport"];
   for (const f of allPlans) {
     assert.deepEqual(PLAN_IDS.map((p) => can(p, f)), [true, true, true], f);
   }
@@ -88,12 +91,13 @@ test("featureError names the feature and the plan that unlocks it", () => {
     requiredPlan: "business",
     currentPlan: "starter",
   });
-  assert.deepEqual(featureError("business", "team"), {
+  assert.deepEqual(featureError("starter", "team"), {
     code: "PLAN_FEATURE",
     feature: "team",
-    requiredPlan: "pro",
-    currentPlan: "business",
+    requiredPlan: "business",
+    currentPlan: "starter",
   });
+  assert.equal(featureError("business", "team"), null);
 });
 
 test("feature lists render limits from the config, never a separate literal", () => {
@@ -197,7 +201,7 @@ test("planToAdd skips plans that still wouldn't fit", () => {
 test("coming soon lists exactly the unshipped features, at the plan that first has them", () => {
   assert.deepEqual(PLANS.starter.comingSoon, []);
   assert.deepEqual(PLANS.business.comingSoon, []);
-  assert.deepEqual(PLANS.pro.comingSoon, ["Analytics", "Team members (up to 10)", "Bulk tools", "Audit exports", "Priority support"]);
+  assert.deepEqual(PLANS.pro.comingSoon, ["Analytics", "Bulk tools", "Audit exports", "Priority support"]);
 });
 
 test("nothing unshipped appears in a plan's live feature list", () => {
@@ -216,4 +220,11 @@ test("project map and photos are live on every plan, with 3 photo slots", () => 
   }
   assert.ok(isShipped("map") && isShipped("photos"));
   assert.ok(PLANS.starter.features.includes("3 jobsite photos per project"));
+});
+
+test("team seats are sold from the seat config", () => {
+  assert.ok(PLANS.business.features.includes(teamLine(PLANS.business.seats)));
+  assert.ok(PLANS.pro.features.includes(teamLine(PLANS.pro.seats)));
+  assert.ok(!PLANS.starter.features.some((f) => f.startsWith("Team members")));
+  assert.equal(teamLine(5), "Team members (up to 5)");
 });

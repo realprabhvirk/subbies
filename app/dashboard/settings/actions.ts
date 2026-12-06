@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { createClient } from "@/lib/supabase/server";
-import { requireActiveCompany } from "@/lib/billing/require-active";
+import { requireManager } from "@/lib/billing/require-active";
 
 export interface CompanyProfileState {
   ok: boolean;
@@ -15,7 +15,7 @@ export async function updateCompanyProfile(
   _prev: CompanyProfileState | null,
   formData: FormData,
 ): Promise<CompanyProfileState> {
-  const access = await requireActiveCompany();
+  const access = await requireManager();
   if (!access.ok) return { ok: false, error: access.error };
   const company = access.company;
 

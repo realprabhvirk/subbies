@@ -1,12 +1,13 @@
 # Subbies upgrade: migrations
 
-Claude never applies migrations to production. Mr Virk applies each file in the Supabase SQL editor, in order, then runs its verification query.
+From 0024, Claude applies a migration to production with the Supabase MCP `apply_migration`, only after Mr Virk replies yes to that specific migration, then runs its verification query and reports the result. Production data is never changed by hand. 0021–0023 were applied in the SQL editor; 0023 was re-applied with the MCP on 2026-12-06, after it was found missing from the live project.
 
 | # | File | Phase | Apply before |
 |---|---|---|---|
 | 0021 | `supabase/migrations/0021_plan_foundation_and_archiving.sql` | 1 | Merging Phase 1 |
 | 0022 | `supabase/migrations/0022_project_workspace.sql` | 2 | Merging Phase 2 (after 0021) |
 | 0023 | `supabase/migrations/0023_project_location_and_photos.sql` | 3 | Merging Phase 3 (after 0022) |
+| 0024 | `supabase/migrations/0024_team_members.sql` | 5 | Merging Phase 5 (after 0023) |
 
 ## 0021: plan foundation and contractor archiving
 
@@ -168,3 +169,73 @@ drop function if exists public.set_project_location(uuid, text, numeric, numeric
 drop table if exists public.project_photos;
 -- The location columns are nullable and harmless to keep.
 ```
+
+
+## 0024: team members
+
+**What it does**
+
+1. **`company_members`** holds `owner`, `manager` or `member`.
+   - Unique on `(company_id, user_id)` and on `user_id`: one company per user.
+   - One owner per company.
+   - Backfills an owner row for every company. A trigger adds one for each new company, and refuses a user who already belongs to a company.
+2. **`company_invites`** stores only the sha256 hex of the token.
+   - Invites last 7 days, are single use and can be revoked.
+   - Only one open invite per company per email.
+3. **`company_activity`** logs member_invited, member_joined, member_removed, role_changed and invite_revoked, with the acting user.
+4. **Membership helpers:**
+   - `subbies_caller_company()` resolves through membership. It falls back to `companies.user_id` only if an owner's row is somehow missing.
+   - `subbies_caller_role()` and `subbies_caller_is_manager()` are new.
+   - All three are executable by `authenticated`, because policies call them.
+5. **Policies:** all 30 RLS and Storage policies use membership instead of `companies.user_id = auth.uid()`.
+   - **Owner or manager only:** company update, contractor delete, document types, projects, project contractors.
+   - **Members:** review documents, change a contractor's status, notes (delete your own), photos.
+   - A trigger stops members editing a contractor's details.
+   - The owner column on `companies` is no longer updatable from the API.
+6. **Role checks:** the ten setup RPCs check for owner or manager (`SUBBIES_FORBIDDEN`): document types, projects, assignments, requirements, location, archive and restore.
+7. **Seats:**
+   - `subbies_plan_limit` has seats: starter 1, business 5, pro 20.
+   - `subbies_assert_can_add('seats')` counts members plus open, unexpired invites, under the existing per-company lock.
+   - `team` moves to Business in `subbies_plan_has_feature`.
+8. **RPCs:**
+   - `create_company_invite`, `resend_company_invite`, `revoke_company_invite`, `accept_company_invite`, `remove_company_member`, `change_member_role` and `list_company_members`.
+   - `accept_company_invite` checks: valid hash, unexpired, unrevoked, single use, email matches, email confirmed, user not already in a company, company has access.
+
+**Backward compatible:** the code deployed before Phase 5 keeps working after this is applied.
+- Owners have membership rows and pass every role check.
+- `companies.user_id` is unchanged.
+- The 0020–0023 SQL tests pass with 0024 applied.
+
+**Apply order:** after 0023. Apply before merging Phase 5 to `main`; the Phase 5 code needs these tables and RPCs.
+
+**Idempotent:** yes. Tested twice in a row on a local Postgres 16 replica. Its policy, function and column hashes matched the live project before 0024.
+
+**Tests:**
+- `supabase/tests/0024_team_members.sql`: about 90 checks covering roles, refusals, isolation, removal, seats, expiry, revoke, single use, downgrade, storage and the owner-only path.
+- `supabase/tests/0024_team_members_race.sh`: 20 parallel invites against 5 seats. Exactly 4 succeed.
+
+**Verification query** (expect `t | t | t | 3 | 33 | 0 | t | 5 | 20 | business_team=t`):
+
+```sql
+select
+  to_regclass('public.company_members') is not null as members_table,
+  to_regclass('public.company_invites') is not null as invites_table,
+  to_regclass('public.company_activity') is not null as activity_table,
+  (select count(*) from pg_proc where pronamespace = 'public'::regnamespace
+    and proname in ('subbies_caller_company', 'subbies_caller_role', 'subbies_caller_is_manager')) as caller_helpers,
+  (select count(*) from pg_policies where schemaname in ('public', 'storage')) as policies,
+  (select count(*) from public.companies c
+    where not exists (select 1 from public.company_members m where m.company_id = c.id and m.role = 'owner')) as companies_without_owner_row,
+  (select count(*) from pg_policies where schemaname in ('public', 'storage')
+    and coalesce(qual, '') || coalesce(with_check, '') ~* 'user_id') = 1 as only_insert_policy_uses_user_id,
+  public.subbies_plan_limit('business', 'seats') as business_seats,
+  public.subbies_plan_limit('pro', 'seats') as pro_seats,
+  'business_team=' || public.subbies_plan_has_feature('business', 'team') as team_on_business;
+```
+
+**Applied to production:** 2026-12-06, with the Supabase MCP after Mr Virk's yes. The verification query returned every expected value: 2 companies, 2 owner rows, 0 without one; 33 policies; seats 1, 5 and 20; `team` on Business but not Starter; both triggers present; anon can't accept invites; the owner column isn't updatable. Afterwards the live schema's column, function, policy and policy-expression hashes matched the tested local replica exactly.
+
+**Rollback:** `supabase/rollbacks/0024_team_members_down.sql`.
+- One transaction. It drops the team tables (members, invites, team log) and puts back the exact pre-0024 policies, function bodies and grants.
+- Tested: after 0024 and then the rollback, the schema hashes match the pre-0024 database, and the 0020–0023 SQL tests pass.
+- Only owners keep access afterwards. No company data is touched.

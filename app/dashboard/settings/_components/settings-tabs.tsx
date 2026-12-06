@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FileText, ArrowRight } from "lucide-react";
+import { FileText, ArrowRight, Users } from "lucide-react";
 import Link from "next/link";
 
 import { Card } from "@/app/components/card";
@@ -13,7 +13,8 @@ import { BillingPanel, type BillingEntitlementView } from "./billing-panel";
 import type { LimitedResource } from "@/lib/billing/plans";
 import type { BillingPlan } from "@/app/components/plan-cards";
 import type { Company } from "@/lib/types";
-import { TABS, isTabId, type TabId } from "../tabs";
+import { TABS, isTabId, tabsForRole, type TabId } from "../tabs";
+import type { TeamRole } from "@/lib/team/roles";
 
 /**
  * Every tab used to be its own URL (`?tab=x`), which made a tab click a real
@@ -40,6 +41,7 @@ import { TABS, isTabId, type TabId } from "../tabs";
  */
 export function SettingsTabs({
   initialTab,
+  role,
   company,
   userEmail,
   entitlement,
@@ -49,6 +51,7 @@ export function SettingsTabs({
   checkout,
 }: {
   initialTab: TabId;
+  role: TeamRole;
   company: Company;
   userEmail: string | null | undefined;
   entitlement: BillingEntitlementView;
@@ -58,18 +61,21 @@ export function SettingsTabs({
   checkout: "success" | "cancelled" | null;
 }) {
   const [tab, setTab] = useState<TabId>(initialTab);
+  const allowed = tabsForRole(role);
+  const visibleTabs = TABS.filter((t) => allowed.includes(t.id));
 
   // Back/forward between tabs still works, since each click below pushes a
   // real history entry — this just keeps the visible tab in sync with it.
   useEffect(() => {
+    const roleTabs = tabsForRole(role);
     const onPopState = () => {
       const params = new URLSearchParams(window.location.search);
-      const requested = params.get("tab") ?? "company";
-      setTab(isTabId(requested) ? requested : "company");
+      const requested = params.get("tab") ?? roleTabs[0];
+      setTab(isTabId(requested) && roleTabs.includes(requested) ? requested : roleTabs[0]);
     };
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
-  }, []);
+  }, [role]);
 
   const switchTab = (id: TabId) => {
     if (id !== tab) {
@@ -81,7 +87,7 @@ export function SettingsTabs({
   return (
     <>
       <div className="-mx-(--page-padding) flex gap-1 overflow-x-auto px-(--page-padding) shadow-[inset_0_-1px_0_var(--color-line)] sm:mx-0 sm:px-0">
-        {TABS.map((t) => {
+        {visibleTabs.map((t) => {
           const active = t.id === tab;
           return (
             <button
@@ -99,8 +105,18 @@ export function SettingsTabs({
             </button>
           );
         })}
+        {role !== "member" && (
+          <Link
+            href="/dashboard/settings/team"
+            className="flex h-12 shrink-0 items-center gap-1.5 border-b-[3px] border-transparent px-4 text-sm font-medium text-ink-muted transition-colors hover:border-line-strong hover:text-ink"
+          >
+            <Users className="h-4 w-4" strokeWidth={2} aria-hidden />
+            Team
+          </Link>
+        )}
       </div>
 
+      {allowed.includes("company") && (
       <div className="mt-8 max-w-3xl space-y-6" hidden={tab !== "company"}>
         <CompanyProfileForm company={company} />
 
@@ -124,15 +140,18 @@ export function SettingsTabs({
         </Card>
       </div>
 
+      )}
+
       <div className="mt-8 max-w-3xl space-y-6" hidden={tab !== "account"}>
         <Card>
           <h3 className="label-caps text-ink-muted">Account email</h3>
           <p className="mt-2 text-sm font-semibold text-ink">{userEmail}</p>
         </Card>
         <ChangePasswordForm />
-        <DeleteAccountSection />
+        <DeleteAccountSection role={role} companyName={company.name} />
       </div>
 
+      {allowed.includes("billing") && (
       <div className="mt-8" hidden={tab !== "billing"}>
         <BillingPanel
           entitlement={entitlement}
@@ -142,6 +161,7 @@ export function SettingsTabs({
           checkout={checkout}
         />
       </div>
+      )}
     </>
   );
 }

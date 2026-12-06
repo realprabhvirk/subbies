@@ -20,7 +20,7 @@ export const COMPANY_EMAIL_WINDOW_SECONDS = 24 * 60 * 60;
 
 export const DAILY_LIMIT_MESSAGE = `This company has reached its limit of ${COMPANY_DAILY_EMAIL_CAP} emails in 24 hours. Try again tomorrow.`;
 
-export type CappedEmailKind = "request" | "approved" | "rejected" | "expiry_reminder";
+export type CappedEmailKind = "request" | "approved" | "rejected" | "expiry_reminder" | "team_invite";
 
 export type SendSlot = { ok: true; release: () => Promise<void> } | { ok: false };
 

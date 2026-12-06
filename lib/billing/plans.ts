@@ -31,7 +31,8 @@ export interface PlanLimits {
 export type LimitedResource = keyof PlanLimits;
 
 /**
- * Everything limitFor() answers. `seats` is config only until the team phase
+ * Everything limitFor() answers. `seats` includes the owner and open invites
+ * (SQL: subbies_assert_can_add 'seats'). Previously config only until the team phase
  * ships. `photos` is the per-project slot count (3 on every plan); the SQL
  * PHOTO_SLOTS marker in 0023 enforces it server-side.
  */
@@ -91,7 +92,7 @@ export const FEATURE_MIN_PLAN: Record<PlanFeature, PlanId> = {
   activityView: "business",
   pdfExport: "business",
   analytics: "pro",
-  team: "pro",
+  team: "business",
   bulkTools: "pro",
   auditExports: "pro",
   prioritySupport: "pro",
@@ -107,7 +108,7 @@ export const FEATURE_LABEL: Record<PlanFeature, string> = {
   activityView: "Activity history",
   pdfExport: "PDF reports",
   analytics: "Analytics",
-  team: "Team members (up to 10)",
+  team: "Team members",
   bulkTools: "Bulk tools",
   auditExports: "Audit exports",
   prioritySupport: "Priority support",
@@ -129,6 +130,8 @@ export const SHIPPED_FEATURES: readonly PlanFeature[] = [
   "photos",
   // Phase 4: PDF compliance report.
   "pdfExport",
+  // Phase 5: team members (Business and Pro).
+  "team",
 ];
 
 export function isShipped(feature: PlanFeature): boolean {
@@ -150,6 +153,11 @@ export const RESOURCE_NOUN: Record<LimitResource, { one: string; many: string }>
   seats: { one: "team member", many: "team members" },
   photos: { one: "photo", many: "photos" },
 };
+
+/** "Team members (up to 5)": the seat cap counts the owner. */
+export function teamLine(seats: number): string {
+  return `Team members (up to ${seats})`;
+}
 
 /** "5 contractors", "1 project", "Unlimited projects". */
 export function limitLine(limit: number | null, resource: LimitResource): string {
@@ -202,9 +210,9 @@ export const PLAN_CONFIG: Record<PlanId, PlanConfig> = {
     tag: "Best for growing builders",
     featured: true,
     limits: BUSINESS_LIMITS,
-    seats: 1,
+    seats: 5,
     photos: 3,
-    features: [...limitFeatures(BUSINESS_LIMITS), "Everything in Starter"],
+    features: [...limitFeatures(BUSINESS_LIMITS), teamLine(5), "Everything in Starter"],
     comingSoon: comingSoonAt("business"),
   },
   pro: {
@@ -216,9 +224,9 @@ export const PLAN_CONFIG: Record<PlanId, PlanConfig> = {
     tag: null,
     featured: false,
     limits: PRO_LIMITS,
-    seats: 10,
+    seats: 20,
     photos: 3,
-    features: [...limitFeatures(PRO_LIMITS), "Everything in Business"],
+    features: [...limitFeatures(PRO_LIMITS), teamLine(20), "Everything in Business"],
     comingSoon: comingSoonAt("pro"),
   },
 };

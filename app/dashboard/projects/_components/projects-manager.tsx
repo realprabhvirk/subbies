@@ -15,6 +15,7 @@ import { UpgradePrompt } from "@/app/components/upgrade-prompt";
 import type { PlanError } from "@/lib/billing/plans";
 import type { ProjectStatus } from "@/lib/types";
 import { ProjectDialog, type ProjectDialogData } from "./project-dialog";
+import { useCanManage } from "@/app/dashboard/_components/role-context";
 
 export interface ProjectListItem {
   id: string;
@@ -48,6 +49,8 @@ export function ProjectsManager({
   const [dialog, setDialog] = useState<DialogState>(null);
 
   const openCreate = () => setDialog({ mode: "create" });
+  // Creating projects is for owners and managers (enforced on the server too).
+  const canCreate = useCanManage();
 
   return (
     <div className="space-y-6">
@@ -55,7 +58,7 @@ export function ProjectsManager({
         title="Projects"
         description="Which contractors are on which job, and whether everyone on site is compliant."
         actions={
-          atLimit ? undefined : (
+          atLimit || !canCreate ? undefined : (
             <Button type="button" onClick={openCreate}>
               <Plus className="h-5 w-5" strokeWidth={2.25} aria-hidden />
               New project
@@ -64,7 +67,7 @@ export function ProjectsManager({
         }
       />
 
-      {atLimit &&
+      {atLimit && canCreate &&
         (planError ? (
           <UpgradePrompt error={planError} />
         ) : (
@@ -75,9 +78,9 @@ export function ProjectsManager({
         <EmptyState
           icon={FolderKanban}
           title="No projects yet"
-          description="Create a project, then assign the contractors working on it."
+          description={canCreate ? "Create a project, then assign the contractors working on it." : "Projects your owner or managers create will show here."}
           action={
-            atLimit ? undefined : (
+            atLimit || !canCreate ? undefined : (
               <Button type="button" onClick={openCreate}>
                 <Plus className="h-5 w-5" strokeWidth={2} aria-hidden />
                 New project

@@ -6,10 +6,13 @@ import { Pencil } from "lucide-react";
 
 import { Button } from "@/app/components/button";
 import { ProjectDialog, type ProjectDialogData } from "../../_components/project-dialog";
+import { useCanManage } from "@/app/dashboard/_components/role-context";
 
 export function EditProjectButton({ project }: { project: ProjectDialogData }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const canManage = useCanManage();
+  if (!canManage) return null;
 
   return (
     <>

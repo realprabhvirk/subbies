@@ -7,6 +7,7 @@ import { TriangleAlert } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/app/components/button";
 import { fieldClasses } from "@/app/components/input";
+import type { TeamRole } from "@/lib/team/roles";
 import {
   requestAccountDeletionCode,
   verifyAccountDeletionCode,
@@ -15,7 +16,14 @@ import {
 
 type Step = "warning" | "code" | "consent";
 
-export function DeleteAccountSection() {
+export function DeleteAccountSection({
+  role = "owner",
+  companyName,
+}: {
+  role?: TeamRole;
+  companyName?: string;
+}) {
+  const owner = role === "owner";
   const router = useRouter();
   const [step, setStep] = useState<Step>("warning");
   const [code, setCode] = useState("");
@@ -92,9 +100,9 @@ export function DeleteAccountSection() {
         <div>
           <h3 className="text-sm font-semibold text-expired">Delete account</h3>
           <p className="mt-1 text-sm text-ink-muted">
-            This will permanently delete your account and all data — your
-            company, contractors, documents, and projects. This cannot be
-            undone.
+            {owner
+              ? "This will permanently delete your account and all data: your company, contractors, documents and projects. Everyone on your team loses access. This cannot be undone."
+              : `This deletes your login and removes you from ${companyName ?? "the company"}. The company and its records stay with the owner.`}
           </p>
         </div>
       </div>
@@ -174,9 +182,9 @@ export function DeleteAccountSection() {
         <div className="mt-4 space-y-4">
           <div className="rounded-md border border-expired-line bg-expired-bg p-4">
             <p className="text-sm font-medium text-expired">
-              This will permanently delete your account, all subcontractor
-              records, all uploaded documents, and cancel your billing
-              immediately. This cannot be undone.
+              {owner
+                ? "This will permanently delete your account, all subcontractor records, all uploaded documents and every team member's access, and cancel your billing immediately. This cannot be undone."
+                : "This will permanently delete your login. You'll lose access to the company straight away. This cannot be undone."}
             </p>
           </div>
 
@@ -188,9 +196,9 @@ export function DeleteAccountSection() {
               className="mt-0.5 h-4 w-4 shrink-0 rounded border-line-strong text-expired focus:ring-expired"
             />
             <span>
-              I understand my data and billing will be permanently deleted,
-              and that my email address will be retained solely to prevent
-              duplicate free trial signups.
+              {owner
+                ? "I understand my data and billing will be permanently deleted, and that my email address will be retained solely to prevent duplicate free trial signups."
+                : "I understand my login will be permanently deleted."}
             </span>
           </label>
 

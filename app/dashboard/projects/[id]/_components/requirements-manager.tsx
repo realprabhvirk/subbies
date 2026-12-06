@@ -13,6 +13,7 @@ import { fieldClasses } from "@/app/components/input";
 import { UpgradePrompt } from "@/app/components/upgrade-prompt";
 import type { PlanError } from "@/lib/billing/plans";
 import { addRequirement, removeRequirement, updateRequirement } from "../workspace-actions";
+import { useCanManage } from "@/app/dashboard/_components/role-context";
 
 export interface RequirementView {
   id: string;
@@ -55,6 +56,7 @@ function Row({ projectId, r }: { projectId: string; r: RequirementView }) {
   const [minDays, setMinDays] = useState(r.minDaysValid === null ? "" : String(r.minDaysValid));
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const canManage = useCanManage();
 
   const save = (nextMandatory: boolean, nextMin: string) =>
     start(async () => {
@@ -76,6 +78,12 @@ function Row({ projectId, r }: { projectId: string; r: RequirementView }) {
           {r.assigned === 0 ? "No contractors assigned" : `${r.covered} of ${r.assigned} contractors valid`}
         </p>
       </div>
+      {!canManage ? (
+        <p className="text-xs font-semibold text-ink-muted">
+          {r.isMandatory ? "Mandatory" : "Optional"}
+          {r.minDaysValid !== null && ` · valid for at least ${r.minDaysValid} days`}
+        </p>
+      ) : (
       <div className="flex flex-wrap items-center gap-3">
         <Segmented
           label={`${r.documentTypeName}: mandatory or optional`}
@@ -109,6 +117,7 @@ function Row({ projectId, r }: { projectId: string; r: RequirementView }) {
           <Trash2 className="h-4 w-4" strokeWidth={2} />
         </IconButton>
       </div>
+      )}
       {error && <p role="alert" className="text-sm text-expired lg:basis-full">{error}</p>}
       {confirming && (
         <ConfirmDialog
@@ -155,6 +164,7 @@ export function RequirementsManager({
   const [minDays, setMinDays] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [planError, setPlanError] = useState<PlanError | null>(null);
+  const canManage = useCanManage();
 
   const add = () =>
     start(async () => {
@@ -194,6 +204,7 @@ export function RequirementsManager({
         )}
       </SectionCard>
 
+      {canManage && (
       <SectionCard id="add-requirement" icon={Plus} tone="neutral" title="Add requirement">
         {availableTypes.length === 0 ? (
           <p className="text-sm text-ink-muted">
@@ -245,6 +256,7 @@ export function RequirementsManager({
         )}
         {error && !planError && <p role="alert" className="mt-3 text-sm text-expired">{error}</p>}
       </SectionCard>
+      )}
       {planError && <UpgradePrompt error={planError} />}
     </div>
   );

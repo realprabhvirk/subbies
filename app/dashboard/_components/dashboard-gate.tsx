@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 
-import { requireUser, getCompany } from "@/lib/supabase/dal";
+import { requireUser, getCompanyContext } from "@/lib/supabase/dal";
 import { createClient } from "@/lib/supabase/server";
 import { companyNameFromMetadata } from "@/lib/auth/signup-logic";
 import { getEntitlement } from "@/lib/billing/entitlements";
@@ -11,6 +12,9 @@ import { DashboardShell } from "./dashboard-shell";
 import { NotificationsSlot, NotificationsBellFallback } from "./notifications-slot";
 import { SoftLock } from "./soft-lock";
 import { AccountSetupForm } from "./account-setup-form";
+import { INVITE_COOKIE } from "@/lib/team/invite-cookie";
+import { isInviteToken } from "@/lib/team/tokens";
+import { loadInviteByToken } from "@/lib/team/invite-lookup";
 
 /**
  * The actual auth/company/entitlement gate — moved out of layout.tsx and
@@ -36,9 +40,18 @@ import { AccountSetupForm } from "./account-setup-form";
  */
 export async function DashboardGate({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
-  const company = await getCompany();
+  const context = await getCompanyContext();
+  const company = context?.company ?? null;
 
   if (!company) {
+    // Phase 5: someone who signed up through a team invite has no company of
+    // their own. Send them back to the invite rather than offering to start
+    // a new company (which would stop them joining the team).
+    const pendingInvite = (await cookies()).get(INVITE_COOKIE)?.value;
+    if (isInviteToken(pendingInvite) && (await loadInviteByToken(pendingInvite))?.state === "open") {
+      redirect(`/invite/${pendingInvite}`);
+    }
+
     // A login with no company: signup couldn't create the row (email
     // confirmation on, a transient failure, or an older stuck account). The
     // name they typed at signup is in their user metadata — read it here to
@@ -69,13 +82,15 @@ export async function DashboardGate({ children }: { children: React.ReactNode })
   }
 
   const entitlement = await getEntitlement(company.id);
+  const role = context!.role;
 
-  // First-time forced plan-selection gate.
-  if (entitlement.needsOnboarding) redirect("/onboarding");
+  // First-time forced plan-selection gate. Only the owner can choose a plan;
+  // anyone else waits on the lock screen until they do.
+  if (entitlement.needsOnboarding && role === "owner") redirect("/onboarding");
 
   // Trial ended without payment / plan lapsed — block the dashboard entirely.
-  if (entitlement.softLocked) {
-    return <SoftLock />;
+  if (entitlement.softLocked || entitlement.needsOnboarding) {
+    return <SoftLock canChoosePlan={role === "owner"} companyName={company.name} />;
   }
 
   return (
@@ -89,6 +104,7 @@ export async function DashboardGate({ children }: { children: React.ReactNode })
       }
       trialEndsAt={entitlement.trialEndsAt}
       planName={entitlement.planName}
+      role={role}
     >
       {children}
     </DashboardShell>

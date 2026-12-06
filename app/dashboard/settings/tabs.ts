@@ -15,3 +15,13 @@ export type TabId = (typeof TABS)[number]["id"];
 export function isTabId(value: string): value is TabId {
   return TABS.some((t) => t.id === value);
 }
+
+/**
+ * Which tabs a role sees. Billing is the owner's alone; company details are
+ * for owners and managers (the server refuses anyone else either way).
+ */
+export function tabsForRole(role: "owner" | "manager" | "member"): TabId[] {
+  if (role === "owner") return ["company", "account", "billing"];
+  if (role === "manager") return ["company", "account"];
+  return ["account"];
+}

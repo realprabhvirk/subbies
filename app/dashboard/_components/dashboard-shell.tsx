@@ -20,6 +20,8 @@ import { Logo } from "@/app/components/logo";
 import { Spinner } from "@/app/components/spinner";
 import { Avatar, initialsOf } from "@/app/components/avatar";
 import { SignOutButton } from "./sign-out-button";
+import type { TeamRole } from "@/lib/team/roles";
+import { RoleProvider } from "./role-context";
 
 interface NavItem {
   href: string;
@@ -98,6 +100,7 @@ export function DashboardShell({
   notificationsSlot,
   trialEndsAt,
   planName,
+  role = "owner",
   children,
 }: {
   companyName: string;
@@ -107,12 +110,16 @@ export function DashboardShell({
   /** Set only while the company is inside its plan's free trial. */
   trialEndsAt: string | null;
   planName: string | null;
+  /** Hides what the role can't use; the server enforces it regardless. */
+  role?: TeamRole;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const daysLeft = trialEndsAt ? trialDaysLeft(trialEndsAt) : null;
-  const section = [...MAIN_NAV, ...ACCOUNT_NAV].find((item) =>
+  // Members can't change document types, so the page isn't in their nav.
+  const mainNav = role === "member" ? MAIN_NAV.filter((i) => i.href !== "/dashboard/document-types") : MAIN_NAV;
+  const section = [...mainNav, ...ACCOUNT_NAV].find((item) =>
     isActive(pathname, item),
   );
 
@@ -125,7 +132,7 @@ export function DashboardShell({
     <>
       <nav aria-label="Main" className="flex-1 overflow-y-auto px-4 py-5">
         <div className="flex flex-col gap-1.5">
-          {MAIN_NAV.map((item) => (
+          {mainNav.map((item) => (
             <NavLink
               key={item.href}
               item={item}
@@ -173,8 +180,9 @@ export function DashboardShell({
    * plan, countdown, link — and only takes the attention colour on the last
    * day, when the card is about to be charged.
    */
+  // The trial strip links to billing, which is the owner's alone.
   const trialStrip =
-    trialEndsAt && daysLeft !== null ? (
+    role === "owner" && trialEndsAt && daysLeft !== null ? (
       <Link
         href="/dashboard/settings?tab=billing"
         className={`group flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 border-b px-4 py-2 text-xs transition-colors sm:text-sm lg:justify-start lg:px-8 ${
@@ -304,7 +312,7 @@ export function DashboardShell({
         {trialStrip}
 
         <main className="mx-auto w-full max-w-(--content-max-width) flex-1 px-(--page-padding) pb-16 pt-8 lg:pt-10">
-          {children}
+          <RoleProvider role={role}>{children}</RoleProvider>
         </main>
       </div>
     </div>
