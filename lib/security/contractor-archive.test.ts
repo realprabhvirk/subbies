@@ -26,7 +26,7 @@ installServerModuleStubs({
     export async function getCompanyContext(){
       const s = F.fake();
       if (!s.company) return null;
-      return { company: s.company, subscription: (s.tables.subscriptions ?? []).find((r) => r.company_id === s.company.id) ?? null };
+      return { company: s.company, subscription: (s.tables.subscriptions ?? []).find((r) => r.company_id === s.company.id) ?? null, role: s.role ?? "owner" };
     }
   `),
   "@/lib/app-url": `export async function getAppUrl(){ return "https://app.test"; }`,
@@ -123,4 +123,17 @@ test("another company's contractor can't be archived or restored", async () => {
   assert.equal(a.ok, false);
   const r = await restoreContractor(OTHER);
   assert.equal(r.ok, false);
+});
+
+test("Phase 5: a member is refused by manager-only actions; resending requests is allowed", async () => {
+  const s = seed();
+  (s as unknown as { role: string }).role = "member";
+  const archived = await archiveContractor(ids[0]);
+  assert.equal(archived.ok, false);
+  assert.match((archived as { error: string }).error, /owner or a manager/);
+  assert.equal(s.tables.contractors.find((c) => c.id === ids[0])?.archived_at, null, "nothing changed");
+  const restored = await restoreContractor(ids[0]);
+  assert.equal(restored.ok, false);
+  (s as unknown as { role: string }).role = "manager";
+  assert.deepEqual(await archiveContractor(ids[0]), { ok: true }, "a manager can archive");
 });

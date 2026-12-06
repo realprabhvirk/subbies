@@ -37,6 +37,7 @@ import {
   getDocumentFileUrl,
 } from "../actions";
 import { archiveDocument, deleteDocument } from "../document-lifecycle-actions";
+import { useCanManage } from "@/app/dashboard/_components/role-context";
 
 export interface ReviewDocumentFile {
   id: string;
@@ -144,6 +145,8 @@ function ActionsMenu({
   const resendable = canResendRequest(doc.status);
   const editableExpiry = canEditApprovedExpiry(doc.status);
   const removable = canArchiveOrDelete(doc.status);
+  // Deleting a document for good is for owners and managers (Phase 5).
+  const canDelete = useCanManage();
 
   if (!revocable && !resendable && !editableExpiry && !removable) return null;
 
@@ -207,7 +210,7 @@ function ActionsMenu({
               <Archive className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden />,
               onArchive,
             )}
-          {removable &&
+          {removable && canDelete &&
             item(
               "Delete permanently",
               <Trash2 className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden />,

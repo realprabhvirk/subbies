@@ -13,7 +13,8 @@ export type SubbiesRpcCode =
   | "SUBBIES_NOT_FOUND"
   | "SUBBIES_FEATURE_NOT_IN_PLAN"
   | "SUBBIES_ALREADY_REQUIRED"
-  | "SUBBIES_PHOTO_LIMIT";
+  | "SUBBIES_PHOTO_LIMIT"
+  | "SUBBIES_FORBIDDEN";
 
 const CODES: readonly SubbiesRpcCode[] = [
   "SUBBIES_NO_COMPANY",
@@ -25,6 +26,7 @@ const CODES: readonly SubbiesRpcCode[] = [
   "SUBBIES_FEATURE_NOT_IN_PLAN",
   "SUBBIES_ALREADY_REQUIRED",
   "SUBBIES_PHOTO_LIMIT",
+  "SUBBIES_FORBIDDEN",
 ];
 
 export function subbiesRpcCode(error: { message?: string | null } | null | undefined): SubbiesRpcCode | null {
@@ -55,6 +57,8 @@ export function rpcErrorMessage(
       return "That document type is already a requirement on this project.";
     case "SUBBIES_PHOTO_LIMIT":
       return "All 3 photo slots are used. Replace or delete one first.";
+    case "SUBBIES_FORBIDDEN":
+      return "Only the owner or a manager can do that.";
     default:
       return "Something went wrong. Try again.";
   }

@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { createClient } from "@/lib/supabase/server";
-import { requireActiveCompany } from "@/lib/billing/require-active";
+import { requireActiveCompany, requireManager } from "@/lib/billing/require-active";
 import { recomputeContractorStatus } from "@/lib/contractor-status";
 import { deleteFilesUnderPrefix } from "@/lib/storage";
 import {
@@ -215,7 +215,7 @@ export async function archiveDocument(
 export async function deleteDocument(
   documentId: string,
 ): Promise<{ ok: boolean; error?: string }> {
-  const access = await requireActiveCompany();
+  const access = await requireManager();
   if (!access.ok) return { ok: false, error: access.error };
   const company = access.company;
   if (typeof documentId !== "string" || !documentId) {

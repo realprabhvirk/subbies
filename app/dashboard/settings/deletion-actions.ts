@@ -1,6 +1,6 @@
 "use server";
 
-import { requireUser, getCompany } from "@/lib/supabase/dal";
+import { requireUser, getCompanyContext } from "@/lib/supabase/dal";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getStripe } from "@/lib/billing/stripe";
 import { getEntitlement } from "@/lib/billing/entitlements";
@@ -125,7 +125,22 @@ export async function confirmAccountDeletion(
     return { ok: false, error: CODE_ERROR_MESSAGE[check.reason] };
   }
 
-  // 0. Preflight. Step 3 below writes the trial ledger, and step 1 cancels
+  // Phase 5: a manager or member deleting their account removes only
+  // themselves. Their auth user goes, which cascades their membership row;
+  // the company, its billing and its files belong to the owner and are left
+  // exactly as they are. (Before this branch, the owner-only path below
+  // would have cancelled the company's subscription and wiped its files.)
+  const context = await getCompanyContext();
+  if (context && context.role !== "owner") {
+    const { error: memberDeleteError } = await createAdminClient().auth.admin.deleteUser(user.id);
+    if (memberDeleteError) {
+      console.error("confirmAccountDeletion: member deleteUser failed", memberDeleteError);
+      return { ok: false, error: "Couldn't delete your account. Try again, or contact support." };
+    }
+    return { ok: true };
+  }
+
+  // 0. Preflight (owner, or an account with no company). Step 3 below writes the trial ledger, and step 1 cancels
   //    billing irreversibly — so if the ledger is unreachable (most likely a
   //    migration never run), find that out now, while nothing has been
   //    touched, instead of after the subscription is already cancelled. That
@@ -142,7 +157,7 @@ export async function confirmAccountDeletion(
     };
   }
 
-  const company = await getCompany();
+  const company = context?.company ?? null;
   const admin = createAdminClient();
 
   // 1. Cancel billing immediately (not cancel-at-period-end) and confirm it

@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
+import { getUser } from "@/lib/supabase/dal";
 
 export interface ActivityEvent {
   id: string;
@@ -50,13 +51,17 @@ export async function loadProjectActivity(
   type Row = { id: string; event_type: string; description: string; created_at: string; actor_user_id: string | null; contractor_id: string | null };
   const rows = (data ?? []) as Row[];
   const page = rows.slice(0, limit);
+  // With a team, an event by someone else isn't "You" (Phase 5).
+  const me = (await getUser())?.id ?? null;
   const events = page.map((r) => ({
     id: r.id,
     eventType: r.event_type,
     description: r.description,
     createdAt: r.created_at,
     actor: r.actor_user_id
-      ? "You"
+      ? r.actor_user_id === me
+        ? "You"
+        : "A team member"
       : r.event_type === "document_uploaded"
         ? "Contractor"
         : "Subbies",

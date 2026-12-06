@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { createClient } from "@/lib/supabase/server";
-import { requireActiveCompany } from "@/lib/billing/require-active";
+import { requireActiveCompany, requireManager } from "@/lib/billing/require-active";
 import { getSubscriptionRow } from "@/lib/billing/entitlements";
 import { featureError, isPlanId, type PlanError } from "@/lib/billing/plans";
 import { rpcErrorMessage, subbiesRpcCode } from "@/lib/db/rpc-errors";
@@ -42,7 +42,7 @@ export async function addRequirement(
   isMandatory: boolean,
   minDaysValid: number | string | null,
 ): Promise<WorkspaceResult> {
-  const access = await requireActiveCompany();
+  const access = await requireManager();
   if (!access.ok) return { ok: false, error: access.error };
   const gate = await requirementsGate(access.company.id);
   if (gate) return gate;
@@ -72,7 +72,7 @@ export async function updateRequirement(
   isMandatory: boolean,
   minDaysValid: number | string | null,
 ): Promise<WorkspaceResult> {
-  const access = await requireActiveCompany();
+  const access = await requireManager();
   if (!access.ok) return { ok: false, error: access.error };
   const gate = await requirementsGate(access.company.id);
   if (gate) return gate;
@@ -97,7 +97,7 @@ export async function updateRequirement(
 
 /** Removing only relaxes compliance, so it works on any plan (D7). */
 export async function removeRequirement(projectId: string, requirementId: string): Promise<WorkspaceResult> {
-  const access = await requireActiveCompany();
+  const access = await requireManager();
   if (!access.ok) return { ok: false, error: access.error };
   const supabase = await createClient();
   const { error } = await supabase.rpc("remove_project_requirement", { p_requirement_id: requirementId });

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { createClient } from "@/lib/supabase/server";
-import { requireActiveCompany } from "@/lib/billing/require-active";
+import { requireManager } from "@/lib/billing/require-active";
 import { rpcErrorMessage, subbiesRpcCode } from "@/lib/db/rpc-errors";
 import { permanentGeocode } from "@/lib/mapbox/permanent";
 import { decideLocationSave, type LocationSaveInput } from "@/lib/projects/location-save";
@@ -18,7 +18,7 @@ export type LocationInput = LocationSaveInput;
  * lib/projects/location-save.ts.
  */
 export async function saveProjectLocation(projectId: string, input: LocationInput): Promise<Result> {
-  const access = await requireActiveCompany();
+  const access = await requireManager();
   if (!access.ok) return { ok: false, error: access.error };
 
   const decision = await decideLocationSave(input, permanentGeocode);
@@ -43,7 +43,7 @@ export async function saveProjectLocation(projectId: string, input: LocationInpu
 }
 
 export async function clearProjectLocation(projectId: string): Promise<Result> {
-  const access = await requireActiveCompany();
+  const access = await requireManager();
   if (!access.ok) return { ok: false, error: access.error };
   const supabase = await createClient();
   const { error } = await supabase.rpc("clear_project_location", { p_project_id: projectId });

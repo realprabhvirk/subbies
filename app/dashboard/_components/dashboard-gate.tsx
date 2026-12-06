@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 
-import { requireUser, getCompany } from "@/lib/supabase/dal";
+import { requireUser, getCompanyContext } from "@/lib/supabase/dal";
 import { createClient } from "@/lib/supabase/server";
 import { companyNameFromMetadata } from "@/lib/auth/signup-logic";
 import { getEntitlement } from "@/lib/billing/entitlements";
@@ -36,7 +36,8 @@ import { AccountSetupForm } from "./account-setup-form";
  */
 export async function DashboardGate({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
-  const company = await getCompany();
+  const context = await getCompanyContext();
+  const company = context?.company ?? null;
 
   if (!company) {
     // A login with no company: signup couldn't create the row (email
@@ -69,13 +70,15 @@ export async function DashboardGate({ children }: { children: React.ReactNode })
   }
 
   const entitlement = await getEntitlement(company.id);
+  const role = context!.role;
 
-  // First-time forced plan-selection gate.
-  if (entitlement.needsOnboarding) redirect("/onboarding");
+  // First-time forced plan-selection gate. Only the owner can choose a plan;
+  // anyone else waits on the lock screen until they do.
+  if (entitlement.needsOnboarding && role === "owner") redirect("/onboarding");
 
   // Trial ended without payment / plan lapsed — block the dashboard entirely.
-  if (entitlement.softLocked) {
-    return <SoftLock />;
+  if (entitlement.softLocked || entitlement.needsOnboarding) {
+    return <SoftLock canChoosePlan={role === "owner"} companyName={company.name} />;
   }
 
   return (
@@ -89,6 +92,7 @@ export async function DashboardGate({ children }: { children: React.ReactNode })
       }
       trialEndsAt={entitlement.trialEndsAt}
       planName={entitlement.planName}
+      role={role}
     >
       {children}
     </DashboardShell>

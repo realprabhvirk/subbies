@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 
 import { PageHeader } from "@/app/components/page-header";
-import { getCompany, getUser } from "@/lib/supabase/dal";
+import { getCompanyContext, getUser } from "@/lib/supabase/dal";
 import { getEntitlement, getUsageCounts } from "@/lib/billing/entitlements";
 import { reconcileCompanyFromStripe } from "@/lib/billing/sync";
 import { PLANS, PLAN_IDS } from "@/lib/billing/plans";
 import { SettingsTabs } from "./_components/settings-tabs";
-import { isTabId, type TabId } from "./tabs";
+import { isTabId, tabsForRole, type TabId } from "./tabs";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -31,18 +31,22 @@ export default async function SettingsPage(
   props: PageProps<"/dashboard/settings">,
 ) {
   const sp = await props.searchParams;
-  const requested = typeof sp.tab === "string" ? sp.tab : "company";
-  const tab: TabId = isTabId(requested) ? requested : "company";
+  // Company and user don't depend on each other, so they go out together
+  // instead of one after the other.
+  const [context, user] = await Promise.all([getCompanyContext(), getUser()]);
+  if (!context) return null;
+  const { company, role } = context;
+
+  // A tab the role can't see (e.g. a member following an old Billing link)
+  // falls back to the first tab they can.
+  const allowed = tabsForRole(role);
+  const requested = typeof sp.tab === "string" ? sp.tab : allowed[0];
+  const tab: TabId = isTabId(requested) && allowed.includes(requested) ? requested : allowed[0];
 
   const checkoutParam =
     sp.checkout === "success" || sp.checkout === "cancelled"
       ? sp.checkout
       : null;
-
-  // Company and user don't depend on each other, so they go out together
-  // instead of one after the other.
-  const [company, user] = await Promise.all([getCompany(), getUser()]);
-  if (!company) return null;
 
   // On return from a successful checkout, pull the truth from Stripe directly
   // so billing reflects the new plan even if the webhook hasn't landed yet.
@@ -50,7 +54,7 @@ export default async function SettingsPage(
   // sends back — a one-time event, not something routine tab-switching
   // triggers — and still has to happen before the entitlement read below, so
   // that read sees the reconciled row rather than a pre-reconcile one.
-  if (tab === "billing" && checkoutParam === "success") {
+  if (role === "owner" && tab === "billing" && checkoutParam === "success") {
     await reconcileCompanyFromStripe(company.id).catch((e) =>
       console.error("checkout reconcile failed", e),
     );
@@ -65,12 +69,13 @@ export default async function SettingsPage(
     <div className="space-y-6">
       <PageHeader
         title="Settings"
-        description="Manage your company details, account, and billing."
+        description={role === "owner" ? "Manage your company details, team, account and billing." : role === "manager" ? "Manage your company details, team and account." : "Manage your account."}
         rule={false}
       />
 
       <SettingsTabs
         initialTab={tab}
+        role={role}
         company={company}
         userEmail={user?.email}
         entitlement={{

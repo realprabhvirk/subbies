@@ -53,6 +53,7 @@ function RequirementBar({ a }: { a: WorkspaceAssigned }) {
   );
 }
 import { assignContractor, removeContractor } from "../../actions";
+import { useCanManage } from "@/app/dashboard/_components/role-context";
 
 export interface AvailableContractor {
   id: string;
@@ -76,6 +77,8 @@ export function ProjectContractorsPanel({
   const [pick, setPick] = useState("");
   const [role, setRole] = useState("");
   const [removingId, setRemovingId] = useState<string | null>(null);
+  // Assigning and removing are for owners and managers (enforced on the server too).
+  const canManage = useCanManage();
 
   const assign = () => {
     if (!pick) return;
@@ -109,6 +112,7 @@ export function ProjectContractorsPanel({
 
   return (
     <div className="space-y-6">
+      {canManage && (
       <SectionCard id="assign" icon={UserPlus} tone="brand" title="Assign a contractor">
         {available.length === 0 ? (
           <p className="text-sm text-ink-muted">
@@ -169,6 +173,7 @@ export function ProjectContractorsPanel({
         )}
         {error && <p className="mt-3 text-sm font-medium text-expired">{error}</p>}
       </SectionCard>
+      )}
 
       <SectionCard
         id="on-project"
@@ -206,7 +211,7 @@ export function ProjectContractorsPanel({
                   </>
                 }
                 actions={
-                  <IconButton
+                  canManage && <IconButton
                     tone="danger"
                     onClick={() => remove(a.projectContractorId)}
                     disabled={pending}

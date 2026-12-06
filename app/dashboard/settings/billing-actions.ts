@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 
-import { getCompany, getUser } from "@/lib/supabase/dal";
+import { getUser } from "@/lib/supabase/dal";
+import { requireOwner } from "@/lib/billing/require-active";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getAppUrl } from "@/lib/app-url";
 import { getStripe } from "@/lib/billing/stripe";
@@ -71,8 +72,10 @@ async function resolveCustomerId(
 export async function startCheckout(planId: PlanId): Promise<Result> {
   if (!PLAN_IDS.includes(planId)) return { ok: false, error: "Unknown plan." };
 
-  const company = await getCompany();
-  if (!company) return { ok: false, error: "Your session has expired. Reload and try again." };
+  // Billing is the owner's alone (Phase 5): managers and members are refused.
+  const owner = await requireOwner();
+  if (!owner.ok) return { ok: false, error: owner.error };
+  const company = owner.company;
   const user = await getUser();
 
   const stripe = getStripe();
@@ -161,8 +164,10 @@ export async function startCheckout(planId: PlanId): Promise<Result> {
 }
 
 export async function openBillingPortal(): Promise<Result> {
-  const company = await getCompany();
-  if (!company) return { ok: false, error: "Your session has expired. Reload and try again." };
+  // Billing is the owner's alone (Phase 5): managers and members are refused.
+  const owner = await requireOwner();
+  if (!owner.ok) return { ok: false, error: owner.error };
+  const company = owner.company;
 
   const stripe = getStripe();
   if (!stripe) return { ok: false, error: "Billing isn't configured yet." };
@@ -190,8 +195,10 @@ export async function openBillingPortal(): Promise<Result> {
 }
 
 export async function cancelSubscription(): Promise<{ ok: boolean; error?: string }> {
-  const company = await getCompany();
-  if (!company) return { ok: false, error: "Your session has expired. Reload and try again." };
+  // Billing is the owner's alone (Phase 5): managers and members are refused.
+  const owner = await requireOwner();
+  if (!owner.ok) return { ok: false, error: owner.error };
+  const company = owner.company;
 
   const stripe = getStripe();
   if (!stripe) return { ok: false, error: "Billing isn't configured yet." };
@@ -221,8 +228,10 @@ export async function cancelSubscription(): Promise<{ ok: boolean; error?: strin
 }
 
 export async function resumeSubscription(): Promise<{ ok: boolean; error?: string }> {
-  const company = await getCompany();
-  if (!company) return { ok: false, error: "Your session has expired. Reload and try again." };
+  // Billing is the owner's alone (Phase 5): managers and members are refused.
+  const owner = await requireOwner();
+  if (!owner.ok) return { ok: false, error: owner.error };
+  const company = owner.company;
 
   const stripe = getStripe();
   if (!stripe) return { ok: false, error: "Billing isn't configured yet." };

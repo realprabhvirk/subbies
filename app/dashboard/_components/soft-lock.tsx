@@ -5,7 +5,13 @@ import { Logo } from "@/app/components/logo";
 import { SignOutButton } from "./sign-out-button";
 import { PlanSelection } from "@/app/onboarding/_components/plan-selection";
 
-export function SoftLock() {
+export function SoftLock({
+  canChoosePlan = true,
+  companyName,
+}: {
+  canChoosePlan?: boolean;
+  companyName?: string;
+}) {
   const plans = PLAN_IDS.map((id) => ({
     id,
     name: PLANS[id].name,
@@ -31,18 +37,21 @@ export function SoftLock() {
           Your plan is no longer active
         </h1>
         <p className="mt-3 text-base text-ink-muted">
-          Your account and everything in it are safe. Choose a plan to pick up
-          exactly where you left off.
+          {canChoosePlan
+            ? "Your account and everything in it are safe. Choose a plan to pick up exactly where you left off."
+            : `Everything in ${companyName ?? "your company"} is safe. Only the account owner can choose a plan. Ask them to renew, then reload this page.`}
         </p>
       </div>
 
-      <div className="mt-10">
-        <PlanSelection
-          plans={plans}
-          heading="Choose a plan"
-          intro="Billed monthly in AUD. Change or cancel any time. Have a code? Enter it at checkout."
-        />
-      </div>
+      {canChoosePlan && (
+        <div className="mt-10">
+          <PlanSelection
+            plans={plans}
+            heading="Choose a plan"
+            intro="Billed monthly in AUD. Change or cancel any time. Have a code? Enter it at checkout."
+          />
+        </div>
+      )}
     </main>
   );
 }

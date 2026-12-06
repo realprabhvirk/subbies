@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
-import { requireUser, getCompany } from "@/lib/supabase/dal";
+import { requireUser, getCompany, getRole } from "@/lib/supabase/dal";
 import { getEntitlement } from "@/lib/billing/entitlements";
 import { hasUsedTrial } from "@/lib/billing/trial-eligibility";
 import { PLANS, PLAN_IDS, TRIAL_DAYS } from "@/lib/billing/plans";
@@ -20,6 +20,8 @@ export default async function OnboardingPage(
   const company = await getCompany();
 
   if (!company) redirect("/dashboard"); // layout shows the recovery state
+  // Plan selection and checkout are the owner's alone (Phase 5).
+  if ((await getRole()) !== "owner") redirect("/dashboard");
 
   const entitlement = await getEntitlement(company.id);
   if (!entitlement.needsOnboarding) redirect("/dashboard");

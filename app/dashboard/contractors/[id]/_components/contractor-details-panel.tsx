@@ -20,6 +20,7 @@ import {
   revokeUploadLink,
   updateContractorDetails,
 } from "../manage-actions";
+import { useCanManage } from "@/app/dashboard/_components/role-context";
 
 export interface DeletionCounts {
   /** Every document row, archived and pending replacements included. */
@@ -59,6 +60,7 @@ export function ContractorDetailsPanel({
   const [confirmingArchive, setConfirmingArchive] = useState(false);
   const [confirmingRevoke, setConfirmingRevoke] = useState(false);
   const [revoked, setRevoked] = useState(false);
+  const canManage = useCanManage();
 
   const dirty = detailsChanged(form, saved);
 
@@ -101,6 +103,32 @@ export function ContractorDetailsPanel({
       router.refresh();
     });
   };
+
+  // Editing, revoking the link, archiving and deleting are for owners and
+  // managers (Phase 5; the server and database refuse members too).
+  if (!canManage) {
+    const rows: [string, string][] = [
+      ["Business name", saved.businessName],
+      ["Contact name", saved.contactName],
+      ["Email", saved.email],
+      ["Phone", saved.phone],
+      ["ABN", saved.abn],
+    ];
+    return (
+      <div className="rounded-card border border-line bg-surface p-card sm:p-6">
+        <h2 className="text-base font-semibold">Contact and business details</h2>
+        <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {rows.map(([label, value]) => (
+            <div key={label} className="min-w-0">
+              <dt className="text-xs font-semibold text-ink-muted">{label}</dt>
+              <dd className="mt-1 break-words text-sm text-ink">{value || "–"}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-5 text-sm text-ink-muted">Only the owner or a manager can change these details.</p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

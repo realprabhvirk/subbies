@@ -233,6 +233,8 @@ select
   'business_team=' || public.subbies_plan_has_feature('business', 'team') as team_on_business;
 ```
 
+**Applied to production:** 2026-12-06, with the Supabase MCP after Mr Virk's yes. The verification query returned every expected value: 2 companies, 2 owner rows, 0 without one; 33 policies; seats 1, 5 and 20; `team` on Business but not Starter; both triggers present; anon can't accept invites; the owner column isn't updatable. Afterwards the live schema's column, function, policy and policy-expression hashes matched the tested local replica exactly.
+
 **Rollback:** `supabase/rollbacks/0024_team_members_down.sql`.
 - One transaction. It drops the team tables (members, invites, team log) and puts back the exact pre-0024 policies, function bodies and grants.
 - Tested: after 0024 and then the rollback, the schema hashes match the pre-0024 database, and the 0020–0023 SQL tests pass.
