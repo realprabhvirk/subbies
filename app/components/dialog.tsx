@@ -1,5 +1,6 @@
 "use client";
 
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
 import { IconButton } from "@/app/components/icon-button";
@@ -38,8 +39,13 @@ export function DialogFrame({
   size?: "md" | "lg" | "xl";
   children: React.ReactNode;
 }) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
+  // Rendered into <body>, so no ancestor's transform, filter or stacking
+  // context can trap it in part of the page: the scrim always covers the
+  // whole screen and the panel always sits above the top bar. Dialogs only
+  // ever open after a click, so there's nothing to render on the server.
+  if (typeof document === "undefined") return null;
+  return createPortal(
+    <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center sm:p-4">
       <div
         className="dialog-backdrop absolute inset-0 bg-warm-900/35 backdrop-blur-[6px]"
         onClick={closeDisabled ? undefined : onClose}
@@ -80,6 +86,7 @@ export function DialogFrame({
           {children}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

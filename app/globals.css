@@ -531,15 +531,17 @@
   .drawer-panel {
     animation: subbies-sheet-in var(--duration-glide) var(--ease-glide) both;
   }
-  /* Dashboard pages fade up on navigation (app/dashboard/template.tsx). */
+  /* Dashboard pages fade in on navigation (app/dashboard/template.tsx).
+     Opacity only, and nothing held after it ends ("backwards"): an animated
+     or held transform would make this wrapper the frame for every fixed
+     overlay inside it, trapping dialogs in the page area. */
   @keyframes subbies-page-in {
     from {
       opacity: 0;
-      transform: translateY(6px);
     }
   }
   .page-in {
-    animation: subbies-page-in 360ms var(--ease-glide) both;
+    animation: subbies-page-in 300ms var(--ease-glide) backwards;
   }
   /* Donut charts settle into place on load. */
   @keyframes subbies-donut-in {
