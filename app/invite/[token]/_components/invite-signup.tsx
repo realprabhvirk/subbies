@@ -10,7 +10,7 @@ import { Button } from "@/app/components/button";
 import { Alert } from "@/app/components/alert";
 import { Field, fieldClasses } from "@/app/components/input";
 import { PasswordField } from "@/app/components/password-field";
-import { validatePassword } from "@/lib/auth/password-policy";
+import { validatePassword, MIN_PASSWORD_LENGTH } from "@/lib/auth/password-policy";
 import { classifySignupResult } from "@/lib/auth/signup-logic";
 import { rememberInvite } from "../actions";
 
@@ -84,7 +84,7 @@ export function InviteSignup({ token, email }: { token: string; email: string })
       <Field label="Email" htmlFor="invite-signup-email" size="lg">
         <input id="invite-signup-email" type="email" value={email} readOnly className={fieldClasses(false, "bg-surface-muted", "lg")} />
       </Field>
-      <Field label="Create a password" htmlFor="invite-signup-password" size="lg" hint="At least 10 characters.">
+      <Field label="Create a password" htmlFor="invite-signup-password" size="lg" hint={`At least ${MIN_PASSWORD_LENGTH} characters.`}>
         <PasswordField
           fieldSize="lg"
           id="invite-signup-password"

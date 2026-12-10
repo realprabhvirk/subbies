@@ -70,16 +70,17 @@ const passwordSession = () => ({
 
 // --- L2: password rules on the server -----------------------------------------------
 
-test("L2: a 9-character password is refused before Supabase is called", async () => {
+test("L2: a 7-character password is refused before Supabase is called", async () => {
   reset(recoverySession());
-  const r = await saveNewPassword("abcd12345");
+  const r = await saveNewPassword("brick42");
   assert.equal(r.ok, false);
-  assert.match((r as { error: string }).error, /10 characters/);
+  assert.match((r as { error: string }).error, /8 characters/);
   assert.deepEqual(S.updates, []);
 });
 
 test("L2: common and repeated passwords are refused on the server", async () => {
   reset(recoverySession());
+  assert.equal((await saveNewPassword("12345678")).ok, false);
   assert.equal((await saveNewPassword("password123")).ok, false);
   assert.equal((await saveNewPassword("aaaaaaaaaaaa")).ok, false);
   assert.equal((await saveNewPassword(undefined)).ok, false);

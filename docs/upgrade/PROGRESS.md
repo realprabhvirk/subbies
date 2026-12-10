@@ -190,7 +190,7 @@ Also fixed: the team invite email escaped the company name twice ("K &amp;amp; J
 **Needs a decision or a setting:**
 - 0025 applied to production on 2026-12-10 and verified (see `MIGRATIONS.md`).
 - Supabase Auth: leaked password protection is off (advisor warning). It needs the Pro plan.
-- Confirm Supabase Auth's minimum password length is 10 (L2).
+- Set Supabase Auth's minimum password length to 8, to match the app (changed from 10 on 2026-12-10).
 
 ## Phase 3 follow-up: public token only, map and photos live (2026-11-11)
 

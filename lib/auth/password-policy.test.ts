@@ -3,19 +3,26 @@ import assert from "node:assert/strict";
 
 import { validatePassword, MIN_PASSWORD_LENGTH } from "./password-policy.ts";
 
-test("minimum length is 10", () => {
-  assert.equal(MIN_PASSWORD_LENGTH, 10);
+test("minimum length is 8", () => {
+  assert.equal(MIN_PASSWORD_LENGTH, 8);
 });
 
-test("a password under 10 characters is rejected", () => {
+test("a password under 8 characters is rejected", () => {
   assert.equal(validatePassword("short").ok, false);
-  assert.equal(validatePassword("ninechars").ok, false); // 9
-  assert.match(validatePassword("ninechars").error!, /at least 10/);
+  assert.equal(validatePassword("seven77").ok, false); // 7
+  assert.match(validatePassword("seven77").error!, /at least 8/);
 });
 
-test("a 10+ character non-obvious password is accepted", () => {
+test("an 8+ character non-obvious password is accepted", () => {
+  assert.equal(validatePassword("brick-42").ok, true); // exactly 8
   assert.equal(validatePassword("correct-horse").ok, true);
   assert.equal(validatePassword("Tradie!Build42").ok, true);
+});
+
+test("common 8 and 9 character passwords are rejected now that they clear the length", () => {
+  for (const pw of ["12345678", "123456789", "iloveyou", "Football", "qwerty123", "abcd1234", "1q2w3e4r", "P@ssw0rd", "trustno1", "subbies1"]) {
+    assert.equal(validatePassword(pw).ok, false, pw);
+  }
 });
 
 test("common passwords are rejected even at length", () => {
@@ -26,7 +33,8 @@ test("common passwords are rejected even at length", () => {
 });
 
 test("a single repeated character is rejected", () => {
-  assert.equal(validatePassword("aaaaaaaaaa").ok, false);
+  assert.equal(validatePassword("aaaaaaaa").ok, false);
+  assert.equal(validatePassword("11111111").ok, false);
 });
 
 test("the old 'password' (which the server used to accept) is rejected", () => {

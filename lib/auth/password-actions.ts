@@ -46,8 +46,9 @@ async function passwordIsCorrect(email: string, userId: string, password: string
  * with a few minutes on an unattended, logged-in computer could lock the
  * owner out of their account.
  *
- * L2: the 10-character rule is checked here on the server, not only in the
- * browser. Supabase's own minimum (Auth settings) should also be 10.
+ * L2: the password rule (8 characters, common passwords blocked, see
+ * lib/auth/password-policy.ts) is checked here on the server, not only in the
+ * browser. Supabase's own minimum (Auth settings) should be 8 to match.
  */
 export async function saveNewPassword(password: unknown): Promise<SetPasswordResult> {
   if (typeof password !== "string") return { ok: false, error: "Enter a new password." };

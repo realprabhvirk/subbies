@@ -14,14 +14,55 @@
  * Pure and dependency-free so it runs under `node --test` and in the browser.
  */
 
-export const MIN_PASSWORD_LENGTH = 10;
+/** 8, the floor NIST recommends when paired with a common-password block (below). */
+export const MIN_PASSWORD_LENGTH = 8;
 
 /**
- * Lowercased passwords that are never acceptable regardless of length. Short
- * on purpose — the length floor already rejects most weak inputs; this catches
- * the long-but-obvious ones ("password123", "qwertyuiop", …).
+ * Lowercased passwords that are never acceptable regardless of length: the
+ * ones at the top of every breach list. With an 8-character floor that has to
+ * include the common 8 and 9 character ones ("12345678", "iloveyou", …), not
+ * just the long-but-obvious ones. Single repeated characters ("11111111") are
+ * caught by the rule in validatePassword instead.
  */
 const BLOCKLIST = new Set([
+  // 8 and 9 characters
+  "12345678",
+  "123456789",
+  "87654321",
+  "12341234",
+  "12121212",
+  "11223344",
+  "1q2w3e4r",
+  "1qaz2wsx",
+  "abc12345",
+  "abcd1234",
+  "abcdefgh",
+  "qwerty12",
+  "qwerty123",
+  "qwertyui",
+  "asdfghjk",
+  "asdf1234",
+  "zaq12wsx",
+  "iloveyou",
+  "iloveyou1",
+  "sunshine",
+  "princess",
+  "football",
+  "baseball",
+  "superman",
+  "starwars",
+  "trustno1",
+  "letmein1",
+  "welcome1",
+  "password!",
+  "p@ssw0rd",
+  "p@ssword",
+  "pa55word",
+  "monkey123",
+  "dragon123",
+  "subbies1",
+  "subbies12",
+  // 10 and over
   "password",
   "password1",
   "password12",
@@ -51,7 +92,7 @@ export function validatePassword(password: string): PasswordCheck {
   if (BLOCKLIST.has(password.toLowerCase())) {
     return { ok: false, error: "That password is too common. Pick something harder to guess." };
   }
-  // A single repeated character ("aaaaaaaaaa") clears the length floor but is
+  // A single repeated character ("aaaaaaaa") clears the length floor but is
   // trivially guessable.
   if (/^(.)\1+$/.test(password)) {
     return { ok: false, error: "Pick something harder to guess." };
