@@ -36,7 +36,8 @@ export async function sendTeamInviteEmail(input: TeamInviteEmailInput): Promise<
   const html = emailShell({
     preheader: `Join ${input.companyName} on Subbies.`,
     bodyHtml: [
-      emailHeading(`Join ${escapeHtml(input.companyName)} on Subbies`, "Team invite"),
+      // emailHeading escapes its own text.
+      emailHeading(`Join ${input.companyName} on Subbies`, "Team invite"),
       paragraph(
         input.inviterEmail
           ? `<strong>${escapeHtml(input.inviterEmail)}</strong> has invited you to join <strong>${escapeHtml(input.companyName)}</strong> ${roleLine}.`

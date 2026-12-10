@@ -43,6 +43,8 @@ export const RATE_LIMITS = {
   // Team invites and resends, per company: each one emails an address the
   // company typed in, on top of the daily email cap.
   teamInvite: { bucket: "team_invite", limit: 20, windowSeconds: 3600 },
+  /** Settings → Change password: wrong current-password guesses, per user. */
+  passwordChange: { bucket: "password_change", limit: 5, windowSeconds: 900 },
 } as const satisfies Record<string, RateLimitRule>;
 
 /**

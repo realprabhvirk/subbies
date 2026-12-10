@@ -8,6 +8,7 @@ From 0024, Claude applies a migration to production with the Supabase MCP `apply
 | 0022 | `supabase/migrations/0022_project_workspace.sql` | 2 | Merging Phase 2 (after 0021) |
 | 0023 | `supabase/migrations/0023_project_location_and_photos.sql` | 3 | Merging Phase 3 (after 0022) |
 | 0024 | `supabase/migrations/0024_team_members.sql` | 5 | Merging Phase 5 (after 0023) |
+| 0025 | `supabase/migrations/0025_security_sweep.sql` | Security sweep | After the sweep's app code is live (after 0024). Not applied yet |
 
 ## 0021: plan foundation and contractor archiving
 
@@ -239,3 +240,29 @@ select
 - One transaction. It drops the team tables (members, invites, team log) and puts back the exact pre-0024 policies, function bodies and grants.
 - Tested: after 0024 and then the rollback, the schema hashes match the pre-0024 database, and the 0020–0023 SQL tests pass.
 - Only owners keep access afterwards. No company data is touched.
+
+## 0025: security sweep
+
+**What it does**
+
+1. **Only owners and managers can delete compliance documents** (`contractor_documents` and `contractor_document_files`). The old "ALL" policies let any team member delete them through the API. Select, insert and update are unchanged, so members still request, review, approve and reject.
+2. **Notifications:** team members can only change `read_at`. Before, any member could rewrite an alert's text for the whole team.
+3. **`companies.name` is capped at 200 characters** (`NOT VALID`: existing rows aren't re-checked). Signup inserts the company from the browser, so the app's 120-character limit could be skipped, and the name goes out in emails.
+
+**Before you apply:** the matching app code must be live. Members' archive and resend clean-ups now delete server-side (`lib/contractors/discard-created-requests.ts`). Applying 0025 before that code only affects a failed archive or resend by a member, which would leave one extra "requested" row.
+
+**Tests:** `supabase/tests/0025_security_sweep.sql` (fails on the 0024 schema, passes on 0025). Rollback: `supabase/rollbacks/0025_security_sweep_down.sql`, verified to restore the 0024 policies and grants exactly.
+
+**Verify (read-only):**
+
+```sql
+select
+  (select count(*) from pg_policies where tablename = 'contractor_documents' and cmd = 'DELETE' and qual like '%subbies_caller_is_manager%') as documents_delete_managers_only,
+  (select count(*) from pg_policies where tablename = 'contractor_document_files' and cmd = 'DELETE' and qual like '%subbies_caller_is_manager%') as files_delete_managers_only,
+  (select count(*) from pg_policies where tablename in ('contractor_documents', 'contractor_document_files') and cmd = 'ALL') as old_all_policies,
+  has_column_privilege('authenticated', 'public.notifications', 'message', 'UPDATE') as members_can_edit_message,
+  has_column_privilege('authenticated', 'public.notifications', 'read_at', 'UPDATE') as members_can_mark_read,
+  (select count(*) from pg_constraint where conname = 'companies_name_length') as name_cap;
+-- Expect: 1 | 1 | 0 | false | true | 1
+```
+

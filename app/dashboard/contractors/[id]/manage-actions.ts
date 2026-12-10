@@ -9,6 +9,7 @@ import { canAddContractor } from "@/lib/billing/entitlements";
 import type { PlanError } from "@/lib/billing/plans";
 import { rpcErrorMessage, subbiesRpcCode } from "@/lib/db/rpc-errors";
 import { deleteContractorFiles } from "@/lib/storage";
+import { discardCreatedRequests } from "@/lib/contractors/discard-created-requests";
 import {
   sendRequestToContractor,
   disableUploadLink,
@@ -520,12 +521,10 @@ export async function resendDocumentRequests(
 
   const rollback = async () => {
     if (created.length > 0) {
-      const { error } = await supabase
-        .from("contractor_documents")
-        .delete()
-        .in("id", created)
-        .eq("contractor_id", contractor.id);
-      if (error) console.error("resendDocumentRequests: rollback delete failed", error);
+      // Server-side: team members can't delete documents (0025), but these
+      // are only the rows prepare() inserted in this call.
+      const removed = await discardCreatedRequests(company.id, contractor.id, created);
+      if (!removed) console.error("resendDocumentRequests: rollback delete failed");
     }
     for (const r of reopened) {
       const { error } = await supabase
