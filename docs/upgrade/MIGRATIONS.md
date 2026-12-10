@@ -8,7 +8,7 @@ From 0024, Claude applies a migration to production with the Supabase MCP `apply
 | 0022 | `supabase/migrations/0022_project_workspace.sql` | 2 | Merging Phase 2 (after 0021) |
 | 0023 | `supabase/migrations/0023_project_location_and_photos.sql` | 3 | Merging Phase 3 (after 0022) |
 | 0024 | `supabase/migrations/0024_team_members.sql` | 5 | Merging Phase 5 (after 0023) |
-| 0025 | `supabase/migrations/0025_security_sweep.sql` | Security sweep | After the sweep's app code is live (after 0024). Not applied yet |
+| 0025 | `supabase/migrations/0025_security_sweep.sql` | Security sweep | After the sweep's app code is live (after 0024). Applied 2026-12-10 |
 
 ## 0021: plan foundation and contractor archiving
 
@@ -265,4 +265,9 @@ select
   (select count(*) from pg_constraint where conname = 'companies_name_length') as name_cap;
 -- Expect: 1 | 1 | 0 | false | true | 1
 ```
+
+**Applied to production: 2026-12-10**, by Claude through the Supabase connector after your yes, right after the app code was merged to `main`.
+- Before: both old ALL policies present, members could edit notification text, no name cap, longest company name 17 characters.
+- After: `1 | 1 | 0 | false | true | 1`, 8 document policies, data unchanged (4 documents, 2 companies).
+- The live policy fingerprint matches the tested local copy exactly (`a9eea9b1…`).
 
