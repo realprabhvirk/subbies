@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireActiveCompany, requireManager } from "@/lib/billing/require-active";
 import { recomputeContractorStatus } from "@/lib/contractor-status";
 import { deleteFilesUnderPrefix } from "@/lib/storage";
+import { discardCreatedRequests } from "@/lib/contractors/discard-created-requests";
 import {
   canArchiveOrDelete,
   planArchive,
@@ -147,11 +148,10 @@ export async function archiveDocument(
   /** Undoes whatever this call did so far, so a failure leaves the data as it was. */
   const undo = async (unarchive: boolean) => {
     if (placeholderId) {
-      const { error } = await supabase
-        .from("contractor_documents")
-        .delete()
-        .eq("id", placeholderId);
-      if (error) console.error("archiveDocument: couldn't remove placeholder", error);
+      // Server-side: team members can't delete documents (0025), but this is
+      // only the placeholder this call inserted above.
+      const removed = await discardCreatedRequests(company.id, contractor.id, [placeholderId]);
+      if (!removed) console.error("archiveDocument: couldn't remove placeholder");
     }
     if (unarchive) {
       const { error } = await supabase

@@ -173,6 +173,25 @@ The code reads `contractors.archived_at`. Without 0021, the dashboard and contra
   - End to end in Chromium against the local Postgres replica with real RLS (a test-only Supabase stand-in), 31/31: invite email, sign up from the link, join, member sees only company A, member blocked from billing, team, onboarding and document types, member's direct invite RPC refused in SQL, 5 of 5 seats then the next invite refused in SQL, removal cuts access (0 rows from the API), company B isolated, the wrong signed-in account refused, 0 px overflow at 390px on the team and invite pages.
   - Found and fixed: the dashboard home showed members a Document types link that bounced them.
 
+## Security sweep (December 2026)
+
+Full pass after Phase 5: public pages, API routes, every server action, RLS, functions, storage, emails, webhooks, secrets and dependencies. `npm audit` (production): 0. No secrets in the repo. Supabase security advisor: no errors.
+
+| # | Finding | Severity | Fix |
+|---|---|---|---|
+| S1 | Any team member could delete compliance documents and their files straight through the API (the app only offers Delete to owners and managers). | Medium | 0025: DELETE on `contractor_documents` and `contractor_document_files` is owners and managers only. Members' archive/resend clean-ups delete server-side (`lib/contractors/discard-created-requests.ts`). |
+| S2 | Changing the password needed no current password, from Settings or by calling the reset-page action with any logged-in session. Someone with a few minutes on an unattended logged-in computer could lock the owner out. Other devices also stayed signed in after a change. | Medium | Settings asks for the current password (checked server-side, 5 tries per 15 minutes). The reset page only works for a session from a reset link in the last hour (`amr`). Both sign out every other session. |
+| S3 | Any team member could rewrite notification text for the whole team. | Low | 0025: members can only update `read_at`. |
+| S4 | Company names had no length limit in the database (signup inserts from the browser), and the name is sent in emails. | Low | 0025: 200-character cap for new writes. |
+| S5 | The activity "Load more" cursor was spliced into a database filter with a loose check. RLS kept it inside the company, so there was no real exposure. | Low | Strict timestamp and UUID check. |
+
+Also fixed: the team invite email escaped the company name twice ("K &amp;amp; J").
+
+**Needs a decision or a setting:**
+- Apply 0025 to production (needs your yes).
+- Supabase Auth: leaked password protection is off (advisor warning). It needs the Pro plan.
+- Confirm Supabase Auth's minimum password length is 10 (L2).
+
 ## Phase 3 follow-up: public token only, map and photos live (2026-11-11)
 
 - **Searched addresses save with only `NEXT_PUBLIC_MAPBOX_TOKEN`.** Before, they needed `MAPBOX_SERVER_TOKEN` for permanent geocoding, and without it a searched address couldn't be saved.
@@ -250,6 +269,8 @@ The code reads `contractors.archived_at`. Without 0021, the dashboard and contra
 - (P2) Not exercised end to end: Request, add/remove requirement, Load more, the cron project job, and token upload fan-out. The SQL functions are covered by SQL tests and the engine and register by unit tests.
 
 - (P5) The e2e run used a stand-in for Supabase Auth and REST over the real schema. Not checked live: the real email-confirmation link returning to `/invite/<token>` (the redirect URL must be allowed in Supabase Auth settings), a real Resend delivery, and a real-browser sign-in on production.
+
+- (Sweep) The reset-password check relies on Supabase putting `recovery` (or `otp`/`magiclink`) in the session's `amr` claim after a reset link. That's how Supabase Auth labels these sessions, but it couldn't be exercised here without real email. Test one password reset after deploying.
 
 ## Env vars
 

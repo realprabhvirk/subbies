@@ -20,6 +20,9 @@ export const ACTIVITY_PAGE = 30;
  * RLS limits it to the caller's company; the project id is also checked by
  * the caller. Returns [] before migration 0022.
  */
+const ISO_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}:\d{2})$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export async function loadProjectActivity(
   projectId: string,
   opts: { limit?: number; cursor?: string | null } = {},
@@ -35,8 +38,11 @@ export async function loadProjectActivity(
     .limit(limit + 1);
 
   if (opts.cursor) {
+    // The cursor comes back from the browser and is spliced into a PostgREST
+    // filter, so both halves are held to strict shapes (an ISO timestamp, a
+    // UUID): nothing else can ride along into the filter.
     const [at, id] = opts.cursor.split("|");
-    if (at && id && /^[0-9a-f-]{36}$/i.test(id) && !Number.isNaN(Date.parse(at))) {
+    if (at && id && ISO_TIMESTAMP.test(at) && UUID.test(id) && !Number.isNaN(Date.parse(at))) {
       q = q.or(`created_at.lt.${at},and(created_at.eq.${at},id.lt.${id})`);
     }
   }

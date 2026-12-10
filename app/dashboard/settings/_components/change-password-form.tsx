@@ -7,9 +7,10 @@ import { Button } from "@/app/components/button";
 import { Field } from "@/app/components/input";
 import { PasswordField } from "@/app/components/password-field";
 import { validatePassword, MIN_PASSWORD_LENGTH } from "@/lib/auth/password-policy";
-import { saveNewPassword } from "@/lib/auth/password-actions";
+import { changePassword } from "@/lib/auth/password-actions";
 
 export function ChangePasswordForm() {
+  const [current, setCurrent] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -21,6 +22,10 @@ export function ChangePasswordForm() {
     setError(null);
     setDone(false);
 
+    if (!current) {
+      setError("Enter your current password.");
+      return;
+    }
     const pwCheck = validatePassword(password);
     if (!pwCheck.ok) {
       setError(pwCheck.error!);
@@ -32,12 +37,13 @@ export function ChangePasswordForm() {
     }
 
     startTransition(async () => {
-      // Checked on the server too (L2), not just above.
-      const result = await saveNewPassword(password);
+      // Checked on the server too (L2), and the current password is verified there.
+      const result = await changePassword(current, password);
       if (!result.ok) {
         setError(result.error);
         return;
       }
+      setCurrent("");
       setPassword("");
       setConfirm("");
       setDone(true);
@@ -52,9 +58,19 @@ export function ChangePasswordForm() {
       <div>
         <h3 className="text-lg">Change password</h3>
         <p className="mt-0.5 text-sm text-ink-muted">
-          You&apos;ll stay signed in on this device.
+          You&apos;ll stay signed in here. Any other devices are signed out.
         </p>
       </div>
+
+      <Field label="Current password" htmlFor="current-password">
+        <PasswordField
+          id="current-password"
+          autoComplete="current-password"
+          required
+          value={current}
+          onChange={(e) => setCurrent(e.target.value)}
+        />
+      </Field>
 
       <Field label="New password" htmlFor="new-password">
         <PasswordField
