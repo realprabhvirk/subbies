@@ -16,5 +16,5 @@ export const metadata: Metadata = {
  * JavaScript at all.
  */
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return <AuthShell>{children}</AuthShell>;
+  return <AuthShell artwork>{children}</AuthShell>;
 }

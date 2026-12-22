@@ -17,13 +17,20 @@ const PERKS = ["Contractors upload from any phone", "Reminders before anything e
  * `wide` is for pages that need room (plan selection's three cards): the panel
  * only appears from 1280px up and is narrower, and the page supplies its own
  * header and footer.
+ *
+ * `artwork` (login only, for now): on a phone, instead of the bare logo
+ * header, the same site photo runs as a band across the top with the logo on
+ * it, and the form sits low in the screen where a thumb reaches it. Desktop
+ * is unchanged.
  */
 export function AuthShell({
   children,
   wide = false,
+  artwork = false,
 }: {
   children: React.ReactNode;
   wide?: boolean;
+  artwork?: boolean;
 }) {
   return (
     <main
@@ -36,14 +43,26 @@ export function AuthShell({
       {wide ? (
         <div className="min-w-0">{children}</div>
       ) : (
-        <div className="flex min-h-screen flex-col px-(--page-padding) py-6 sm:px-10 lg:py-8">
-          <header className="lg:hidden">
-            <Link href="/" prefetch={false} aria-label="Subbies home" className="inline-block rounded-md">
-              <Logo size="brand" priority />
-            </Link>
-          </header>
+        <div
+          className={`flex min-h-screen flex-col px-(--page-padding) pb-6 sm:px-10 lg:py-8 ${
+            artwork ? "min-h-dvh pt-0 lg:min-h-screen" : "pt-6"
+          }`}
+        >
+          {artwork ? (
+            <PhotoBand />
+          ) : (
+            <header className="lg:hidden">
+              <Link href="/" prefetch={false} aria-label="Subbies home" className="inline-block rounded-md">
+                <Logo size="brand" priority />
+              </Link>
+            </header>
+          )}
 
-          <div className="flex flex-1 items-center justify-center py-12">
+          <div
+            className={`flex flex-1 justify-center ${
+              artwork ? "items-end pt-8 pb-10 lg:items-center lg:py-12" : "items-center py-12"
+            }`}
+          >
             <div className="w-full max-w-md">{children}</div>
           </div>
 
@@ -67,6 +86,45 @@ export function AuthShell({
 
       <PhotoPanel wide={wide} />
     </main>
+  );
+}
+
+/**
+ * Phone-only (hidden from 1024px, where the side panel takes over): the site
+ * photo bled edge to edge across the top, with the logo and tagline on it.
+ * Lazy by default, so a desktop browser, where it's display:none, never
+ * fetches it; fetchPriority lifts it on a phone, where it's the first thing
+ * on screen.
+ */
+function PhotoBand() {
+  return (
+    <div
+      data-surface="sidebar"
+      className="relative -mx-(--page-padding) mb-2 h-[clamp(13rem,34dvh,20rem)] overflow-hidden rounded-b-[1.75rem] bg-sidebar-bg sm:-mx-10 lg:hidden"
+    >
+      <Image
+        src="/marketing/hero-construction.webp"
+        alt=""
+        fill
+        sizes="(min-width: 1024px) 1px, 100vw"
+        fetchPriority="high"
+        className="object-cover object-[50%_62%]"
+      />
+      {/* A wash only where text sits (top for the logo, bottom for the
+          tagline), so the photo itself reads through the middle. */}
+      <div
+        aria-hidden
+        className="absolute inset-0 bg-gradient-to-b from-sidebar-bg/70 via-transparent to-sidebar-bg/80"
+      />
+      <div className="relative flex h-full flex-col justify-between px-(--page-padding) pt-5 pb-6 sm:px-10">
+        <Link href="/" prefetch={false} aria-label="Subbies home" className="self-start rounded-md">
+          <Logo tone="inverse" size="brand" priority />
+        </Link>
+        <p className="font-display text-2xl font-bold leading-tight tracking-display text-sidebar-ink">
+          Compliance builds progress.
+        </p>
+      </div>
+    </div>
   );
 }
 
