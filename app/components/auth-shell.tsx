@@ -37,7 +37,9 @@ export function AuthShell({
       className={
         wide
           ? "min-h-screen xl:grid xl:grid-cols-[minmax(0,1fr)_26rem]"
-          : "min-h-screen lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]"
+          : // artwork: a flat cream ground, covering the body's decorative
+            // top-right glow (app-wide, in globals.css) on this page.
+            `min-h-screen lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] ${artwork ? "bg-canvas" : ""}`
       }
     >
       {wide ? (
@@ -100,7 +102,7 @@ function PhotoBand() {
   return (
     <div
       data-surface="sidebar"
-      className="relative -mx-(--page-padding) mb-2 h-[clamp(13rem,34dvh,20rem)] overflow-hidden rounded-b-[1.75rem] bg-sidebar-bg sm:-mx-10 lg:hidden"
+      className="relative -mx-(--page-padding) h-[clamp(13rem,34dvh,20rem)] overflow-hidden bg-sidebar-bg sm:-mx-10 lg:hidden"
     >
       <Image
         src="/marketing/hero-construction.webp"
@@ -110,17 +112,18 @@ function PhotoBand() {
         fetchPriority="high"
         className="object-cover object-[50%_62%]"
       />
-      {/* A wash only where text sits (top for the logo, bottom for the
-          tagline), so the photo itself reads through the middle. */}
+      {/* Legibility wash, top only: measured without it, the white logo on
+          this sky is ~3.5:1. The tagline sits on the dark roofline (~17:1)
+          and needs none, so the rest of the photo is left alone. */}
       <div
         aria-hidden
-        className="absolute inset-0 bg-gradient-to-b from-sidebar-bg/70 via-transparent to-sidebar-bg/80"
+        className="absolute inset-x-0 top-0 h-2/5 bg-gradient-to-b from-sidebar-bg/70 to-transparent"
       />
       <div className="relative flex h-full flex-col justify-between px-(--page-padding) pt-5 pb-6 sm:px-10">
         <Link href="/" prefetch={false} aria-label="Subbies home" className="self-start rounded-md">
           <Logo tone="inverse" size="brand" priority />
         </Link>
-        <p className="font-display text-2xl font-bold leading-tight tracking-display text-sidebar-ink">
+        <p className="font-display text-xl font-bold leading-tight tracking-display text-sidebar-ink">
           Compliance builds progress.
         </p>
       </div>
@@ -147,11 +150,13 @@ function PhotoPanel({ wide }: { wide: boolean }) {
         sizes={wide ? "(min-width: 1280px) 26rem, 1px" : "(min-width: 1024px) 52vw, 1px"}
         className="object-cover object-[65%_center]"
       />
+      {/* Legibility wash, kept because it's measured as needed: without it
+          the logo on this sky is ~4:1 and the tagline's brightest pixels
+          drop to ~1:1 where it crosses the horizon. */}
       <div
         aria-hidden
         className="absolute inset-0 bg-gradient-to-b from-sidebar-bg/85 via-sidebar-bg/40 to-sidebar-bg/95"
       />
-      <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-spark opacity-35 blur-3xl" />
       <div className="relative flex h-full flex-col justify-between p-10 xl:p-14">
         <Link href="/" prefetch={false} aria-label="Subbies home" className="self-start rounded-md">
           <Logo tone="inverse" height={40} />

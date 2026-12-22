@@ -21,6 +21,7 @@ import { Button } from "@/app/components/button";
 import { Field, fieldClasses } from "@/app/components/input";
 import { PasswordField } from "@/app/components/password-field";
 import { Spinner } from "@/app/components/spinner";
+import { keyboardRevealOffset } from "@/lib/keyboard-safe";
 
 const GOOGLE_UNAVAILABLE = "Google sign-in isn't available yet. Continue with email instead.";
 const GOOGLE_UNREACHABLE =
@@ -60,6 +61,8 @@ export default function LoginPage() {
   const [googleError, setGoogleError] = useState("");
 
   const emailInputRef = useRef<HTMLInputElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const submitRef = useRef<HTMLButtonElement>(null);
   // Set only when the person opens the form themselves, so a page that opens
   // it on load (after a password reset) doesn't throw a phone keyboard up.
   const focusEmailOnOpen = useRef(false);
@@ -108,6 +111,38 @@ export default function LoginPage() {
       focusEmailOnOpen.current = false;
       emailInputRef.current?.focus();
     }
+  }, [emailOpen]);
+
+  // Keyboard-safe: while a field in the form has focus, keep the Log in
+  // button above the phone keyboard. Re-checked when the keyboard opens
+  // (visual viewport resize) and when focus moves between the two fields
+  // with it already open.
+  useEffect(() => {
+    if (!emailOpen) return;
+    const vv = window.visualViewport;
+    const form = formRef.current;
+    if (!vv || !form) return;
+
+    let timer: number | undefined;
+    const reveal = () => {
+      const submit = submitRef.current;
+      if (!submit || !form.contains(document.activeElement)) return;
+      const delta = keyboardRevealOffset(submit.getBoundingClientRect().bottom, vv.offsetTop, vv.height);
+      if (delta > 0) window.scrollBy({ top: delta });
+    };
+    // The browser scrolls the focused field into view itself first; go after it.
+    const onFocusIn = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(reveal, 250);
+    };
+
+    vv.addEventListener("resize", reveal);
+    form.addEventListener("focusin", onFocusIn);
+    return () => {
+      window.clearTimeout(timer);
+      vv.removeEventListener("resize", reveal);
+      form.removeEventListener("focusin", onFocusIn);
+    };
   }, [emailOpen]);
 
   const toggleEmail = () => {
@@ -192,22 +227,19 @@ export default function LoginPage() {
       <div>
         <AuthHeading title="Log in to Subbies" />
 
-        {resetDone && (
-          <Alert tone="success" className="mb-6">
-            Your password has been updated. Log in with your new password.
-          </Alert>
-        )}
+        <div className="flex flex-col gap-4">
+          {resetDone && (
+            <Alert tone="success">Your password has been updated. Log in with your new password.</Alert>
+          )}
 
-        {accountDeleted && (
-          <Alert tone="info" className="mb-6">
-            Your account and all its data have been permanently deleted.
-          </Alert>
-        )}
+          {accountDeleted && (
+            <Alert tone="info">Your account and all its data have been permanently deleted.</Alert>
+          )}
 
-        <div className="space-y-4">
           {/* Pending is drawn here rather than through Button's `pending`
               prop, so the spinner takes the G's slot and the label doesn't
-              shift sideways. */}
+              shift sideways. The G is 18px: Google's spec size, and the same
+              optical weight as a 20px Lucide icon (which has 2px of padding). */}
           <Button
             type="button"
             variant="provider"
@@ -218,20 +250,17 @@ export default function LoginPage() {
             onClick={handleGoogle}
             className="relative"
           >
-            <span className="inline-flex items-center gap-3">
-              {googlePending ? <Spinner className="h-[18px] w-[18px] text-ink-muted" /> : <GoogleMark />}
+            <span className="-mx-2 flex w-[calc(100%+1rem)] items-center gap-3">
+              {googlePending ? <Spinner className="h-5 w-5 text-ink-muted" /> : <GoogleMark />}
               {googlePending ? "Opening Google…" : "Continue with Google"}
             </span>
             {lastUsed === "google" && <LastUsedBadge />}
           </Button>
 
           {googleError && (
-            <p
-              role="alert"
-              className="rounded-md border border-expired-line bg-expired-bg/70 px-3 py-2 text-sm text-expired"
-            >
-              {googleError}
-            </p>
+            <div role="alert">
+              <Alert tone="error">{googleError}</Alert>
+            </div>
           )}
 
           <Button
@@ -244,31 +273,34 @@ export default function LoginPage() {
             aria-controls="email-login"
             className="relative"
           >
-            {/* Same icon-gap-label group as the Google button, so the two
-                labels line up; the chevron sits at the edge, out of the
-                centred group. */}
-            <span className="inline-flex items-center gap-3">
-              <Mail className="h-5 w-5 text-ink-muted" strokeWidth={1.9} aria-hidden />
+            {/* Left-aligned like the Google button, so the two icons share a
+                column and the labels start on the same line; the chevron
+                sits at the far edge. Both rows pull their content out to a
+                16px inset (the lg size pads 24px) so icon, label and
+                chevron fit a 320px phone without touching. */}
+            <span className="-mx-2 flex w-[calc(100%+1rem)] items-center gap-3">
+              <Mail className="h-5 w-5 text-ink-muted" strokeWidth={2} aria-hidden />
               Continue with email
             </span>
             <ChevronDown
-              className={`absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted transition-transform duration-[var(--duration-fast)] motion-reduce:transition-none ${
+              className={`absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-muted transition-transform duration-[var(--duration-fast)] motion-reduce:transition-none ${
                 emailOpen ? "rotate-180" : ""
               }`}
-              strokeWidth={2.25}
+              strokeWidth={2}
               aria-hidden
             />
             {lastUsed === "email" && <LastUsedBadge />}
           </Button>
 
-          <div id="email-login" hidden={!emailOpen} className="pt-2">
-            <form onSubmit={handleLogin} className="space-y-5">
-              <Field label="Email" htmlFor="email">
+          <div id="email-login" hidden={!emailOpen}>
+            <form ref={formRef} onSubmit={handleLogin} className="flex flex-col gap-4">
+              <Field label="Email" htmlFor="email" size="lg">
                 <input
                   ref={emailInputRef}
                   id="email"
                   type="email"
                   autoComplete="email"
+                  enterKeyHint="next"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -276,9 +308,9 @@ export default function LoginPage() {
                 />
               </Field>
 
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <label htmlFor="password" className="block text-sm font-semibold">
+                  <label htmlFor="password" className="block text-sm font-semibold text-ink">
                     Password
                   </label>
                   <Link
@@ -292,6 +324,7 @@ export default function LoginPage() {
                   fieldSize="lg"
                   id="password"
                   autoComplete="current-password"
+                  enterKeyHint="go"
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -299,35 +332,35 @@ export default function LoginPage() {
               </div>
 
               {error && (
-                <p className="rounded-md border border-expired-line bg-expired-bg/70 px-3 py-2 text-sm text-expired">
-                  {error}
-                </p>
+                <div role="alert">
+                  <Alert tone="error">{error}</Alert>
+                </div>
               )}
 
-              <Button type="submit" size="lg" pending={pending} fullWidth>
+              <Button ref={submitRef} type="submit" size="lg" pending={pending} fullWidth>
                 {pending ? "Logging in…" : "Log in"}
               </Button>
             </form>
           </div>
-        </div>
 
-        {/* A first-time Google sign-in creates the account, skipping the
-            signup form's age and terms checkbox, so the same agreement is
-            stated here, next to the button. */}
-        <p className="mt-5 text-xs leading-relaxed text-ink-muted">
-          By continuing with Google, you confirm you&apos;re 18 or over and agree to the{" "}
-          <Link href="/terms" prefetch={false} className="font-semibold text-ink underline-offset-2 hover:underline">
-            Terms
-          </Link>{" "}
-          and{" "}
-          <Link href="/privacy" prefetch={false} className="font-semibold text-ink underline-offset-2 hover:underline">
-            Privacy Policy
-          </Link>
-          .
-        </p>
+          {/* A first-time Google sign-in creates the account, skipping the
+              signup form's age and terms checkbox, so the same agreement is
+              stated here, next to the button. */}
+          <p className="text-xs leading-relaxed text-ink-muted">
+            By continuing with Google, you confirm you&apos;re 18 or over and agree to the{" "}
+            <Link href="/terms" prefetch={false} className="font-semibold text-ink underline-offset-2 hover:underline">
+              Terms
+            </Link>{" "}
+            and{" "}
+            <Link href="/privacy" prefetch={false} className="font-semibold text-ink underline-offset-2 hover:underline">
+              Privacy Policy
+            </Link>
+            .
+          </p>
+        </div>
       </div>
 
-      <p className="mt-8 border-t border-line pt-6 text-sm text-ink-muted">
+      <p className="mt-8 text-sm text-ink-muted">
         Need an account?{" "}
         <Link href="/signup" className="font-semibold text-brand hover:underline">
           Create one
@@ -348,24 +381,28 @@ function LastUsedBadge() {
 
 /** Google's "G" in its own colours, straight on the white button (no tile), per Google's sign-in branding rules. */
 function GoogleMark() {
+  // An 18px G in a 20px slot: same box as the Lucide icons, so both labels
+  // start on the same x.
   return (
-    <svg viewBox="0 0 48 48" aria-hidden className="h-[18px] w-[18px] shrink-0">
-      <path
-        fill="#EA4335"
-        d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
-      />
-      <path
-        fill="#4285F4"
-        d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
-      />
-      <path
-        fill="#FBBC05"
-        d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
-      />
-      <path
-        fill="#34A853"
-        d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
-      />
-    </svg>
+    <span aria-hidden className="grid h-5 w-5 shrink-0 place-items-center">
+      <svg viewBox="0 0 48 48" className="h-[18px] w-[18px]">
+        <path
+          fill="#EA4335"
+          d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
+        />
+        <path
+          fill="#4285F4"
+          d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
+        />
+        <path
+          fill="#FBBC05"
+          d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
+        />
+        <path
+          fill="#34A853"
+          d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
+        />
+      </svg>
+    </span>
   );
 }
