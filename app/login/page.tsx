@@ -20,6 +20,7 @@ import { Alert } from "@/app/components/alert";
 import { Button } from "@/app/components/button";
 import { Field, fieldClasses } from "@/app/components/input";
 import { PasswordField } from "@/app/components/password-field";
+import { Spinner } from "@/app/components/spinner";
 
 const GOOGLE_UNAVAILABLE = "Google sign-in isn't available yet. Continue with email instead.";
 const GOOGLE_UNREACHABLE =
@@ -204,17 +205,24 @@ export default function LoginPage() {
         )}
 
         <div className="space-y-4">
+          {/* Pending is drawn here rather than through Button's `pending`
+              prop, so the spinner takes the G's slot and the label doesn't
+              shift sideways. */}
           <Button
             type="button"
+            variant="provider"
             size="lg"
             fullWidth
-            pending={googlePending}
+            disabled={googlePending}
+            aria-busy={googlePending || undefined}
             onClick={handleGoogle}
             className="relative"
           >
-            {!googlePending && <GoogleMark />}
-            {googlePending ? "Opening Google…" : "Continue with Google"}
-            {lastUsed === "google" && <LastUsedBadge tone="onPrimary" />}
+            <span className="inline-flex items-center gap-3">
+              {googlePending ? <Spinner className="h-[18px] w-[18px] text-ink-muted" /> : <GoogleMark />}
+              {googlePending ? "Opening Google…" : "Continue with Google"}
+            </span>
+            {lastUsed === "google" && <LastUsedBadge />}
           </Button>
 
           {googleError && (
@@ -228,7 +236,7 @@ export default function LoginPage() {
 
           <Button
             type="button"
-            variant="secondary"
+            variant="quiet-outline"
             size="lg"
             fullWidth
             onClick={toggleEmail}
@@ -236,16 +244,21 @@ export default function LoginPage() {
             aria-controls="email-login"
             className="relative"
           >
-            <Mail className="h-5 w-5" strokeWidth={2} aria-hidden />
-            Continue with email
+            {/* Same icon-gap-label group as the Google button, so the two
+                labels line up; the chevron sits at the edge, out of the
+                centred group. */}
+            <span className="inline-flex items-center gap-3">
+              <Mail className="h-5 w-5 text-ink-muted" strokeWidth={1.9} aria-hidden />
+              Continue with email
+            </span>
             <ChevronDown
-              className={`h-4 w-4 text-ink-muted transition-transform duration-[var(--duration-fast)] motion-reduce:transition-none ${
+              className={`absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted transition-transform duration-[var(--duration-fast)] motion-reduce:transition-none ${
                 emailOpen ? "rotate-180" : ""
               }`}
               strokeWidth={2.25}
               aria-hidden
             />
-            {lastUsed === "email" && <LastUsedBadge tone="onSurface" />}
+            {lastUsed === "email" && <LastUsedBadge />}
           </Button>
 
           <div id="email-login" hidden={!emailOpen} className="pt-2">
@@ -325,42 +338,34 @@ export default function LoginPage() {
 }
 
 /** Pinned to the button's top edge; read out as part of the button's name. */
-function LastUsedBadge({ tone }: { tone: "onPrimary" | "onSurface" }) {
+function LastUsedBadge() {
   return (
-    <span
-      className={`absolute -top-2.5 right-3 rounded-full border px-2 py-0.5 text-[0.6875rem] font-semibold leading-4 tracking-normal ${
-        tone === "onPrimary"
-          ? "border-brand bg-surface text-brand"
-          : "border-brand bg-brand text-white"
-      }`}
-    >
+    <span className="absolute -top-2.5 right-3 rounded-full border border-brand bg-brand px-2 py-0.5 text-[0.6875rem] font-semibold leading-4 tracking-normal text-white shadow-[0_1px_2px_rgb(22_40_63/0.18)]">
       <span className="sr-only">, </span>Last used
     </span>
   );
 }
 
-/** Google's "G", in its own colours on a white tile, per Google's sign-in branding rules. */
+/** Google's "G" in its own colours, straight on the white button (no tile), per Google's sign-in branding rules. */
 function GoogleMark() {
   return (
-    <span aria-hidden className="grid h-7 w-7 shrink-0 place-items-center rounded-[5px] bg-white">
-      <svg viewBox="0 0 48 48" className="h-[18px] w-[18px]">
-        <path
-          fill="#EA4335"
-          d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
-        />
-        <path
-          fill="#4285F4"
-          d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
-        />
-        <path
-          fill="#FBBC05"
-          d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
-        />
-        <path
-          fill="#34A853"
-          d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
-        />
-      </svg>
-    </span>
+    <svg viewBox="0 0 48 48" aria-hidden className="h-[18px] w-[18px] shrink-0">
+      <path
+        fill="#EA4335"
+        d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
+      />
+      <path
+        fill="#4285F4"
+        d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
+      />
+      <path
+        fill="#34A853"
+        d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
+      />
+    </svg>
   );
 }

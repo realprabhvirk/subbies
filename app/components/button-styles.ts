@@ -15,7 +15,15 @@ export type ButtonVariant =
   /** On a dark navy band: white fill, navy text. */
   | "inverse"
   /** On a dark navy band: white outline, white text. */
-  | "inverse-outline";
+  | "inverse-outline"
+  /**
+   * Third-party sign-in ("Continue with Google"): white fill, dark text, a
+   * hairline border and a soft shadow, per Google's sign-in button rules
+   * (the logo has to sit on white, so this can't be the navy primary).
+   */
+  | "provider"
+  /** Unfilled outline on the cream page: the quieter partner to "provider". */
+  | "quiet-outline";
 /**
  * sm/md are the app's sizes. lg (56px) is for hero and section calls to
  * action; cta (48px, larger type) for marketing nav and card buttons.
@@ -42,6 +50,10 @@ const VARIANT: Record<ButtonVariant, string> = {
     "bg-sidebar-ink text-brand border border-sidebar-ink hover:bg-white",
   "inverse-outline":
     "bg-transparent text-sidebar-ink border-[1.5px] border-sidebar-ink/80 hover:bg-white/10 hover:border-sidebar-ink",
+  provider:
+    "bg-white text-ink border border-line-strong shadow-[0_1px_2px_rgb(22_40_63/0.08),0_3px_10px_-3px_rgb(22_40_63/0.16)] transition-[border-color,box-shadow,background-color] duration-[var(--duration-fast)] hover:border-field-line hover:shadow-[0_1px_2px_rgb(22_40_63/0.10),0_8px_18px_-6px_rgb(22_40_63/0.24)] active:bg-surface-muted",
+  "quiet-outline":
+    "bg-transparent text-ink border border-line-strong hover:bg-surface hover:border-field-line",
 };
 
 // Heights: sm 40px, md 48px, lg 56px (chunky, easy to hit with a glove on).
