@@ -1,0 +1,237 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "wei-signup-errors",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "wei",
+    "profile": "Site supervisor, 39, Mandarin is his first language, browser set to Simplified Chinese, reads English slowly on his desktop.",
+    "goal": "Understand what Subbies is and what it costs, find the sign-up, and see whether error messages on the forms are clear enough to fix his mistakes.",
+    "locale": "zh-CN",
+    "context": {
+      "device": "Desktop Chrome"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/wei/020.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Start free trial"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Sign up",
+      "evidence": {
+        "screen": "runs/wei/021.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/wei/022.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Create account"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Submit with everything empty to see the errors",
+      "evidence": {
+        "screen": "runs/wei/023.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Company name"
+        },
+        "text": "Test Build Co"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/wei/025.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email"
+        },
+        "text": "wei@"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/wei/026.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Create account"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/wei/027.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email"
+        },
+        "text": "wei@example.com"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/wei/028.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "label": "Password"
+        },
+        "text": "abc"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/wei/029.png"
+      }
+    },
+    {
+      "id": "s10",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Create account"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Short password",
+      "evidence": {
+        "screen": "runs/wei/030.png"
+      }
+    },
+    {
+      "id": "s11",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "label": "Password"
+        },
+        "text": "password123x"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/wei/031.png"
+      }
+    },
+    {
+      "id": "s12",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Create account"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Forget to tick the box",
+      "evidence": {
+        "screen": "runs/wei/032.png"
+      }
+    },
+    {
+      "id": "s13",
+      "action": {
+        "kind": "check",
+        "target": {
+          "role": "checkbox",
+          "name": "I’m 18 or over, I’m signing up on behalf of a business, and I agree to the Terms of Service and Privacy Policy."
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/wei/033.png"
+      }
+    },
+    {
+      "id": "s14",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Create account"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s14-notVisible-1",
+          "check": {
+            "kind": "notVisible",
+            "target": {
+              "text": "Failed to fetch"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "evidence": {
+        "screen": "runs/wei/035.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3000"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-23T11:59:49.929Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

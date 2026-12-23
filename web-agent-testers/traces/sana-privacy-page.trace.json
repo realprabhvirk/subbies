@@ -1,0 +1,70 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "sana-privacy-page",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "sana",
+    "profile": "Project coordinator, 29, on a Pixel 7 on the bus, compares pricing, often hits the back button by accident.",
+    "goal": "Compare the pricing plans, start sign-up, press back mid-form and see what is kept, then try forgot password.",
+    "locale": "en-AU",
+    "context": {
+      "device": "Pixel 7"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/sana/058.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "goto",
+        "path": "/privacy"
+      },
+      "checkpoints": [
+        {
+          "id": "s2-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Privacy Policy"
+            }
+          }
+        },
+        {
+          "id": "s2-visible-2",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "This privacy policy is not in use and is not valid."
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "runs/sana/059.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3000"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-23T12:00:20.183Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

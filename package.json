@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node --test lib/*.test.ts lib/**/*.test.ts",
-    "audit": "npm audit --omit=dev --audit-level=high"
+    "audit": "npm audit --omit=dev --audit-level=high",
+    "test:e2e": "playwright test web-agent-testers/tests --trace off"
   },
   "dependencies": {
     "@react-pdf/renderer": "4.9.0",
@@ -24,6 +25,7 @@
     "stripe": "^22.6.0"
   },
   "devDependencies": {
+    "@playwright/test": "1.63.0",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",

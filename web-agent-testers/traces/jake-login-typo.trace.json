@@ -1,0 +1,167 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "jake-login-typo",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "jake",
+    "profile": "Subcontractor electrician, 33, on a small iPhone SE between jobs, in a hurry, fat-fingers forms (Chromium engine with the iPhone SE screen, since WebKit could not be downloaded here).",
+    "goal": "In under two minutes: find out what Subbies does, what it costs, and start a sign-up or login. Note anything cut off, overlapping or too small to tap.",
+    "locale": "en-AU",
+    "context": {
+      "device": "iPhone SE",
+      "browser": "chromium"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/jake/025.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Open menu"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/jake/026.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Log in",
+          "nth": 0
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/jake/027.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Continue with email"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/jake/029.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email"
+        },
+        "text": "jake.example.com"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/jake/030.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "press",
+        "key": "Enter"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/jake/031.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [
+        {
+          "id": "s7-url-1",
+          "check": {
+            "kind": "url",
+            "path": "/login"
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "runs/jake/032.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Forgot password?"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/jake/035.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Send reset link"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s9-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Reset your password"
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "runs/jake/036.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3000"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-23T11:59:57.202Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

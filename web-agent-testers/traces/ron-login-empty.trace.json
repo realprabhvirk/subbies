@@ -1,0 +1,130 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "ron-login-empty",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "ron",
+    "profile": "Retired builder, 71, helps his son with the business. Has poor eyesight and uses 200% browser zoom and large text on a desktop.",
+    "goal": "Read the home page and pricing at 200% zoom, find the sign-up and the login, and report anything cut off, overlapping, scrolling sideways, too faint, or too small to click.",
+    "locale": "en-AU",
+    "context": {
+      "device": "Desktop Chrome"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/ron/044.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Log in",
+          "nth": 0
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s2-zoom-1",
+          "check": {
+            "kind": "zoom"
+          }
+        },
+        {
+          "id": "s2-targetSize-2",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "link",
+              "name": "Privacy"
+            }
+          }
+        }
+      ],
+      "intent": "now find the login",
+      "evidence": {
+        "screen": "runs/ron/045.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Continue with email"
+        }
+      },
+      "checkpoints": [],
+      "intent": "log in with email",
+      "evidence": {
+        "screen": "runs/ron/048.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s4-zoom-1",
+          "check": {
+            "kind": "zoom"
+          }
+        },
+        {
+          "id": "s4-targetSize-2",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "link",
+              "name": "Forgot password?"
+            }
+          }
+        },
+        {
+          "id": "s4-textContrast-3",
+          "check": {
+            "kind": "textContrast",
+            "target": {
+              "role": "link",
+              "name": "Forgot password?"
+            }
+          }
+        }
+      ],
+      "intent": "submit empty",
+      "evidence": {
+        "screen": "runs/ron/053.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3000"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-23T11:59:36.466Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

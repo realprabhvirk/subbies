@@ -1,0 +1,393 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "dave-signup-mistakes",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "dave",
+    "profile": "Owner of a 25-person commercial construction company in Brisbane, 52, first visit, on his office desktop. Careful with money, reads pricing and terms before giving anyone his email.",
+    "goal": "Work out what Subbies does for managing subcontractor compliance, compare the pricing plans, then start a sign-up and see what it asks for. Recover from mistakes such as an empty field or a badly formatted password.",
+    "locale": "en-AU",
+    "context": {
+      "device": "Desktop Chrome"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/dave/023.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Start free trial"
+        }
+      },
+      "checkpoints": [],
+      "intent": "try the trial",
+      "evidence": {
+        "screen": "runs/dave/024.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/dave/026.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/dave/027.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Create account"
+        }
+      },
+      "checkpoints": [],
+      "intent": "what if I submit empty",
+      "evidence": {
+        "screen": "runs/dave/028.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Company name"
+        },
+        "text": "Test Build Co"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/dave/029.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email"
+        },
+        "text": "dave.test"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/dave/030.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "label": "Password"
+        },
+        "text": "abc"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/dave/031.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Create account"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/dave/032.png"
+      }
+    },
+    {
+      "id": "s10",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email"
+        },
+        "text": "dave.test@example.com"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/dave/033.png"
+      }
+    },
+    {
+      "id": "s11",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Create account"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/dave/035.png"
+      }
+    },
+    {
+      "id": "s12",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "label": "Password"
+        },
+        "text": "madeup-pass-123"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/dave/036.png"
+      }
+    },
+    {
+      "id": "s13",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Create account"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/dave/038.png"
+      }
+    },
+    {
+      "id": "s14",
+      "action": {
+        "kind": "check",
+        "target": {
+          "role": "checkbox",
+          "name": "I’m 18 or over, I’m signing up on behalf of a business, and I agree to the Terms of Service and Privacy Policy."
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/dave/039.png"
+      }
+    },
+    {
+      "id": "s15",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Terms of Service"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/dave/041.png"
+      }
+    },
+    {
+      "id": "s16",
+      "action": {
+        "kind": "switchTab",
+        "tab": 2
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/dave/042.png"
+      }
+    },
+    {
+      "id": "s17",
+      "action": {
+        "kind": "closeTab"
+      },
+      "checkpoints": [
+        {
+          "id": "s17-url-1",
+          "check": {
+            "kind": "url",
+            "path": "/signup"
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "runs/dave/043.png"
+      }
+    },
+    {
+      "id": "s18",
+      "action": {
+        "kind": "back"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/dave/044.png"
+      }
+    },
+    {
+      "id": "s19",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Start free trial"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/dave/045.png"
+      }
+    },
+    {
+      "id": "s20",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Company name"
+        },
+        "text": "Test Build Co"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/dave/046.png"
+      }
+    },
+    {
+      "id": "s21",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email"
+        },
+        "text": "dave.test@example.com"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/dave/047.png"
+      }
+    },
+    {
+      "id": "s22",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "label": "Password"
+        },
+        "text": "madeup-pass-123"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/dave/048.png"
+      }
+    },
+    {
+      "id": "s23",
+      "action": {
+        "kind": "check",
+        "target": {
+          "role": "checkbox",
+          "name": "I’m 18 or over, I’m signing up on behalf of a business, and I agree to the Terms of Service and Privacy Policy."
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/dave/049.png"
+      }
+    },
+    {
+      "id": "s24",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/dave/050.png"
+      }
+    },
+    {
+      "id": "s25",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Create account"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s25-notVisible-1",
+          "check": {
+            "kind": "notVisible",
+            "target": {
+              "text": "Failed to fetch"
+            }
+          },
+          "observed": "failed"
+        },
+        {
+          "id": "s25-targetSize-2",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "checkbox",
+              "name": "I’m 18 or over, I’m signing up on behalf of a business, and I agree to the Terms of Service and Privacy Policy."
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "evidence": {
+        "screen": "runs/dave/052.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3000"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-23T11:59:58.577Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

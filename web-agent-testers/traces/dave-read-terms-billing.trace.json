@@ -1,0 +1,109 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "dave-read-terms-billing",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "dave",
+    "profile": "Owner of a 25-person commercial construction company in Brisbane, 52, first visit, on his office desktop. Careful with money, reads pricing and terms before giving anyone his email.",
+    "goal": "Work out what Subbies does for managing subcontractor compliance, compare the pricing plans, then start a sign-up and see what it asks for. Recover from mistakes such as an empty field or a badly formatted password.",
+    "locale": "en-AU",
+    "context": {
+      "device": "Desktop Chrome"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/dave/017.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "goto",
+        "path": "/terms"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/dave/018.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/dave/019.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/dave/020.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "7. Plans, free trial and billing"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/dave/021.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [
+        {
+          "id": "s6-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "7. Plans, free trial and billing",
+              "nth": 0
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "runs/dave/022.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3000"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-23T11:59:02.825Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

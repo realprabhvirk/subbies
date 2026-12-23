@@ -49,3 +49,13 @@ design-audit/
 
 # graphify knowledge graph (rebuilt locally, never committed)
 graphify-out/
+
+# web-agent-testers: screenshots, run logs, browser state, saved sign-ins, HTML report
+/web-agent-testers/runs/*/*
+!/web-agent-testers/runs/*/report.md
+/web-agent-testers/run/
+/web-agent-testers/report/
+/web-agent-testers/signin/
+# playwright replay output
+/test-results/
+/playwright-report/

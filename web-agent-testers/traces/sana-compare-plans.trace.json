@@ -1,0 +1,175 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "sana-compare-plans",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "sana",
+    "profile": "Project coordinator, 29, on a Pixel 7 on the bus, compares pricing, often hits the back button by accident.",
+    "goal": "Compare the pricing plans, start sign-up, press back mid-form and see what is kept, then try forgot password.",
+    "locale": "en-AU",
+    "context": {
+      "device": "Pixel 7"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/sana/001.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Open menu"
+        }
+      },
+      "checkpoints": [],
+      "intent": "find pricing from the menu",
+      "evidence": {
+        "screen": "runs/sana/002.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Pricing",
+          "nth": 0
+        }
+      },
+      "checkpoints": [],
+      "intent": "go to pricing",
+      "evidence": {
+        "screen": "runs/sana/003.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/sana/004.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/sana/005.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/sana/006.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/sana/007.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/sana/008.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "scroll",
+        "direction": "right",
+        "target": {
+          "text": "StarterA$19/mo"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/sana/009.png"
+      }
+    },
+    {
+      "id": "s10",
+      "action": {
+        "kind": "scroll",
+        "direction": "right",
+        "target": {
+          "text": "StarterA$19/mo"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/sana/010.png"
+      }
+    },
+    {
+      "id": "s11",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [
+        {
+          "id": "s11-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Coming to Pro"
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "runs/sana/011.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3000"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-23T11:58:53.843Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

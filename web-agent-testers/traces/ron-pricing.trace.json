@@ -1,0 +1,266 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "ron-pricing",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "ron",
+    "profile": "Retired builder, 71, helps his son with the business. Has poor eyesight and uses 200% browser zoom and large text on a desktop.",
+    "goal": "Read the home page and pricing at 200% zoom, find the sign-up and the login, and report anything cut off, overlapping, scrolling sideways, too faint, or too small to click.",
+    "locale": "en-AU",
+    "context": {
+      "device": "Desktop Chrome"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [
+        {
+          "id": "s1-zoom-1",
+          "check": {
+            "kind": "zoom"
+          },
+          "observed": "failed"
+        },
+        {
+          "id": "s1-textContrast-2",
+          "check": {
+            "kind": "textContrast",
+            "target": {
+              "text": "Example",
+              "nth": 0
+            }
+          }
+        },
+        {
+          "id": "s1-textContrast-3",
+          "check": {
+            "kind": "textContrast",
+            "target": {
+              "text": "Concreter · 2/2 approved"
+            }
+          }
+        },
+        {
+          "id": "s1-textContrast-4",
+          "check": {
+            "kind": "textContrast",
+            "target": {
+              "text": "just now"
+            }
+          }
+        }
+      ],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/ron/001.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Pricing",
+          "nth": 0
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s2-textContrast-1",
+          "check": {
+            "kind": "textContrast",
+            "target": {
+              "text": "For smaller operators bringing on a handful of contractors."
+            }
+          }
+        },
+        {
+          "id": "s2-textContrast-2",
+          "check": {
+            "kind": "textContrast",
+            "target": {
+              "text": "/ month",
+              "nth": 0
+            }
+          }
+        },
+        {
+          "id": "s2-textContrast-3",
+          "check": {
+            "kind": "textContrast",
+            "target": {
+              "text": "Best for growing builders"
+            }
+          }
+        }
+      ],
+      "intent": "I want the price",
+      "evidence": {
+        "screen": "runs/ron/009.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [
+        {
+          "id": "s3-textContrast-1",
+          "check": {
+            "kind": "textContrast",
+            "target": {
+              "text": "For established builders running multiple jobs at once."
+            }
+          }
+        },
+        {
+          "id": "s3-textContrast-2",
+          "check": {
+            "kind": "textContrast",
+            "target": {
+              "text": "Coming soon",
+              "nth": 0
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "runs/ron/015.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/ron/018.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/ron/019.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/ron/020.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/ron/021.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/ron/022.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [
+        {
+          "id": "s9-textContrast-1",
+          "check": {
+            "kind": "textContrast",
+            "target": {
+              "text": "Contractor onboarding and compliance document tracking for trade businesses."
+            }
+          }
+        },
+        {
+          "id": "s9-textContrast-2",
+          "check": {
+            "kind": "textContrast",
+            "target": {
+              "text": "© 2026 Subbies"
+            }
+          }
+        },
+        {
+          "id": "s9-textContrast-3",
+          "check": {
+            "kind": "textContrast",
+            "target": {
+              "text": "Prices in AUD."
+            }
+          }
+        },
+        {
+          "id": "s9-targetSize-4",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "link",
+              "name": "Privacy"
+            }
+          }
+        },
+        {
+          "id": "s9-targetSize-5",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "link",
+              "name": "Terms"
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "runs/ron/023.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3000"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-23T11:58:57.592Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

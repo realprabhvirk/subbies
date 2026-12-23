@@ -1,0 +1,160 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "kerry-back-button-mid-form",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "kerry",
+    "profile": "Office manager at a mid-size builder in Melbourne, 44, does the admin and chases subbie paperwork. Uses Microsoft Edge on the office PC (the brief asked for Firefox; Firefox could not be downloaded in this test environment, so this is a Chromium browser).",
+    "goal": "Check whether she can log in or reset a password on her own, try the Continue with Google and email options, and make typing mistakes on the way (wrong email format, empty password, back button mid-form).",
+    "locale": "en-AU",
+    "context": {
+      "device": "Desktop Edge"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/kerry/037.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Log in",
+          "nth": 0
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/kerry/038.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Continue with email"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/kerry/039.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email"
+        },
+        "text": "kerry.test@example.com"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/kerry/040.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Create one"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/kerry/041.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Company name"
+        },
+        "text": "Kerry Test Builders"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/kerry/042.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email"
+        },
+        "text": "kerry.test@example.com"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/kerry/043.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "back"
+      },
+      "checkpoints": [
+        {
+          "id": "s8-url-1",
+          "check": {
+            "kind": "url",
+            "path": "/login"
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "runs/kerry/044.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Continue with email"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/kerry/046.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3000"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-23T11:59:53.702Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}
