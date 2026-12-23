@@ -5,6 +5,7 @@ import {
   classifySignupResult,
   companyNameFromMetadata,
   MAX_COMPANY_NAME,
+  signupScreen,
 } from "./signup-logic.ts";
 
 // --- classifySignupResult ---------------------------------------------------
@@ -76,4 +77,14 @@ test("non-string, empty, or whitespace-only metadata -> null", () => {
 test("an over-long name is capped at the same limit the settings form enforces", () => {
   const long = "a".repeat(MAX_COMPANY_NAME + 50);
   assert.equal(companyNameFromMetadata(long)?.length, MAX_COMPANY_NAME);
+});
+
+// --- audit 7: signup doesn't reveal whether an email has an account ----------
+
+test("an already-registered email gets the same screen as a new signup awaiting confirmation", () => {
+  assert.equal(signupScreen("already_registered"), "check_email");
+  assert.equal(signupScreen("already_registered_error"), "check_email");
+  assert.equal(signupScreen("confirmation_pending"), "check_email");
+  assert.equal(signupScreen("session_ready"), "continue");
+  assert.equal(signupScreen("no_user"), "error");
 });

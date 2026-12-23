@@ -24,8 +24,8 @@ installServerModuleStubs({
   "@/lib/supabase/admin": fakeModuleSource(`export function createAdminClient(){ return F.makeClient(); }`),
   "@/lib/billing/stripe": `export function getStripe(){ return null; }`,
   "@/lib/billing/entitlements": `export async function getEntitlement(){ return { stripeSubscriptionId: null }; }`,
-  "@/lib/billing/trial-eligibility": `export async function isTrialLedgerReachable(){ return true; } export async function recordUsedTrial(){}`,
-  "@/lib/storage": `export async function deleteAllCompanyDocuments(){ return { deletedCount: 0, failedPaths: [] }; }`,
+  "@/lib/billing/trial-eligibility": `export async function isTrialLedgerReachable(){ return true; } export async function hasUsedTrial(){ return false; } export async function recordUsedTrial(){}`,
+  "@/lib/storage": `export async function deleteAllCompanyDocuments(){ return { deletedCount: 0, failedPaths: [] }; } export async function deleteAllCompanyPhotos(){ return { deletedCount: 0, failedPaths: [] }; }`,
   "@/lib/auth/deletion-codes": `
     export async function requestDeletionCode(){ globalThis.__drl.issued++; return { ok: true, code: "000000" }; }
     export async function verifyDeletionCode(){ globalThis.__drl.checked++; return { ok: false, reason: "incorrect" }; }

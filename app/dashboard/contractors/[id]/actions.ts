@@ -25,7 +25,7 @@ import {
 } from "@/lib/document-actions-logic";
 import { originalToArchiveOnApprove } from "@/lib/document-lifecycle-logic";
 import type { DocumentStatus } from "@/lib/types";
-import { recordContractorActivity } from "@/lib/projects/activity";
+import { recordContractorActivity } from "@/lib/projects/activity-server";
 import { syncAfterContractorChange } from "@/lib/projects/after-change";
 
 interface LoadedDoc {
@@ -183,7 +183,7 @@ export async function approveDocument(
   const newStatus = await recomputeContractorStatus(supabase, loaded.contractor.id);
 
   // Project audit trail and per-project status (best-effort, never fails the approval).
-  await recordContractorActivity(supabase, {
+  await recordContractorActivity({ companyId: company.id, userId: user?.id ?? null }, {
     contractorId: loaded.contractor.id,
     eventType: originalId ? "document_replaced" : "document_approved",
     description: originalId
@@ -248,7 +248,7 @@ export async function rejectDocument(
 
   await recomputeContractorStatus(supabase, loaded.contractor.id);
 
-  await recordContractorActivity(supabase, {
+  await recordContractorActivity({ companyId: company.id, userId: user?.id ?? null }, {
     contractorId: loaded.contractor.id,
     eventType: "document_rejected",
     description: `Rejected ${loaded.doc.documentName} for ${loaded.contractor.business_name}`,

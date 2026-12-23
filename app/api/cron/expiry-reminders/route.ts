@@ -7,6 +7,7 @@ import { getAppUrl } from "@/lib/app-url";
 import { recomputeContractorStatus } from "@/lib/contractor-status";
 import { runProjectDailyJob } from "@/lib/projects/daily";
 import { sweepProjectPhotos } from "@/lib/photos/sweep-server";
+import { contractorLimitFor, pausedContractorIds } from "@/lib/billing/contractor-pause";
 import {
   planReminders,
   groupByContractor,
@@ -102,7 +103,7 @@ export async function GET(req: NextRequest) {
   //    wrong failure for a safety feature.
   const { data: subs, error: subsError } = await admin
     .from("subscriptions")
-    .select("company_id")
+    .select("company_id, plan")
     .in("status", ACTIVE_STATUSES);
 
   if (subsError) {
@@ -119,7 +120,7 @@ export async function GET(req: NextRequest) {
   // 2. Their contractors.
   const { data: contractorData, error: contractorError } = await admin
     .from("contractors")
-    .select("id, company_id, business_name, contact_name, email")
+    .select("id, company_id, business_name, contact_name, email, created_at")
     .in("company_id", companyIds)
     // Archived contractors get no reminders and raise no escalations.
     .is("archived_at", null);
@@ -129,7 +130,18 @@ export async function GET(req: NextRequest) {
     return new Response("Contractor query failed", { status: 500 });
   }
 
-  const contractors = (contractorData ?? []) as ContractorRow[];
+  // Contractors over their company's plan limit after a downgrade are paused:
+  // no reminders and no escalations about them (contractor-pause.ts).
+  const planByCompany = new Map((subs ?? []).map((s) => [s.company_id as string, (s.plan as string | null) ?? null]));
+  const allLive = (contractorData ?? []) as (ContractorRow & { created_at: string })[];
+  const paused = new Set<string>();
+  for (const companyId of companyIds) {
+    const limit = contractorLimitFor(planByCompany.get(companyId));
+    for (const id of pausedContractorIds(allLive.filter((c) => c.company_id === companyId), limit)) paused.add(id);
+  }
+  // Paused contractors stay in the list below so their status still flips to
+  // expired on time; they're only left out of the emails.
+  const contractors = allLive as ContractorRow[];
   if (contractors.length === 0) {
     console.log("expiry-reminders: no contractors under active companies");
     return Response.json({ ok: true, dryRun, evaluated: 0, remindersSent: 0, escalationsSent: 0, failed: 0 });
@@ -224,7 +236,7 @@ export async function GET(req: NextRequest) {
   };
 
   // --- contractor-facing reminders (pre-expiry) ----------------------------
-  const upcoming = decisions.filter((d) => !d.overdue);
+  const upcoming = decisions.filter((d) => !d.overdue && !paused.has(d.contractorId));
   for (const [contractorId, items] of groupByContractor(upcoming)) {
     const contractor = contractorById.get(contractorId);
     if (!contractor) continue;
@@ -303,7 +315,7 @@ export async function GET(req: NextRequest) {
   // --- company-facing escalation (post-expiry) -----------------------------
   const overdue = decisions.filter((d) => d.overdue);
   const byCompany = new Map<string, ReminderDecision[]>();
-  for (const d of overdue) {
+  for (const d of overdue.filter((o) => !paused.has(o.contractorId))) {
     const contractor = contractorById.get(d.contractorId);
     if (!contractor) continue;
     const list = byCompany.get(contractor.company_id) ?? [];

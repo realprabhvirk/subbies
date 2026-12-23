@@ -12,6 +12,8 @@ import { DashboardShell } from "./dashboard-shell";
 import { NotificationsSlot, NotificationsBellFallback } from "./notifications-slot";
 import { SoftLock } from "./soft-lock";
 import { AccountSetupForm } from "./account-setup-form";
+import { SeatPaused } from "./seat-paused";
+import { getSeatPause } from "@/lib/team/seat-pause";
 import { INVITE_COOKIE } from "@/lib/team/invite-cookie";
 import { isInviteToken } from "@/lib/team/tokens";
 import { loadInviteByToken } from "@/lib/team/invite-lookup";
@@ -44,6 +46,11 @@ export async function DashboardGate({ children }: { children: React.ReactNode })
   const company = context?.company ?? null;
 
   if (!company) {
+    // 0027: a team member over the plan's seat limit resolves to no company.
+    // Say so, rather than offering to set up a new company.
+    const paused = await getSeatPause();
+    if (paused) return <SeatPaused companyName={paused.companyName} seatLimit={paused.seatLimit} />;
+
     // Phase 5: someone who signed up through a team invite has no company of
     // their own. Send them back to the invite rather than offering to start
     // a new company (which would stop them joining the team).

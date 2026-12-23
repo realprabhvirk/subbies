@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
-import { normalizeEmail } from "@/lib/auth/normalize-email";
+import { normalizeEmail, trialLedgerKey } from "@/lib/auth/normalize-email";
 import {
   shouldSkipTrial,
   emailUsedTrialFromLookup,
@@ -25,11 +25,15 @@ export { shouldSkipTrial, emailUsedTrialFromLookup };
 /** Has this email already consumed a trial under a now-deleted account? */
 export async function hasUsedTrial(email: string): Promise<boolean> {
   const admin = createAdminClient();
-  const { data, error } = await admin
+  // Both keys: rows written before 0027 used normalizeEmail; new rows (and
+  // 0027's backfill) use the stricter trialLedgerKey (Gmail dots etc.).
+  const keys = [...new Set([normalizeEmail(email), trialLedgerKey(email)])];
+  const { data: rows, error } = await admin
     .from("used_trial_emails")
     .select("email")
-    .eq("email", normalizeEmail(email))
-    .maybeSingle<{ email: string }>();
+    .in("email", keys)
+    .limit(1);
+  const data = rows && rows.length > 0 ? rows[0] : null;
 
   if (error) {
     // Loud, because a broken ledger means the anti-abuse check is silently
@@ -73,7 +77,7 @@ export async function recordUsedTrial(email: string): Promise<void> {
   const { error } = await admin
     .from("used_trial_emails")
     .upsert(
-      { email: normalizeEmail(email), deleted_at: new Date().toISOString() },
+      { email: trialLedgerKey(email), deleted_at: new Date().toISOString() },
       { onConflict: "email" },
     );
   if (error) {

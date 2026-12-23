@@ -33,7 +33,8 @@ insert into public.companies (id, user_id, name) values
   ('10000000-0000-4000-8000-0000000023a0', '00000000-0000-4000-8000-0000000023a0', 'Company A'),
   ('10000000-0000-4000-8000-0000000023b0', '00000000-0000-4000-8000-0000000023b0', 'Company B');
 insert into public.subscriptions (company_id, plan, status) values
-  ('10000000-0000-4000-8000-0000000023a0', 'starter', 'active'),
+  -- (0027: reading project activity needs Business, so A is on Business.)
+  ('10000000-0000-4000-8000-0000000023a0', 'business', 'active'),
   ('10000000-0000-4000-8000-0000000023b0', 'starter', 'active');
 insert into public.projects (id, company_id, name, status) values
   ('40000000-0000-4000-8000-0000000023a1', '10000000-0000-4000-8000-0000000023a0', 'Job A', 'active'),
@@ -122,8 +123,14 @@ select pg_temp.must_fail(
      values ('10000000-0000-4000-8000-0000000023a0', '40000000-0000-4000-8000-0000000023a1', 3, 'a', 'b', 1)$q$,
   'permission denied', 'no direct insert into photos');
 
--- Storage policies: own folder yes, another company's folder no.
+-- Storage policies. 0027: signed-in users can't upload here at all (the
+-- server uploads after re-encoding), even into their own folder.
+select pg_temp.must_fail(
+  $q$insert into storage.objects (bucket_id, name) values ('project-photos', '10000000-0000-4000-8000-0000000023a0/40000000-0000-4000-8000-0000000023a1/raw.webp')$q$,
+  'row-level security', 'cannot upload straight into own folder');
+reset role;
 insert into storage.objects (bucket_id, name) values ('project-photos', '10000000-0000-4000-8000-0000000023a0/40000000-0000-4000-8000-0000000023a1/ok.webp');
+set local role authenticated;
 select pg_temp.must_fail(
   $q$insert into storage.objects (bucket_id, name) values ('project-photos', '10000000-0000-4000-8000-0000000023b0/40000000-0000-4000-8000-0000000023b1/nope.webp')$q$,
   'row-level security', 'cannot upload into another company''s folder');

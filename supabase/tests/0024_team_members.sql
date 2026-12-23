@@ -181,7 +181,11 @@ select public.create_contractor('Member Added', null, 'added@example.test', null
 select * from public.add_project_photo('40000000-0000-4000-8000-0000000024a1',
   '10000000-0000-4000-8000-0000000024a0/40000000-0000-4000-8000-0000000024a1/m.webp',
   '10000000-0000-4000-8000-0000000024a0/40000000-0000-4000-8000-0000000024a1/m-thumb.webp', 'm.jpg', 1000);
+-- (0027: the server stores photo files after re-encoding; signed-in users
+-- can't upload into the bucket directly.)
+reset role;
 insert into storage.objects (bucket_id, name) values ('project-photos', '10000000-0000-4000-8000-0000000024a0/40000000-0000-4000-8000-0000000024a1/m.webp');
+set local role authenticated;
 select pg_temp.check((select count(*) from storage.objects where bucket_id = 'project-photos') = 1, 'member can read the company photo folder');
 select pg_temp.must_fail(
   $q$insert into storage.objects (bucket_id, name) values ('project-photos', '10000000-0000-4000-8000-0000000024b0/40000000-0000-4000-8000-0000000024b1/x.webp')$q$,
@@ -296,12 +300,16 @@ select pg_temp.must_fail($q$select public.accept_company_invite('tok-u')$q$, 'SU
 select pg_temp.as_user('00000000-0000-4000-8000-0000000024b0');
 select pg_temp.must_fail($q$select public.accept_company_invite('tok-b')$q$, 'SUBBIES_ALREADY_MEMBER', 'an owner of another company is refused');
 
--- Downgrade: over the cap keeps everyone, but no new invites. --------------------------------
+-- Downgrade. 0027 changed this: members over the new seat limit are paused
+-- (no company) until a seat frees up or the plan goes back up; the owner
+-- keeps access. No new invites either way. ---------------------------------------------
 reset role;
 update public.subscriptions set plan = 'starter' where company_id = '10000000-0000-4000-8000-0000000024a0';
 set local role authenticated;
 select pg_temp.as_user('00000000-0000-4000-8000-0000000024c2');
-select pg_temp.check((select count(*) from public.contractors) >= 1, 'existing members keep access after a downgrade');
+select pg_temp.check((select count(*) from public.contractors) = 0, 'members over the seat limit are paused after a downgrade');
+select pg_temp.as_user('00000000-0000-4000-8000-0000000024a0');
+select pg_temp.check((select count(*) from public.contractors) >= 1, 'the owner keeps access after a downgrade');
 select pg_temp.must_fail(
   $q$select public.create_company_invite('eight@example.test', 'member', encode(sha256('8'::bytea), 'hex'))$q$,
   'SUBBIES_LIMIT_REACHED', 'no new invites while over the cap');

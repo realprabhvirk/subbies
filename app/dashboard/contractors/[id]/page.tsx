@@ -25,7 +25,10 @@ import { ContractorActivity } from "./_components/contractor-activity";
 import { ContractorProjects } from "./_components/contractor-projects";
 import { ContractorDetailsPanel } from "./_components/contractor-details-panel";
 import { ResendRequestsPanel } from "./_components/resend-requests-panel";
+import { Alert } from "@/app/components/alert";
 import { ArchivedBanner } from "./_components/archived-banner";
+import { isContractorPaused } from "@/lib/billing/contractor-pause-server";
+import { PAUSED_CONTRACTOR_MESSAGE } from "@/lib/billing/contractor-pause";
 import { DocumentHistory, type HistoryItem } from "./_components/document-history";
 import { NotesPanel } from "./_components/notes-panel";
 import type { NoteView } from "./notes-actions";
@@ -364,6 +367,10 @@ export default async function ContractorDetailPage(
           </dl>
         }
       />
+
+      {!archivedAt && (await isContractorPaused(company.id, contractor.id)) && (
+        <Alert tone="info">{PAUSED_CONTRACTOR_MESSAGE}</Alert>
+      )}
 
       {archivedAt && (
         <ArchivedBanner

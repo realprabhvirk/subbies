@@ -26,6 +26,8 @@ export interface TeamMemberView {
   email: string;
   role: TeamRole;
   isYou: boolean;
+  /** Over the plan's seat limit after a downgrade (0027): no access until a seat frees up. */
+  paused?: boolean;
 }
 
 export interface TeamInviteView {
@@ -172,6 +174,11 @@ export function TeamManager({
                     {m.email}
                     {m.isYou && <span className="ml-2 text-xs font-normal text-ink-muted">You</span>}
                   </p>
+                  {m.paused && (
+                    <p className="mt-0.5 text-xs font-medium text-attention">
+                      Paused: over your plan&apos;s seat limit. They can&apos;t sign in to the dashboard until a seat frees up or you upgrade.
+                    </p>
+                  )}
                 </div>
                 {locked ? (
                   <span className="text-sm font-medium text-ink-muted">{ROLE_LABEL[m.role]}</span>

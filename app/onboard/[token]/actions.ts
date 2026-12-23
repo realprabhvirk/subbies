@@ -19,7 +19,10 @@ import {
   deleteObjects,
   readObjectHead,
   listObjectsUnder,
+  downloadObject,
+  overwriteObject,
 } from "@/lib/storage";
+import { stripDocumentMetadata } from "@/lib/document-metadata";
 import {
   MAX_PENDING_UPLOADS_PER_DOCUMENT,
   STALE_PENDING_UPLOAD_MS,
@@ -309,6 +312,29 @@ export async function submitStagedDocuments(
     if (!signatureMatchesDeclared(head, info.mimetype)) {
       await deleteObject(f.path);
       return { ok: false, error: "One of those files isn't a real PDF, JPG, PNG or HEIC file." };
+    }
+
+    // Photos of certificates routinely carry the GPS position of where they
+    // were taken (often the contractor's home) plus camera and owner
+    // details. Strip that before the file is registered and the company can
+    // open it. PDFs are left as they are. Only after the byte checks above,
+    // so this only ever handles a genuine JPG, PNG or HEIC.
+    if (info.mimetype && info.mimetype.startsWith("image/")) {
+      const original = await downloadObject(f.path);
+      if (!original) {
+        return { ok: false, error: "We couldn't check one of the uploaded files. Try again." };
+      }
+      const stripped = await stripDocumentMetadata(original, info.mimetype);
+      if (!stripped.ok) {
+        await deleteObject(f.path);
+        return {
+          ok: false,
+          error: "One of those photos couldn't be processed. Please upload it as a JPG, PNG or PDF instead.",
+        };
+      }
+      if (stripped.changed && !(await overwriteObject(f.path, stripped.bytes, info.mimetype))) {
+        return { ok: false, error: "We couldn't process one of the uploaded files. Try again." };
+      }
     }
   }
 

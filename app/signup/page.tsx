@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/client";
 import { normalizeEmail } from "@/lib/auth/normalize-email";
-import { classifySignupResult } from "@/lib/auth/signup-logic";
+import { classifySignupResult, signupScreen } from "@/lib/auth/signup-logic";
 import { validatePassword, MIN_PASSWORD_LENGTH } from "@/lib/auth/password-policy";
 import { TERMS_VERSION } from "@/lib/legal/terms";
 import { AuthHeading } from "@/app/components/auth-heading";
@@ -96,32 +96,27 @@ export default function SignupPage() {
         },
       });
 
-      if (authError) {
-        setError(
-          authError.message === "User already registered"
-            ? "An account with this email already exists. Try logging in instead."
-            : authError.message,
-        );
+      // Audit 7: an email that already has an account gets the same "check
+      // your email" screen as a new signup, so this form can't be used to
+      // find out who has a Subbies account. That screen points returning
+      // users to log in or reset their password.
+      const alreadyRegistered = authError?.message === "User already registered";
+      if (authError && !alreadyRegistered) {
+        setError(authError.message);
         return;
       }
 
-      const outcome = classifySignupResult({
-        user: authData.user,
-        session: authData.session,
-      });
-
-      if (outcome === "already_registered") {
-        setError("An account with this email already exists. Try logging in instead.");
-        return;
-      }
-      if (outcome === "no_user") {
+      const screen = signupScreen(
+        alreadyRegistered ? "already_registered_error" : classifySignupResult({ user: authData.user, session: authData.session }),
+      );
+      if (screen === "error") {
         setError("Something went wrong creating your account. Try again.");
         return;
       }
-      if (outcome === "confirmation_pending") {
-        // Email confirmation is on: there's no session yet, so nothing more
-        // can be created from here. The company row gets created on their
-        // first signed-in visit instead (dashboard-gate → AccountSetupForm).
+      if (screen === "check_email") {
+        // Confirmation is on (or the email is already registered): nothing
+        // more can be created from here. A new account's company row gets
+        // created on its first signed-in visit (dashboard-gate → AccountSetupForm).
         setConfirmationSentTo(normalizedEmail);
         return;
       }
@@ -149,10 +144,21 @@ export default function SignupPage() {
             <MailCheck className="mb-5 h-8 w-8 text-brand" strokeWidth={1.75} aria-hidden />
             <h1 className="text-3xl">Check your email</h1>
             <p className="mt-2 text-sm text-ink-muted">
-              We sent a confirmation link to{" "}
-              <span className="font-medium text-ink">{confirmationSentTo}</span>.
-              Open it in this browser to confirm your email and finish setting
-              up <span className="font-medium text-ink">{companyName.trim()}</span>.
+              If <span className="font-medium text-ink">{confirmationSentTo}</span> is
+              new to Subbies, we&rsquo;ve sent it a confirmation link. Open it in
+              this browser to confirm your email and finish setting up{" "}
+              <span className="font-medium text-ink">{companyName.trim()}</span>.
+            </p>
+            <p className="mt-3 text-sm text-ink-muted">
+              Already have an account with this email?{" "}
+              <Link href="/login" className="font-semibold text-brand hover:underline">
+                Log in
+              </Link>{" "}
+              or{" "}
+              <Link href="/forgot-password" className="font-semibold text-brand hover:underline">
+                reset your password
+              </Link>
+              .
             </p>
             <div className="mt-5 border-t border-line pt-4">
               <p className="text-xs text-ink-subtle">

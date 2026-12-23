@@ -63,6 +63,7 @@ insert into public.contractor_documents (id, contractor_id, document_type_id, st
   ('50000000-0000-4000-8000-0000000025a1', '30000000-0000-4000-8000-0000000025a1', '20000000-0000-4000-8000-0000000025a1', 'approved',
    '10000000-0000-4000-8000-0000000025a0/30000000-0000-4000-8000-0000000025a1/50000000-0000-4000-8000-0000000025a1/a.pdf'),
   ('50000000-0000-4000-8000-0000000025a2', '30000000-0000-4000-8000-0000000025a1', '20000000-0000-4000-8000-0000000025a1', 'uploaded', null),
+  ('50000000-0000-4000-8000-0000000025a3', '30000000-0000-4000-8000-0000000025a1', '20000000-0000-4000-8000-0000000025a1', 'uploaded', null),
   ('50000000-0000-4000-8000-0000000025b1', '30000000-0000-4000-8000-0000000025b1', '20000000-0000-4000-8000-0000000025b1', 'approved', null);
 insert into public.contractor_document_files (id, contractor_document_id, file_path) values
   ('60000000-0000-4000-8000-0000000025a1', '50000000-0000-4000-8000-0000000025a1',
@@ -82,14 +83,15 @@ select pg_temp.check(
   'member cannot delete a document file row');
 -- Flipping the status first doesn't help either.
 select pg_temp.check(
-  pg_temp.affected($$update public.contractor_documents set status = 'requested' where id = '50000000-0000-4000-8000-0000000025a2'$$) = 1,
+  -- (0027: only real review moves, so this rejects rather than resets.)
+  pg_temp.affected($$update public.contractor_documents set status = 'rejected', rejection_reason = 'Blurry' where id = '50000000-0000-4000-8000-0000000025a2'$$) = 1,
   'member can still update a document (review)');
 select pg_temp.check(
   pg_temp.affected($$delete from public.contractor_documents where id = '50000000-0000-4000-8000-0000000025a2'$$) = 0,
   'member cannot delete a document even after reopening it');
 -- What members do keep: read, request (insert), review (update).
 select pg_temp.check(
-  (select count(*) from public.contractor_documents) = 2,
+  (select count(*) from public.contractor_documents) = 3,
   'member reads their company''s documents only');
 select pg_temp.check(
   (select count(*) from public.contractor_document_files) = 1,
@@ -100,7 +102,7 @@ select pg_temp.check(
   'member can still request a document');
 select pg_temp.check(
   pg_temp.affected($$update public.contractor_documents set status = 'approved', expiry_date = current_date + 30
-                     where id = '50000000-0000-4000-8000-0000000025a2'$$) = 1,
+                     where id = '50000000-0000-4000-8000-0000000025a3'$$) = 1,
   'member can still approve a document');
 
 -- 2. A member can mark notifications read, nothing else --------------------------------

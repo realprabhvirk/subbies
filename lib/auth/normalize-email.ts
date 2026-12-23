@@ -49,3 +49,27 @@ export function normalizeEmail(email: string): string {
 
   return wouldNormalizeTo;
 }
+
+/**
+ * The key the trial ledger (used_trial_emails) is stored and looked up
+ * under. Stricter than normalizeEmail on purpose, and ONLY used for the
+ * ledger: Gmail also ignores dots in the local part and treats
+ * googlemail.com as gmail.com, so `j.o.e+x@googlemail.com` and
+ * `joe@gmail.com` are one inbox and must share one trial.
+ *
+ * Not used for signup or login matching: accounts already exist under
+ * their dotted address, and folding dots there would stop them logging in.
+ */
+const GMAIL_DOMAINS = new Set(["gmail.com", "googlemail.com"]);
+
+export function trialLedgerKey(email: string): string {
+  const normalized = normalizeEmail(email);
+  const atIndex = normalized.indexOf("@");
+  if (atIndex === -1) return normalized;
+  const local = normalized.slice(0, atIndex);
+  const domain = normalized.slice(atIndex + 1);
+  if (!GMAIL_DOMAINS.has(domain)) return normalized;
+  const plusIndex = local.indexOf("+");
+  const base = (plusIndex === -1 ? local : local.slice(0, plusIndex)).replace(/\./g, "");
+  return base ? `${base}@gmail.com` : normalized;
+}

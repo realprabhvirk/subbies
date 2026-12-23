@@ -145,6 +145,10 @@ export async function startCheckout(planId: PlanId): Promise<Result> {
       },
       // Collect the card even though nothing is charged during the trial.
       payment_method_collection: "always",
+      // Cards only (Apple Pay and Google Pay are cards too). The one-trial-
+      // per-card rule needs a card fingerprint, and methods like Stripe Link
+      // or bank debits don't have one, so with them the trial would be ended.
+      payment_method_types: ["card"],
       allow_promotion_codes: true,
       billing_address_collection: "auto",
       success_url: `${appUrl}/billing/return`,

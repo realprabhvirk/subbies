@@ -151,7 +151,9 @@ export async function createContractor(
   revalidatePath("/dashboard/contractors");
   revalidatePath("/dashboard");
 
-  const params = new URLSearchParams({ created: businessName });
+  // The id, not the business name: a name in the URL ends up in browser
+  // history and logs. The list page looks the name up (lib/contractor-banner.ts).
+  const params = new URLSearchParams({ created: created.contractor_id });
   if (!emailResult.ok) params.set("email", emailResult.reason);
   redirect(`/dashboard/contractors?${params.toString()}`);
 }

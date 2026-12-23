@@ -41,6 +41,8 @@ installServerModuleStubs({
     export function createSignedUpload(){ return { data: null, error: null }; }
     export function getObjectInfo(){ return null; }
     export async function readObjectHead(){ return null; }
+    export async function downloadObject(){ return null; }
+    export async function overwriteObject(){ return true; }
     export function deleteObject(){}
     export async function deleteObjects(){ return { deletedCount: 0, failedPaths: [] }; }
     export async function listObjectsUnder(){ return []; }

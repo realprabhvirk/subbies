@@ -55,7 +55,7 @@ export default async function TeamPage() {
   if (membersResult.error) console.error("team page: list_company_members failed", { code: membersResult.error.code });
   if (invitesResult.error) console.error("team page: invites failed", { code: invitesResult.error.code });
 
-  type MemberRow = { member_id: string; user_id: string; email: string | null; role: string; created_at: string };
+  type MemberRow = { member_id: string; user_id: string; email: string | null; role: string; created_at: string; has_seat?: boolean };
   type InviteRow = { id: string; email: string; role: string; expires_at: string; accepted_at: null; revoked_at: null; created_at: string };
   const memberRows = (membersResult.data ?? []) as MemberRow[];
   const inviteRows = (invitesResult.data ?? []) as InviteRow[];
@@ -65,6 +65,8 @@ export default async function TeamPage() {
     email: m.email ?? "Unknown",
     role: (isTeamRole(m.role) ? m.role : "member") as TeamRole,
     isYou: m.user_id === user?.id,
+    // Before 0027 the column doesn't exist: nobody reads as paused.
+    paused: m.has_seat === false,
   }));
   const now = new Date();
   const invites: TeamInviteView[] = inviteRows.map((i) => ({
