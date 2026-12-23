@@ -81,6 +81,8 @@ export async function sendExpiryReminderEmail(
   input: ExpiryReminderEmailInput,
 ): Promise<SendResult> {
   const greeting = input.contactName ? `Hi ${input.contactName},` : "Hi,";
+  // The HTML body gets the escaped name; `greeting` stays raw for the text part.
+  const htmlGreeting = input.contactName ? `Hi ${escapeHtml(input.contactName)},` : "Hi,";
   const soonest = Math.min(...input.documents.map((d) => d.daysLeft));
   const multiple = input.documents.length > 1;
 
@@ -115,7 +117,7 @@ export async function sendExpiryReminderEmail(
         multiple ? "Documents expiring soon" : "A document is expiring soon",
         input.companyName,
       ),
-      paragraph(greeting),
+      paragraph(htmlGreeting),
       paragraph(
         `<strong>${escapeHtml(input.companyName)}</strong> needs ${
           multiple ? "these documents" : "this document"
