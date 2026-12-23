@@ -13,6 +13,7 @@ import { sendRequestToContractor } from "@/lib/contractors/request-email";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { RESEND_COOLDOWN_SECONDS } from "@/lib/contractor-details-logic";
 import { rpcErrorMessage, subbiesRpcCode } from "@/lib/db/rpc-errors";
+import { isEmailShaped } from "@/lib/security/email-shape";
 
 export interface NewContractorState {
   ok: boolean;
@@ -27,8 +28,6 @@ export interface NewContractorState {
     document_type_ids?: string;
   };
 }
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function str(formData: FormData, key: string): string {
   return String(formData.get(key) ?? "").trim();
@@ -67,7 +66,7 @@ export async function createContractor(
   else if (businessName.length > 120) fieldErrors.business_name = "Keep this under 120 characters.";
   if (contactName.length > 120) fieldErrors.contact_name = "Keep this under 120 characters.";
   if (!email) fieldErrors.email = "Enter an email address for the onboarding link.";
-  else if (!EMAIL_RE.test(email)) fieldErrors.email = "Enter a valid email address.";
+  else if (!isEmailShaped(email)) fieldErrors.email = "Enter a valid email address.";
   if (phone.length > 40) fieldErrors.phone = "Keep this under 40 characters.";
   if (trade.length > 80) fieldErrors.trade = "Keep this under 80 characters.";
   if (documentTypeIds.length === 0)

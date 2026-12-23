@@ -26,6 +26,18 @@ export function generateCode(): string {
   return crypto.randomInt(0, 1_000_000).toString().padStart(6, "0");
 }
 
+/**
+ * Constant-time comparison of two hex digests. Defence in depth: the 5-try
+ * lockout already makes timing useless here, and a timing leak on a hash
+ * says nothing about the code, but there is no reason to compare secrets
+ * with `!==`.
+ */
+function hashesMatch(a: string, b: string): boolean {
+  const left = Buffer.from(a, "utf8");
+  const right = Buffer.from(b, "utf8");
+  return left.length === right.length && crypto.timingSafeEqual(left, right);
+}
+
 export interface DeletionCodeRecord {
   codeHash: string;
   expiresAt: string; // ISO
@@ -55,7 +67,7 @@ export function evaluateDeletionCode(
   if (new Date(record.expiresAt).getTime() <= now.getTime()) {
     return { ok: false, reason: "expired" };
   }
-  if (hashDeletionCode(submittedCode) !== record.codeHash) {
+  if (!hashesMatch(hashDeletionCode(submittedCode), record.codeHash)) {
     return { ok: false, reason: "incorrect" };
   }
   return { ok: true };

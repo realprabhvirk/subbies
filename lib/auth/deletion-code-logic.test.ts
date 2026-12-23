@@ -57,3 +57,11 @@ test("hashDeletionCode is deterministic and distinguishes different codes", () =
   assert.equal(hashDeletionCode("123456"), hashDeletionCode("123456"));
   assert.notEqual(hashDeletionCode("123456"), hashDeletionCode("654321"));
 });
+
+test("evaluateDeletionCode: a stored hash of a different length never matches (timing-safe path)", () => {
+  const future = new Date(Date.now() + 60_000).toISOString();
+  assert.deepEqual(
+    evaluateDeletionCode({ codeHash: "abc", expiresAt: future, attempts: 0 }, "123456"),
+    { ok: false, reason: "incorrect" },
+  );
+});

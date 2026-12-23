@@ -5,6 +5,8 @@
  * tested directly under `node --test`, like every other *-logic.ts here.
  */
 
+import { isEmailShaped } from "./security/email-shape.ts";
+
 // --- upload-link expiry -----------------------------------------------------
 
 /** How long an upload link stays valid after the app last emailed it. */
@@ -145,8 +147,6 @@ export function formatAbn(digits: string | null | undefined): string {
 
 // --- editing contact + business details ------------------------------------
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 export interface ContractorDetailsInput {
   businessName: string;
   contactName: string;
@@ -198,7 +198,7 @@ export function validateContractorDetails(
   if (contactName.length > 120) fieldErrors.contactName = "Keep this under 120 characters.";
 
   if (!email) fieldErrors.email = "Enter an email address.";
-  else if (email.length > 254 || !EMAIL_RE.test(email)) fieldErrors.email = "Enter a valid email address.";
+  else if (!isEmailShaped(email)) fieldErrors.email = "Enter a valid email address.";
 
   if (phone.length > 40) fieldErrors.phone = "Keep this under 40 characters.";
 

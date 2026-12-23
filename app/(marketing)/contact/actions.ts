@@ -1,6 +1,7 @@
 "use server";
 
 import { sendContactEmail } from "@/lib/email/contact";
+import { isEmailShaped } from "@/lib/security/email-shape";
 import {
   checkRateLimit,
   clientIp,
@@ -13,8 +14,6 @@ export interface ContactState {
   error?: string;
   fieldErrors?: { name?: string; email?: string; message?: string };
 }
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function submitContact(
   _prev: ContactState | null,
@@ -33,7 +32,7 @@ export async function submitContact(
   if (!name) fieldErrors.name = "Let us know who you are.";
   else if (name.length > 120) fieldErrors.name = "That's a bit long.";
   if (!email) fieldErrors.email = "We need an email to reply to.";
-  else if (!EMAIL_RE.test(email)) fieldErrors.email = "Enter a valid email address.";
+  else if (!isEmailShaped(email)) fieldErrors.email = "Enter a valid email address.";
   if (!message) fieldErrors.message = "Add a short message.";
   else if (message.length > 4000) fieldErrors.message = "Keep it under 4000 characters.";
 
