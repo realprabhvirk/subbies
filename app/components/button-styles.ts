@@ -15,7 +15,15 @@ export type ButtonVariant =
   /** On a dark navy band: white fill, navy text. */
   | "inverse"
   /** On a dark navy band: white outline, white text. */
-  | "inverse-outline";
+  | "inverse-outline"
+  /**
+   * Third-party sign-in ("Continue with Google"): white fill, dark text, a
+   * hairline border and a soft shadow, per Google's sign-in button rules
+   * (the logo has to sit on white, so this can't be the navy primary).
+   */
+  | "provider"
+  /** Unfilled outline on the cream page: the quieter partner to "provider". */
+  | "quiet-outline";
 /**
  * sm/md are the app's sizes. lg (56px) is for hero and section calls to
  * action; cta (48px, larger type) for marketing nav and card buttons.
@@ -23,8 +31,9 @@ export type ButtonVariant =
 export type ButtonSize = "sm" | "md" | "lg" | "cta";
 
 const VARIANT: Record<ButtonVariant, string> = {
+  // Flat fill: no gradient. Hover and press step through the brand ramp.
   primary:
-    "bg-[linear-gradient(180deg,var(--color-accent-600),var(--color-accent-500))] text-white border border-brand shadow-[inset_0_1px_0_rgb(255_255_255/0.14)] hover:bg-[linear-gradient(180deg,color-mix(in_oklch,var(--color-accent-600)_85%,white),var(--color-accent-600))] hover:border-brand-hover active:bg-brand-active",
+    "bg-brand text-white border border-brand hover:bg-brand-hover hover:border-brand-hover active:bg-brand-active active:border-brand-active",
   secondary:
     "bg-surface text-ink border border-line-strong hover:border-field-line hover:bg-surface-muted",
   ghost:
@@ -42,6 +51,10 @@ const VARIANT: Record<ButtonVariant, string> = {
     "bg-sidebar-ink text-brand border border-sidebar-ink hover:bg-white",
   "inverse-outline":
     "bg-transparent text-sidebar-ink border-[1.5px] border-sidebar-ink/80 hover:bg-white/10 hover:border-sidebar-ink",
+  provider:
+    "bg-white text-ink border border-line-strong shadow-[0_1px_2px_rgb(22_40_63/0.08),0_3px_10px_-3px_rgb(22_40_63/0.16)] hover:border-field-line hover:shadow-[0_1px_2px_rgb(22_40_63/0.10),0_8px_18px_-6px_rgb(22_40_63/0.24)] active:bg-surface-muted",
+  "quiet-outline":
+    "bg-transparent text-ink border border-line-strong hover:bg-surface hover:border-field-line active:bg-surface-muted",
 };
 
 // Heights: sm 40px, md 48px, lg 56px (chunky, easy to hit with a glove on).

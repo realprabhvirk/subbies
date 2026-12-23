@@ -25,7 +25,7 @@ export function PasswordField({ className = "", fieldSize = "md", ...props }: Pr
         aria-label={show ? "Hide password" : "Show password"}
         aria-pressed={show}
         tabIndex={-1}
-        className="absolute inset-y-0 right-0 flex min-w-11 items-center justify-center rounded-r-md px-3.5 text-ink-muted transition-colors hover:text-ink"
+        className="pressable absolute inset-y-0 right-0 flex min-w-11 items-center justify-center rounded-r-md px-3.5 text-ink-muted hover:text-ink active:text-ink"
       >
         {show ? (
           <EyeOff className="h-4.5 w-4.5" strokeWidth={2} />
