@@ -87,6 +87,44 @@ export async function getObjectInfo(path: string) {
   };
 }
 
+/**
+ * The first `bytes` of a stored document, or null if it can't be read. Used
+ * to check what an upload really is (lib/document-signature.ts): asks for a
+ * byte range, and stops reading after `bytes` even if Storage ignores it.
+ */
+export async function readObjectHead(path: string, bytes: number): Promise<Uint8Array | null> {
+  try {
+    const { data, error } = await createSignedDownload(path, 60);
+    if (error || !data?.signedUrl) return null;
+    const res = await fetch(data.signedUrl, { headers: { Range: `bytes=0-${bytes - 1}` }, cache: "no-store" });
+    if (!res.ok || !res.body) return null;
+
+    const reader = res.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let total = 0;
+    while (total < bytes) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      total += value.length;
+    }
+    await reader.cancel().catch(() => {});
+
+    const head = new Uint8Array(Math.min(total, bytes));
+    let offset = 0;
+    for (const c of chunks) {
+      const take = Math.min(c.length, head.length - offset);
+      head.set(c.subarray(0, take), offset);
+      offset += take;
+      if (offset >= head.length) break;
+    }
+    return head;
+  } catch (err) {
+    console.error("readObjectHead failed", { message: err instanceof Error ? err.message : String(err) });
+    return null;
+  }
+}
+
 export async function deleteObject(path: string) {
   const admin = createAdminClient();
   return admin.storage.from(CONTRACTOR_DOCS_BUCKET).remove([path]);

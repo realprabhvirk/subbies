@@ -45,6 +45,15 @@ export const RATE_LIMITS = {
   teamInvite: { bucket: "team_invite", limit: 20, windowSeconds: 3600 },
   /** Settings → Change password: wrong current-password guesses, per user. */
   passwordChange: { bucket: "password_change", limit: 5, windowSeconds: 900 },
+  /**
+   * Account deletion codes, per user. Each code allows 5 guesses, but a new
+   * code could be requested every 60 s, so without these the 5-guess lockout
+   * reset every minute (about 7,000 guesses a day). Now at most 5 codes and
+   * 15 checks an hour, whichever code they're against. A real deletion uses
+   * one code and two checks (the code screen, then the final confirm).
+   */
+  deletionCodeRequest: { bucket: "deletion_code_request", limit: 5, windowSeconds: 3600 },
+  deletionCodeCheck: { bucket: "deletion_code_check", limit: 15, windowSeconds: 3600 },
 } as const satisfies Record<string, RateLimitRule>;
 
 /**

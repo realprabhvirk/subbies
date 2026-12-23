@@ -24,7 +24,7 @@ const ownerEmails: unknown[] = [];
 (globalThis as Record<string, unknown>).__ownerEmails = ownerEmails;
 
 type Obj = { path: string; createdAt: string | null };
-const storage = { objects: [] as Obj[], deleted: [] as string[], listFails: false };
+const storage = { objects: [] as Obj[], deleted: [] as string[], listFails: false, heads: {} as Record<string, Uint8Array | null> };
 (globalThis as Record<string, unknown>).__storage = storage;
 
 installServerModuleStubs({
@@ -52,6 +52,7 @@ installServerModuleStubs({
     export function buildDocumentPath(p){ return p.companyId + "/" + p.contractorId + "/" + p.contractorDocumentId + "/file.pdf"; }
     export async function createSignedUpload(path){ globalThis.__signedUploads.push(path); return { data: { path, signedUrl: "https://signed/" + path, token: "up" }, error: null }; }
     export async function createSignedDownload(){ return { data: null, error: null }; }
+    export async function readObjectHead(path){ if (st().heads && path in st().heads) return st().heads[path]; return new TextEncoder().encode("%PDF-1.7 stub"); }
     export async function getObjectInfo(path){ return st().objects.some((o) => o.path === path) ? { size: 10, mimetype: "application/pdf" } : null; }
     export async function deleteObject(path){ st().deleted.push(path); st().objects = st().objects.filter((o) => o.path !== path); }
     export async function deleteObjects(paths){ for (const p of paths) { st().deleted.push(p); } st().objects = st().objects.filter((o) => !paths.includes(o.path)); return { deletedCount: paths.length, failedPaths: [] }; }
@@ -78,6 +79,7 @@ function seed(status: string | null) {
   storage.objects = [];
   storage.deleted = [];
   storage.listFails = false;
+  storage.heads = {};
   ownerEmails.length = 0;
   return s;
 }
@@ -254,4 +256,42 @@ test("L4 normal path: replacing earlier files deletes the old ones, never the ne
   assert.ok(storage.deleted.includes(old));
   assert.ok(!storage.deleted.includes(fresh));
   assert.deepEqual(s.tables.contractor_document_files.map((f) => f.file_path), [fresh]);
+});
+
+// ---------------------------------------------------------------------------
+// #12: a "document" that isn't what it claims is refused on submit, by its bytes
+
+test("#12: an HTML file uploaded as application/pdf is refused, deleted, and nothing is registered", async () => {
+  const s = seed("active");
+  const path = `${PREFIX}/fake.pdf`;
+  storage.objects = [{ path, createdAt: minutesAgo(0) }];
+  storage.heads[path] = new TextEncoder().encode("<html><script>alert(1)</script></html>");
+  const r = await submitStagedDocuments("tok", DOC, [{ path, fileName: "policy.pdf" }], true);
+  assert.equal(r.ok, false);
+  assert.match(r.error ?? "", /isn't a real PDF/);
+  assert.ok(storage.deleted.includes(path), "the bad object is removed");
+  assert.equal((s.tables.contractor_document_files ?? []).length, 0);
+  assert.equal(s.tables.contractor_documents[0].status, "requested");
+  assert.equal(ownerEmails.length, 0);
+});
+
+test("#12: an unreadable object fails closed without deleting it, so a retry can work", async () => {
+  const s = seed("active");
+  const path = `${PREFIX}/later.pdf`;
+  storage.objects = [{ path, createdAt: minutesAgo(0) }];
+  storage.heads[path] = null;
+  const r = await submitStagedDocuments("tok", DOC, [{ path, fileName: "policy.pdf" }], true);
+  assert.equal(r.ok, false);
+  assert.ok(!storage.deleted.includes(path));
+  assert.equal((s.tables.contractor_document_files ?? []).length, 0);
+});
+
+test("#12 normal path: a real PDF still submits", async () => {
+  const s = seed("active");
+  const path = `${PREFIX}/real.pdf`;
+  storage.objects = [{ path, createdAt: minutesAgo(0) }];
+  storage.heads[path] = new TextEncoder().encode("%PDF-1.4\n%âãÏÓ\n");
+  const r = await submitStagedDocuments("tok", DOC, [{ path, fileName: "policy.pdf" }], true);
+  assert.deepEqual(r, { ok: true });
+  assert.equal(s.tables.contractor_document_files.length, 1);
 });

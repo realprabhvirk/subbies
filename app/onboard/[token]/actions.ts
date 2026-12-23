@@ -17,6 +17,7 @@ import {
   getObjectInfo,
   deleteObject,
   deleteObjects,
+  readObjectHead,
   listObjectsUnder,
 } from "@/lib/storage";
 import {
@@ -31,6 +32,7 @@ import {
   validateSubmittedFiles,
 } from "@/lib/document-actions-logic";
 import { isPathOwnedByCompany } from "@/lib/storage-path-ownership";
+import { SIGNATURE_HEAD_BYTES, signatureMatchesDeclared } from "@/lib/document-signature";
 import { checkRateLimit, RATE_LIMITS } from "@/lib/rate-limit";
 import { companyHasAccess } from "@/lib/billing/require-active";
 import { classifySubmissionError } from "@/lib/save-error-logic";
@@ -295,6 +297,18 @@ export async function submitStagedDocuments(
     ) {
       await deleteObject(f.path);
       return { ok: false, error: "One of those files isn't an accepted type or size." };
+    }
+    // The mimetype above is whatever Content-Type the browser sent, so check
+    // the bytes too: a file that isn't really a PDF/JPG/PNG/HEIC (or isn't
+    // the kind it was labelled) is deleted and the batch refused. Can't read
+    // it: refused too, without deleting, so a retry can succeed.
+    const head = await readObjectHead(f.path, SIGNATURE_HEAD_BYTES);
+    if (!head) {
+      return { ok: false, error: "We couldn't check one of the uploaded files. Try again." };
+    }
+    if (!signatureMatchesDeclared(head, info.mimetype)) {
+      await deleteObject(f.path);
+      return { ok: false, error: "One of those files isn't a real PDF, JPG, PNG or HEIC file." };
     }
   }
 
