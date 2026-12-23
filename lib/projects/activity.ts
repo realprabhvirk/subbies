@@ -1,7 +1,12 @@
 /**
  * Writing the project activity log (migration 0022). Every event goes
- * through these helpers, which call the SQL functions; nothing inserts into
- * project_activity directly.
+ * through these helpers, which call the server-only SQL functions with the
+ * service role; nothing inserts into project_activity directly.
+ *
+ * Since 0027 signed-in users can't call the record_* / sync_project_statuses
+ * functions at all (any member could otherwise write any event, in any
+ * words, or flood the log). The server records the event after the real
+ * action, with the company from the session and the real actor's user id.
  *
  * Best-effort by design: the action that caused the event has already
  * happened, so a failed log write is logged and swallowed rather than turning
@@ -44,67 +49,17 @@ function report(what: string, error: { code?: string; message?: string }) {
   console.error(`project activity: ${what} failed`, { code: error.code, message: error.message });
 }
 
-/** One project, as the signed-in user. */
-export async function recordProjectActivity(
-  client: RpcClient,
-  input: {
-    projectId: string;
-    eventType: ProjectEventType;
-    description: string;
-    contractorId?: string | null;
-    documentId?: string | null;
-    metadata?: Record<string, unknown>;
-  },
-): Promise<void> {
-  try {
-    const { error } = await client.rpc("record_project_activity", {
-      p_project_id: input.projectId,
-      p_event_type: input.eventType,
-      p_description: input.description,
-      p_contractor_id: input.contractorId ?? null,
-      p_document_id: input.documentId ?? null,
-      p_metadata: input.metadata ?? {},
-    });
-    if (error) report(input.eventType, error);
-  } catch (err) {
-    console.error("project activity: threw", { eventType: input.eventType, err: String(err) });
-  }
-}
-
-/** Every project the contractor is on, as the signed-in user. */
-export async function recordContractorActivity(
-  client: RpcClient,
-  input: {
-    contractorId: string;
-    eventType: ProjectEventType;
-    description: string;
-    documentId?: string | null;
-    metadata?: Record<string, unknown>;
-  },
-): Promise<void> {
-  try {
-    const { error } = await client.rpc("record_contractor_activity", {
-      p_contractor_id: input.contractorId,
-      p_event_type: input.eventType,
-      p_description: input.description,
-      p_document_id: input.documentId ?? null,
-      p_metadata: input.metadata ?? {},
-    });
-    if (error) report(input.eventType, error);
-  } catch (err) {
-    console.error("project activity: threw", { eventType: input.eventType, err: String(err) });
-  }
-}
-
 /**
- * Every project the contractor is on, from a trusted server path with no
- * signed-in user (the token upload route, the daily job). Service-role
- * client only; the company id comes from server-side lookups, never input.
+ * Every project the contractor is on, from a trusted server path. Service-role
+ * client only; the company id comes from the session or a server-side lookup,
+ * never from the request.
  */
 export async function recordContractorActivityAsServer(
   admin: RpcClient,
   input: {
     companyId: string;
+    /** The signed-in user who did it; null for the token upload route and the daily job. */
+    actorId?: string | null;
     contractorId: string;
     eventType: ProjectEventType;
     description: string;
@@ -118,7 +73,7 @@ export async function recordContractorActivityAsServer(
       p_contractor_id: input.contractorId,
       p_event_type: input.eventType,
       p_description: input.description,
-      p_actor: null,
+      p_actor: input.actorId ?? null,
       p_document_id: input.documentId ?? null,
       p_metadata: input.metadata ?? {},
     });
@@ -133,6 +88,8 @@ export async function recordProjectActivityAsServer(
   admin: RpcClient,
   input: {
     companyId: string;
+    /** The signed-in user who did it; null for the daily job. */
+    actorId?: string | null;
     projectId: string;
     eventType: ProjectEventType;
     description: string;
@@ -147,7 +104,7 @@ export async function recordProjectActivityAsServer(
       p_project_id: input.projectId,
       p_event_type: input.eventType,
       p_description: input.description,
-      p_actor: null,
+      p_actor: input.actorId ?? null,
       p_contractor_id: input.contractorId ?? null,
       p_document_id: input.documentId ?? null,
       p_metadata: input.metadata ?? {},

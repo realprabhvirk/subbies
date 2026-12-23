@@ -8,6 +8,8 @@ import { getAppUrl } from "@/lib/app-url";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { DAILY_LIMIT_MESSAGE } from "@/lib/email/send-cap";
 import { sendOnboardingEmail } from "@/lib/email/onboarding";
+import { isContractorPaused } from "@/lib/billing/contractor-pause-server";
+import { PAUSED_CONTRACTOR_MESSAGE } from "@/lib/billing/contractor-pause";
 import {
   RESEND_COOLDOWN_SECONDS,
   cooldownMessage,
@@ -37,7 +39,7 @@ export type RequestSendResult =
   | { ok: false; reason: "cooldown"; retryAfterSeconds: number; message: string }
   | {
       ok: false;
-      reason: "no_link" | "not_configured" | "send_failed" | "prepare_failed" | "daily_limit";
+      reason: "no_link" | "not_configured" | "send_failed" | "prepare_failed" | "daily_limit" | "paused";
       message: string;
     };
 
@@ -94,6 +96,12 @@ export async function sendRequestToContractor(
       reason: "no_link",
       message: "This contractor has no active upload link. Contact support.",
     };
+  }
+
+  // Over the plan's contractor limit after a downgrade: no requests or
+  // resends until they're back within it (contractor-pause.ts).
+  if (await isContractorPaused(input.companyId, contractor.id)) {
+    return { ok: false, reason: "paused", message: PAUSED_CONTRACTOR_MESSAGE };
   }
 
   // The cooldown lives in contractor_request_cooldowns, which only the server

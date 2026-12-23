@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { normalizeEmail } from "./normalize-email.ts";
+import { normalizeEmail, trialLedgerKey } from "./normalize-email.ts";
 
 test("strips +tag and lowercases for Gmail", () => {
   assert.equal(normalizeEmail("Test+1@Gmail.com"), "test@gmail.com");
@@ -49,4 +49,21 @@ test("a bare +tag with no other local part strips to an empty local part", () =>
 test("input with no @ at all is only lowercased and trimmed, not rejected", () => {
   // normalizeEmail doesn't validate shape — callers already do that.
   assert.equal(normalizeEmail("  NotAnEmail  "), "notanemail");
+});
+
+// --- trialLedgerKey (trial ledger only) ---------------------------------------
+
+test("trial ledger: Gmail dots, +tags and googlemail.com all collapse to one key", () => {
+  for (const variant of ["joe@gmail.com", "j.o.e@gmail.com", "J.O.E+trial2@Gmail.com", "joe@googlemail.com", "j.oe+x@googlemail.com"]) {
+    assert.equal(trialLedgerKey(variant), "joe@gmail.com", variant);
+  }
+});
+
+test("trial ledger: other domains keep their dots", () => {
+  assert.equal(trialLedgerKey("j.o.e@outlook.com"), "j.o.e@outlook.com");
+  assert.equal(trialLedgerKey("j.o.e+x@example.com"), "j.o.e+x@example.com");
+});
+
+test("trial ledger: normalizeEmail (login identity) is unchanged by it", () => {
+  assert.equal(normalizeEmail("j.o.e@gmail.com"), "j.o.e@gmail.com");
 });

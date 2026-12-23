@@ -56,3 +56,30 @@ export function companyNameFromMetadata(value: unknown): string | null {
   if (!trimmed) return null;
   return trimmed.slice(0, MAX_COMPANY_NAME);
 }
+
+/**
+ * What the signup page shows next (audit finding 7). An email that already
+ * has an account gets the SAME "check your email" screen as a brand-new
+ * signup that needs confirming, so the form can't be used to test whether
+ * someone has a Subbies account. That screen tells returning users to log
+ * in or reset their password instead.
+ *
+ * Note: with "Confirm email" switched OFF in Supabase, a NEW signup gets a
+ * session at once and goes straight on, which still differs from this
+ * screen; and Supabase's own API answers the same question directly. Both
+ * are dashboard settings (Confirm email on), not something this page can fix.
+ */
+export type SignupScreen = "check_email" | "continue" | "error";
+
+export function signupScreen(outcome: SignupOutcome | "already_registered_error"): SignupScreen {
+  switch (outcome) {
+    case "already_registered":
+    case "already_registered_error":
+    case "confirmation_pending":
+      return "check_email";
+    case "session_ready":
+      return "continue";
+    default:
+      return "error";
+  }
+}

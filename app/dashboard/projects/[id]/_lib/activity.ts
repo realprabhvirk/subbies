@@ -1,14 +1,16 @@
 import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
-import { getUser } from "@/lib/supabase/dal";
+import { getRole, getUser } from "@/lib/supabase/dal";
+import { canManage, isTeamRole } from "@/lib/team/roles";
+import { actorLabel, type ActorDirectoryEntry } from "@/lib/projects/actor-label";
 
 export interface ActivityEvent {
   id: string;
   eventType: string;
   description: string;
   createdAt: string;
-  /** "You" for the signed-in owner, "Contractor" for a token upload, "Subbies" for the daily job. */
+  /** See lib/projects/actor-label.ts: "You", a teammate's email or role, "Contractor" or "Subbies". */
   actor: string;
 }
 
@@ -57,21 +59,38 @@ export async function loadProjectActivity(
   type Row = { id: string; event_type: string; description: string; created_at: string; actor_user_id: string | null; contractor_id: string | null };
   const rows = (data ?? []) as Row[];
   const page = rows.slice(0, limit);
-  // With a team, an event by someone else isn't "You" (Phase 5).
   const me = (await getUser())?.id ?? null;
+  const directory = await loadActorDirectory(supabase);
   const events = page.map((r) => ({
     id: r.id,
     eventType: r.event_type,
     description: r.description,
     createdAt: r.created_at,
-    actor: r.actor_user_id
-      ? r.actor_user_id === me
-        ? "You"
-        : "A team member"
-      : r.event_type === "document_uploaded"
-        ? "Contractor"
-        : "Subbies",
+    actor: actorLabel({ actorUserId: r.actor_user_id, eventType: r.event_type }, me, directory),
   }));
   const last = page[page.length - 1];
   return { events, nextCursor: rows.length > limit && last ? `${last.created_at}|${last.id}` : null, error: false };
+}
+
+/**
+ * The team, for naming who did what. Everyone on the team can read the
+ * membership rows (user id and role). Emails come from list_company_members,
+ * which only owners and managers may call, the same people who see them on
+ * the team page. Any failure just falls back to role labels.
+ */
+async function loadActorDirectory(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+): Promise<Map<string, ActorDirectoryEntry>> {
+  const directory = new Map<string, ActorDirectoryEntry>();
+  const { data: members } = await supabase.from("company_members").select("user_id, role");
+  for (const m of (members ?? []) as { user_id: string; role: string }[]) {
+    if (isTeamRole(m.role)) directory.set(m.user_id, { role: m.role });
+  }
+  if (canManage(await getRole())) {
+    const { data: listed } = await supabase.rpc("list_company_members");
+    for (const m of (listed ?? []) as { user_id: string; email: string | null; role: string }[]) {
+      if (isTeamRole(m.role)) directory.set(m.user_id, { role: m.role, email: m.email });
+    }
+  }
+  return directory;
 }

@@ -6,6 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import type { SubscriptionStatus } from "@/lib/types";
 import { getStripe } from "./stripe";
 import { planForPriceId } from "./plans";
+import { enforceOneTrialPerCard } from "./trial-card";
 
 function mapStatus(s: Stripe.Subscription.Status): SubscriptionStatus {
   switch (s) {
@@ -261,8 +262,24 @@ export async function reconcileCompanyFromStripe(
     status: "all",
     limit: 1,
   });
-  const sub = subs.data[0];
+  let sub = subs.data[0];
   if (!sub) return null;
+
+  // One free trial per card runs here too, not only in the webhook, so a
+  // webhook that's missing, misconfigured or late can't let a repeat trial
+  // through. A failure is logged and left to the webhook's retry, which runs
+  // the same check (it's idempotent): this page must still load.
+  if (sub.status === "trialing") {
+    try {
+      const outcome = await enforceOneTrialPerCard(stripe, sub, companyId);
+      if (outcome.removed) sub = outcome.subscription;
+    } catch (err) {
+      console.error("reconcileCompanyFromStripe: trial card check failed, left to the webhook", {
+        companyId,
+        code: (err as { code?: string }).code,
+      });
+    }
+  }
 
   return syncSubscription(sub);
 }

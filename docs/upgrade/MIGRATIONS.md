@@ -9,6 +9,8 @@ From 0024, Claude applies a migration to production with the Supabase MCP `apply
 | 0023 | `supabase/migrations/0023_project_location_and_photos.sql` | 3 | Merging Phase 3 (after 0022) |
 | 0024 | `supabase/migrations/0024_team_members.sql` | 5 | Merging Phase 5 (after 0023) |
 | 0025 | `supabase/migrations/0025_security_sweep.sql` | Security sweep | After the sweep's app code is live (after 0024). Applied 2026-12-10 |
+| 0026 | `supabase/migrations/0026_document_type_number_checks.sql` | Security audit (PR #16) | Any time after 0025. Check it's applied before 0027 |
+| 0027 | `supabase/migrations/0027_audit_integrity_and_plan_enforcement.sql` | Deep audit fixes | AFTER the matching app code is live (after 0026) |
 
 ## 0021: plan foundation and contractor archiving
 
@@ -271,3 +273,46 @@ select
 - After: `1 | 1 | 0 | false | true | 1`, 8 document policies, data unchanged (4 documents, 2 companies).
 - The live policy fingerprint matches the tested local copy exactly (`a9eea9b1…`).
 
+
+
+## 0027: audit-trail integrity, document integrity, plan enforcement
+
+**What it does**
+
+1. **Audit log can't be forged.** `authenticated` loses EXECUTE on `record_project_activity`, `record_contractor_activity` and `sync_project_statuses`. The app records activity server-side (service role) with the real actor (`lib/projects/activity-server.ts`, `lib/projects/after-change.ts`).
+2. **Document records can't be faked.** Trigger `contractor_documents_api_guard` (SECURITY INVOKER, only checks `current_user = 'authenticated'`):
+   - INSERT must be a plain `requested` row: no file, expiry, review, consent stamp, or another company's document type.
+   - UPDATE must be a real review step: `uploaded -> approved/rejected` (approve needs an expiry), `requested <-> revoked`, or back to `requested` once the files are gone. `file_url` and `replaces_document_id` can only be cleared.
+   - `contractor_document_files`: INSERT and UPDATE revoked from `authenticated`. Only the contractor upload flow (service role) writes them. Managers can still delete them.
+3. **Seats after a downgrade.** `subbies_caller_company()` only resolves for a member who holds a seat. The owner always does. Others rank managers first, then earliest to join. An unknown or missing plan restricts nobody. `my_team_seat()` lets the dashboard explain the pause. `list_company_members()` gains `has_seat`. `accept_company_invite` checks free seats.
+4. **Plan gating in SQL.**
+   - `project_activity` is readable only with `activityView` (Business and up).
+   - Every write policy on company data needs live access (trialing, active, past_due), via the new `subbies_caller_has_access()`.
+   - `archive_contractor`, `clear_project_location`, `delete_project_photo` and `move_project_photo` check access too.
+   - Reads are unchanged.
+5. **No raw jobsite photos.** The Storage insert policy on `project-photos` is dropped. The server uploads after re-encoding. Deletes need live access.
+6. **Trial ledger.** Canonical Gmail keys are added beside existing `used_trial_emails` rows. Nothing is removed.
+
+**Apply order:** 0026 first, if it isn't on production yet. Then merge and deploy the app code. Then 0027. Merging does not run migrations.
+- The old code calls the revoked functions: activity stops being recorded, silently, never an error.
+- The old code also uploads photos through the dropped policy: jobsite photo uploads fail until the new code is live.
+
+**Idempotent:** yes. Each migration applied twice in a row on a local Postgres 16 stand-in (`supabase/tests/local/run.sh`).
+
+**Tests:**
+- `supabase/tests/0027_audit_integrity_and_plan_enforcement.sql`: fails on the 0026 schema (first failure: "member cannot call record_project_activity"), passes on 0027.
+- The 0020, 0022, 0023, 0024 and 0025 test files were updated only where 0027 deliberately changes behaviour. Each edit is commented in the file.
+- Rollback `supabase/rollbacks/0027_audit_integrity_and_plan_enforcement_down.sql`: verified locally (main's own 0024/0025 tests pass again after it, and 0027 re-applies cleanly).
+
+**Verify (read-only):**
+
+```sql
+select
+  has_function_privilege('authenticated', 'public.record_project_activity(uuid, text, text, uuid, uuid, jsonb)', 'execute') as can_forge_activity,
+  (select count(*) from pg_trigger where tgname = 'contractor_documents_api_guard') as doc_guard,
+  has_table_privilege('authenticated', 'public.contractor_document_files', 'insert') as files_insert,
+  (select count(*) from pg_proc where pronamespace = 'public'::regnamespace
+     and proname in ('subbies_member_has_seat', 'my_team_seat', 'subbies_caller_has_access', 'subbies_caller_has_feature')) as functions,
+  (select count(*) from pg_policies where schemaname = 'storage' and policyname = 'project photos own company insert') as raw_photo_uploads;
+-- Expect: false | 1 | false | 4 | 0
+```

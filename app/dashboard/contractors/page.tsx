@@ -21,6 +21,9 @@ import type { Contractor, DocumentStatus } from "@/lib/types";
 import { ResendButton } from "./_components/resend-button";
 import { UpgradePrompt } from "@/app/components/upgrade-prompt";
 import { LimitBanner } from "@/app/dashboard/_components/limit-banner";
+import { getSubscriptionRow } from "@/lib/billing/entitlements";
+import { contractorLimitFor, pausedContractorIds } from "@/lib/billing/contractor-pause";
+import { bannerName } from "@/lib/contractor-banner";
 
 export const metadata: Metadata = { title: "Contractors" };
 
@@ -36,14 +39,11 @@ export default async function ContractorsPage(
   if (!company) return null;
 
   const searchParams = await props.searchParams;
-  const created =
-    typeof searchParams.created === "string" ? searchParams.created : null;
+  const createdParam = searchParams.created;
   const emailIssue =
     typeof searchParams.email === "string" ? searchParams.email : null;
-  const deleted =
-    typeof searchParams.deleted === "string" ? searchParams.deleted : null;
-  const archivedName =
-    typeof searchParams.archived === "string" ? searchParams.archived : null;
+  const deleted = searchParams.deleted === "1";
+  const archivedParam = searchParams.archived;
   const filter = parseContractorFilter(searchParams.status);
 
   const supabase = await createClient();
@@ -62,6 +62,11 @@ export default async function ContractorsPage(
   // and are listed under their own filter.
   const contractors = everyone.filter((c) => !c.archived_at);
   const archived = everyone.filter((c) => c.archived_at);
+  // Redirects carry an id, never a name (lib/contractor-banner.ts).
+  const created = bannerName(createdParam, everyone);
+  const archivedName = bannerName(archivedParam, everyone);
+  // Over the plan's limit after a downgrade: paused, not deleted.
+  const paused = pausedContractorIds(everyone, contractorLimitFor((await getSubscriptionRow(company.id))?.plan));
 
   // Per-contractor document progress, plus the expiry dates the filter chips
   // need (the same buckets the dashboard tiles use).
@@ -186,8 +191,7 @@ export default async function ContractorsPage(
 
       {deleted && (
         <Alert tone="success">
-          <strong>{deleted}</strong> was deleted, along with their documents and
-          files.
+          The contractor was deleted, along with their documents and files.
         </Alert>
       )}
 
@@ -244,8 +248,15 @@ export default async function ContractorsPage(
               <RowList className="border-t-0">
                 {visible.map((c) => {
                   const p = progress.get(c.id);
+                  const isPaused = paused.has(c.id);
+                  const pausedTag = isPaused ? (
+                    <span className="whitespace-nowrap rounded-full bg-attention-bg px-2 py-0.5 text-xs font-semibold text-attention">
+                      Paused: over plan limit
+                    </span>
+                  ) : null;
                   const canResend =
                     !c.archived_at &&
+                    !isPaused &&
                     (c.status === "pending" ||
                     c.status === "awaiting_review" ||
                     c.status === "attention_required");
@@ -279,6 +290,7 @@ export default async function ContractorsPage(
                       footer={
                         <>
                           <StatusBadge kind="contractor" status={c.status} size="sm" />
+                          {pausedTag}
                           {docs}
                           <span className="whitespace-nowrap font-mono text-xs text-ink-muted">{added}</span>
                         </>
@@ -286,8 +298,9 @@ export default async function ContractorsPage(
                       trailing={
                         <>
                           {docs}
-                          <span className="flex w-52 justify-start">
+                          <span className="flex w-52 flex-wrap items-center justify-start gap-1.5">
                             <StatusBadge kind="contractor" status={c.status} />
+                            {pausedTag}
                           </span>
                           <span className="hidden w-44 whitespace-nowrap font-mono text-xs text-ink-muted xl:block">{added}</span>
                         </>

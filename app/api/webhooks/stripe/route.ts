@@ -116,7 +116,9 @@ export async function POST(req: NextRequest) {
           let sub: Stripe.Subscription = await stripe.subscriptions.retrieve(subId);
 
           // One free trial per card (M6): a card that has already had a
-          // trial on another company gets its trial ended straight away.
+          // trial on another company, or no card we can fingerprint, gets
+          // its trial ended straight away. A Stripe or ledger error throws,
+          // so this answers 500 and Stripe retries the event.
           let trialNotApplied = false;
           const companyId = sub.metadata?.company_id ?? session.client_reference_id ?? null;
           if (sub.status === "trialing" && companyId) {

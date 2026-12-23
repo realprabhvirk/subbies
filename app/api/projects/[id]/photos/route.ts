@@ -2,12 +2,14 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { requireActiveCompany } from "@/lib/billing/require-active";
 import { subbiesRpcCode } from "@/lib/db/rpc-errors";
 import { checkRateLimit, RATE_LIMITS, TOO_MANY_REQUESTS_MESSAGE } from "@/lib/rate-limit";
 import { checkUpload, processPhoto, MAX_UPLOAD_BYTES } from "@/lib/photos/process";
 import { PROJECT_PHOTOS_BUCKET, photoPaths } from "@/lib/photos/constants";
 import { isUuid } from "@/lib/onboarding";
+import { isPathOwnedByCompany } from "@/lib/storage-path-ownership";
 
 export const runtime = "nodejs";
 
@@ -20,8 +22,8 @@ const json = (status: number, body: Record<string, unknown>) => Response.json(bo
  *
  * Order: session and company, project ownership, size, magic bytes, decode
  * and re-encode (EXIF and GPS stripped), store both files under the
- * company's folder (Storage policies enforce that too), then the database
- * row. The 3-slot cap is enforced by the database; if the row can't be
+ * company's folder (by the server: since 0027 the Storage policies don't let
+ * a signed-in user upload here at all), then the database row. The 3-slot cap is enforced by the database; if the row can't be
  * written the files just stored are removed.
  */
 export async function POST(req: Request, ctx: RouteContext<"/api/projects/[id]/photos">) {
@@ -75,8 +77,13 @@ export async function POST(req: Request, ctx: RouteContext<"/api/projects/[id]/p
     return json(415, { ok: false, error: "That photo couldn't be read. Try a different one." });
   }
 
+  // The files are stored by the server (service role), only after everything
+  // above: signed-in users can't upload into this bucket themselves (0027),
+  // so nothing that skipped the re-encode can sit there to be registered.
+  // The path is built here from the session's company and the checked
+  // project, never from the request.
   const paths = photoPaths(company.id, projectId, randomUUID());
-  const bucket = supabase.storage.from(PROJECT_PHOTOS_BUCKET);
+  const bucket = createAdminClient().storage.from(PROJECT_PHOTOS_BUCKET);
   const [fullUp, thumbUp] = await Promise.all([
     bucket.upload(paths.full, processed.full, { contentType: "image/webp", upsert: false }),
     bucket.upload(paths.thumb, processed.thumb, { contentType: "image/webp", upsert: false }),
@@ -120,7 +127,15 @@ export async function POST(req: Request, ctx: RouteContext<"/api/projects/[id]/p
   // Replacing: the old files go now (best-effort; the nightly sweep catches leftovers).
   if (replaceId) {
     const old = (rpc.data as { old_storage_path: string; old_thumb_path: string }[] | null)?.[0];
-    if (old) await bucket.remove([old.old_storage_path, old.old_thumb_path]);
+    // These paths come from the database, and the delete runs with the
+    // service role, so only paths inside this company's project folder go.
+    const prefix = `${company.id}/${projectId}/`;
+    const removable = old
+      ? [old.old_storage_path, old.old_thumb_path].filter(
+          (p) => typeof p === "string" && p.startsWith(prefix) && isPathOwnedByCompany(p, company.id),
+        )
+      : [];
+    if (removable.length > 0) await bucket.remove(removable);
   }
 
   revalidatePath(`/dashboard/projects/${projectId}`, "layout");

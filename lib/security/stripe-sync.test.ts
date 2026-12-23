@@ -221,20 +221,26 @@ test("M6: the same company's webhook retry keeps its trial", async () => {
   assert.equal(s.tables.subscriptions[0].status, "trialing");
 });
 
-test("M6: a card lookup error fails open, leaving the trial", async () => {
+test("M6 (audit 4): a card lookup error answers 500 so Stripe retries, instead of keeping the trial", async () => {
   const s = seedTrialCheckout(B, "fp_used");
   s.tables.trial_card_fingerprints = [{ fingerprint: "fp_used", first_company_id: A }];
   stripeState.pmFails = true;
-  assert.equal(await quiet(() => deliver("checkout.session.completed", checkoutSession("sub_1", B))), 200);
+  assert.equal(await quiet(() => deliver("checkout.session.completed", checkoutSession("sub_1", B))), 500);
   assert.deepEqual(stripeState.updates, []);
-  assert.equal(s.tables.subscriptions[0].status, "trialing");
 });
 
-test("M6: a ledger error fails open, leaving the trial", async () => {
+test("M6 (audit 4): a ledger error answers 500 so Stripe retries, instead of keeping the trial", async () => {
   const s = seedTrialCheckout(B, "fp_used");
   s.rpcErrors.claim_trial_fingerprint = "db down";
-  assert.equal(await quiet(() => deliver("checkout.session.completed", checkoutSession("sub_1", B))), 200);
+  assert.equal(await quiet(() => deliver("checkout.session.completed", checkoutSession("sub_1", B))), 500);
   assert.deepEqual(stripeState.updates, []);
+});
+
+test("M6 (audit 4): no card fingerprint (e.g. Stripe Link) ends the trial", async () => {
+  seedTrialCheckout(B, "fp_unused");
+  stripeState.fingerprints = {};
+  assert.equal(await quiet(() => deliver("checkout.session.completed", checkoutSession("sub_1", B))), 200);
+  assert.deepEqual(stripeState.updates.map((u) => u.params.trial_end), ["now"]);
 });
 
 test("M6: the card falls back to the customer's default payment method", async () => {

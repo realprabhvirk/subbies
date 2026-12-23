@@ -164,11 +164,13 @@ for (const status of ["active", "trialing", "past_due"]) {
     const created = await runCreate();
     assert.ok(created.redirectedTo, "a successful create redirects back to the list");
     const params = new URLSearchParams(created.redirectedTo!.split("?")[1]);
-    assert.equal(params.get("created"), "Tiles R Us");
     assert.equal(params.get("email"), null, "no email warning on the happy path");
 
     const row = s.tables.contractors.find((c) => c.email === "terry@tiles.test");
     assert.ok(row, "the contractor exists");
+    // Audit 9: the redirect carries the new contractor's id, never their name.
+    assert.equal(params.get("created"), row!.id);
+    assert.ok(!created.redirectedTo!.includes("Tiles"), "no business name in the URL");
     assert.equal(s.sent.length, 1);
     assert.equal(s.sent[0].to, "terry@tiles.test");
     const token = s.tables.contractor_tokens.find((t) => t.contractor_id === row!.id)!.token as string;

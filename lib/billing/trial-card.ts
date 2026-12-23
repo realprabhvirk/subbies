@@ -7,7 +7,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 /**
  * The fingerprint of the card behind a subscription: Stripe's stable id for
  * a physical card, the same across customers and accounts. null when there's
- * no card (or the payment method isn't a card).
+ * no card (or the payment method isn't a card, e.g. Stripe Link or a bank
+ * debit). Stripe API errors are thrown, not swallowed.
  */
 async function cardFingerprint(stripe: Stripe, sub: Stripe.Subscription): Promise<string | null> {
   let pm: string | Stripe.PaymentMethod | null = sub.default_payment_method ?? null;
@@ -25,62 +26,64 @@ async function cardFingerprint(stripe: Stripe, sub: Stripe.Subscription): Promis
 
 export type TrialCardOutcome =
   | { removed: false }
-  | { removed: true; subscription: Stripe.Subscription };
+  | { removed: true; subscription: Stripe.Subscription; reason: "card_used" | "no_card" };
+
+/** Records the card's first trial; true if this company may have it. Throws on a ledger error. */
+export type ClaimFingerprint = (fingerprint: string, companyId: string) => Promise<boolean>;
+
+const claimInLedger: ClaimFingerprint = async (fingerprint, companyId) => {
+  const { data, error } = await createAdminClient().rpc("claim_trial_fingerprint", {
+    p_fingerprint: fingerprint,
+    p_company_id: companyId,
+  });
+  if (error) throw Object.assign(new Error("trial fingerprint ledger unavailable"), { code: error.code });
+  return data === true;
+};
 
 /**
- * One free trial per card (M6). Run on checkout.session.completed for a
- * trialing subscription: if this card has already had a trial on another
- * company, the trial is ended now (so the plan charges straight away).
+ * Pure: what to do with a trialing subscription. A trial needs a card we can
+ * fingerprint, and that card must not have had a trial on another company.
+ */
+export function trialDecision(input: { fingerprint: string | null; allowed: boolean | null }): "keep" | "end_no_card" | "end_card_used" {
+  if (!input.fingerprint) return "end_no_card";
+  return input.allowed ? "keep" : "end_card_used";
+}
+
+/**
+ * One free trial per card (M6). Runs for a trialing subscription on
+ * checkout.session.completed AND on the /billing/return reconcile (so a
+ * missing or broken webhook can't skip it).
  *
- * Fails OPEN on every error (logged): a lookup problem must never cost a
- * genuine new customer their trial. No IP-based checks. The fingerprint is
+ * Fails CLOSED. It used to fail open, which made the rule optional:
+ *  - No fingerprint (no card on file, or a non-card method such as Stripe
+ *    Link): the trial is ended. Checkout is card-only, so a real customer
+ *    always has a card here; anything else is the abuse case.
+ *  - A Stripe or ledger error is THROWN. The webhook answers 500 and Stripe
+ *    retries the event, so the check runs again rather than being skipped.
+ *    (The /billing/return caller logs and leaves it to the webhook.)
+ *
+ * Idempotent: the same company re-claiming its own card is allowed, and a
+ * subscription that is no longer trialing is left alone. The fingerprint is
  * never logged.
  */
 export async function enforceOneTrialPerCard(
   stripe: Stripe,
   sub: Stripe.Subscription,
   companyId: string,
+  claim: ClaimFingerprint = claimInLedger,
 ): Promise<TrialCardOutcome> {
-  let fingerprint: string | null;
-  try {
-    fingerprint = await cardFingerprint(stripe, sub);
-  } catch (err) {
-    console.error("enforceOneTrialPerCard: card lookup failed, trial left in place", {
-      companyId,
-      code: (err as { code?: string }).code,
-    });
-    return { removed: false };
-  }
-  if (!fingerprint) {
-    console.error("enforceOneTrialPerCard: no card fingerprint, trial left in place", { companyId });
-    return { removed: false };
-  }
+  if (sub.status !== "trialing") return { removed: false };
 
-  const { data: allowed, error } = await createAdminClient().rpc("claim_trial_fingerprint", {
-    p_fingerprint: fingerprint,
-    p_company_id: companyId,
+  const fingerprint = await cardFingerprint(stripe, sub);
+  const allowed = fingerprint ? await claim(fingerprint, companyId) : null;
+  const decision = trialDecision({ fingerprint, allowed });
+  if (decision === "keep") return { removed: false };
+
+  const updated = await stripe.subscriptions.update(sub.id, {
+    trial_end: "now",
+    proration_behavior: "none",
   });
-  if (error) {
-    console.error("enforceOneTrialPerCard: ledger check failed, trial left in place", {
-      companyId,
-      code: error.code,
-    });
-    return { removed: false };
-  }
-  if (allowed === true) return { removed: false };
-
-  try {
-    const updated = await stripe.subscriptions.update(sub.id, {
-      trial_end: "now",
-      proration_behavior: "none",
-    });
-    console.warn("enforceOneTrialPerCard: card already had a trial, trial ended", { companyId });
-    return { removed: true, subscription: updated };
-  } catch (err) {
-    console.error("enforceOneTrialPerCard: couldn't end the trial, left in place", {
-      companyId,
-      code: (err as { code?: string }).code,
-    });
-    return { removed: false };
-  }
+  const reason = decision === "end_no_card" ? "no_card" : "card_used";
+  console.warn("enforceOneTrialPerCard: trial ended", { companyId, reason });
+  return { removed: true, subscription: updated, reason };
 }

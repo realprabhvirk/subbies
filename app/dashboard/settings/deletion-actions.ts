@@ -4,15 +4,15 @@ import { requireUser, getCompanyContext } from "@/lib/supabase/dal";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getStripe } from "@/lib/billing/stripe";
 import { getEntitlement } from "@/lib/billing/entitlements";
-import { recordUsedTrial, isTrialLedgerReachable } from "@/lib/billing/trial-eligibility";
-import { deleteAllCompanyDocuments } from "@/lib/storage";
+import { hasUsedTrial, recordUsedTrial, isTrialLedgerReachable } from "@/lib/billing/trial-eligibility";
+import { deleteAllCompanyDocuments, deleteAllCompanyPhotos } from "@/lib/storage";
 import {
   requestDeletionCode,
   verifyDeletionCode,
   type DeletionCodeCheck,
 } from "@/lib/auth/deletion-codes";
 import { sendAccountDeletionCodeEmail } from "@/lib/email/account-deletion";
-import { normalizeEmail } from "@/lib/auth/normalize-email";
+import { normalizeEmail, trialLedgerKey } from "@/lib/auth/normalize-email";
 import { checkRateLimit, RATE_LIMITS, TOO_MANY_REQUESTS_MESSAGE } from "@/lib/rate-limit";
 
 export interface RequestCodeState {
@@ -206,6 +206,9 @@ export async function confirmAccountDeletion(
   //    why that one runs first and is allowed to hard-stop the whole flow
   //    while this one doesn't.
   const normalizedEmail = normalizeEmail(user.email);
+  // Remembered so the undo below never removes a ledger row that was already
+  // there from an earlier deletion (that would hand the email a fresh trial).
+  const alreadyInLedger = await hasUsedTrial(normalizedEmail);
   try {
     await recordUsedTrial(normalizedEmail);
   } catch (err) {
@@ -227,7 +230,9 @@ export async function confirmAccountDeletion(
     // Billing is already cancelled at this point and that part doesn't get
     // undone — the safe direction on failure is "not billed, not deleted"
     // rather than "billed and deleted" or "deleted and still billed."
-    await admin.from("used_trial_emails").delete().eq("email", normalizedEmail);
+    if (!alreadyInLedger) {
+      await admin.from("used_trial_emails").delete().eq("email", trialLedgerKey(normalizedEmail));
+    }
     return {
       ok: false,
       error:
@@ -243,6 +248,15 @@ export async function confirmAccountDeletion(
   //    anything left behind is logged, and is unregistered once the rows
   //    have cascaded away, so the orphan upload sweep removes it.
   if (company) {
+    // Jobsite photos too, straight away (they used to wait for the nightly
+    // orphan sweep, so lingered up to a day). Best-effort, like documents.
+    const photoResult = await deleteAllCompanyPhotos(company.id);
+    if (photoResult.failedPaths.length > 0) {
+      console.error("confirmAccountDeletion: some jobsite photos were not removed, the nightly sweep will catch them", {
+        companyId: company.id,
+        failed: photoResult.failedPaths.length,
+      });
+    }
     const storageResult = await deleteAllCompanyDocuments(company.id);
     if (storageResult.failedPaths.length > 0) {
       console.error(

@@ -24,7 +24,10 @@ const ownerEmails: unknown[] = [];
 (globalThis as Record<string, unknown>).__ownerEmails = ownerEmails;
 
 type Obj = { path: string; createdAt: string | null };
-const storage = { objects: [] as Obj[], deleted: [] as string[], listFails: false, heads: {} as Record<string, Uint8Array | null> };
+const storage = {
+  objects: [] as Obj[], deleted: [] as string[], listFails: false, heads: {} as Record<string, Uint8Array | null>,
+  mimes: {} as Record<string, string>, bytes: {} as Record<string, Uint8Array>, overwrites: [] as { path: string; bytes: Uint8Array; contentType: string }[],
+};
 (globalThis as Record<string, unknown>).__storage = storage;
 
 installServerModuleStubs({
@@ -48,12 +51,14 @@ installServerModuleStubs({
   "@/lib/storage": `
     const st = () => globalThis.__storage;
     export const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
-    export function isAllowedMimeType(t){ return t === "application/pdf"; }
+    export function isAllowedMimeType(t){ return t === "application/pdf" || t === "image/jpeg" || t === "image/png" || t === "image/heic"; }
     export function buildDocumentPath(p){ return p.companyId + "/" + p.contractorId + "/" + p.contractorDocumentId + "/file.pdf"; }
     export async function createSignedUpload(path){ globalThis.__signedUploads.push(path); return { data: { path, signedUrl: "https://signed/" + path, token: "up" }, error: null }; }
     export async function createSignedDownload(){ return { data: null, error: null }; }
     export async function readObjectHead(path){ if (st().heads && path in st().heads) return st().heads[path]; return new TextEncoder().encode("%PDF-1.7 stub"); }
-    export async function getObjectInfo(path){ return st().objects.some((o) => o.path === path) ? { size: 10, mimetype: "application/pdf" } : null; }
+    export async function getObjectInfo(path){ return st().objects.some((o) => o.path === path) ? { size: 10, mimetype: st().mimes[path] ?? "application/pdf" } : null; }
+    export async function downloadObject(path){ return st().bytes[path] ?? null; }
+    export async function overwriteObject(path, bytes, contentType){ st().overwrites.push({ path, bytes, contentType }); return true; }
     export async function deleteObject(path){ st().deleted.push(path); st().objects = st().objects.filter((o) => o.path !== path); }
     export async function deleteObjects(paths){ for (const p of paths) { st().deleted.push(p); } st().objects = st().objects.filter((o) => !paths.includes(o.path)); return { deletedCount: paths.length, failedPaths: [] }; }
     export async function listObjectsUnder(prefix){ if (st().listFails) return null; return st().objects.filter((o) => o.path.startsWith(prefix + "/")); }
@@ -80,6 +85,9 @@ function seed(status: string | null) {
   storage.deleted = [];
   storage.listFails = false;
   storage.heads = {};
+  storage.mimes = {};
+  storage.bytes = {};
+  storage.overwrites = [];
   ownerEmails.length = 0;
   return s;
 }
@@ -294,4 +302,49 @@ test("#12 normal path: a real PDF still submits", async () => {
   const r = await submitStagedDocuments("tok", DOC, [{ path, fileName: "policy.pdf" }], true);
   assert.deepEqual(r, { ok: true });
   assert.equal(s.tables.contractor_document_files.length, 1);
+});
+
+// ---------------------------------------------------------------------------
+// Audit 6: photos of documents lose their EXIF/GPS before they're registered
+
+test("audit 6: a JPEG's EXIF (GPS, owner) is stripped before it's registered; PDFs are left alone", async () => {
+  const { default: sharp } = await import("sharp");
+  const s = seed("active");
+  const photo = `${PREFIX}/licence.jpg`;
+  const pdf = `${PREFIX}/policy.pdf`;
+  const jpeg = new Uint8Array(
+    await sharp({ create: { width: 16, height: 16, channels: 3, background: "#888" } })
+      .withExif({ IFD0: { ImageDescription: "GPS -27.47 153.02 home", Artist: "Jo Sparky" } })
+      .jpeg()
+      .toBuffer(),
+  );
+  storage.objects = [{ path: photo, createdAt: minutesAgo(0) }, { path: pdf, createdAt: minutesAgo(0) }];
+  storage.mimes[photo] = "image/jpeg";
+  storage.heads[photo] = jpeg.subarray(0, 1024);
+  storage.bytes[photo] = jpeg;
+  storage.heads[pdf] = new TextEncoder().encode("%PDF-1.4\n");
+  const r = await submitStagedDocuments("tok", DOC, [{ path: photo, fileName: "licence.jpg" }, { path: pdf, fileName: "policy.pdf" }], true);
+  assert.deepEqual(r, { ok: true });
+  assert.equal(storage.overwrites.length, 1, "only the photo is rewritten");
+  assert.equal(storage.overwrites[0].path, photo);
+  assert.equal(storage.overwrites[0].contentType, "image/jpeg");
+  assert.ok(!Buffer.from(storage.overwrites[0].bytes).includes(Buffer.from("home")), "GPS text gone");
+  assert.equal((await sharp(Buffer.from(storage.overwrites[0].bytes)).metadata()).exif, undefined);
+  assert.equal(s.tables.contractor_document_files.length, 2);
+});
+
+test("audit 6: an image that can't be stripped is refused and removed, never registered with its metadata", async () => {
+  const s = seed("active");
+  const path = `${PREFIX}/odd.heic`;
+  // Passes the HEIC signature check, but its boxes are malformed.
+  const head = new Uint8Array([0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70, 0x68, 0x65, 0x69, 0x63, 0, 0, 0, 0, 0x6d, 0x69, 0x66, 0x31, 0x68, 0x65, 0x69, 0x63, 0, 0, 0, 99, 0x6d, 0x65, 0x74, 0x61]);
+  storage.objects = [{ path, createdAt: minutesAgo(0) }];
+  storage.mimes[path] = "image/heic";
+  storage.heads[path] = head;
+  storage.bytes[path] = head;
+  const r = await submitStagedDocuments("tok", DOC, [{ path, fileName: "odd.heic" }], true);
+  assert.equal(r.ok, false);
+  assert.match(r.error ?? "", /JPG, PNG or PDF/);
+  assert.ok(storage.deleted.includes(path));
+  assert.equal((s.tables.contractor_document_files ?? []).length, 0);
 });

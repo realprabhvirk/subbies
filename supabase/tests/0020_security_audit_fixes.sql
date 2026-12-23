@@ -113,9 +113,11 @@ select pg_temp.must_fail(
   $q$update public.contractors set company_id = '10000000-0000-4000-8000-00000000000b'$q$,
   'permission denied', 'owner cannot move a contractor to another company');
 
-update public.contractor_documents set status = 'uploaded';
+-- (0027: a signed-in user can only make real review moves, so this uses
+-- requested -> revoked rather than marking documents uploaded.)
+update public.contractor_documents set status = 'revoked';
 select pg_temp.check(
-  (select count(*) from public.contractor_documents where status = 'uploaded') = 5,
+  (select count(*) from public.contractor_documents where status = 'revoked') = 5,
   'normal path: owner can change document status');
 select pg_temp.must_fail(
   $q$update public.contractor_documents set document_type_id = '20000000-0000-4000-8000-00000000000b'$q$,

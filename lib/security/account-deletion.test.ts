@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { installServerModuleStubs } from "../test-support/server-module-stubs.ts";
 import { resetFake, fakeModuleSource } from "../test-support/fake-supabase.ts";
 
-const st = { events: [] as string[], deleteUserFails: false, wipeFails: false, role: "owner" as "owner" | "manager" | "member" };
+const st = { events: [] as string[], deleteUserFails: false, wipeFails: false, alreadyInLedger: false, role: "owner" as "owner" | "manager" | "member" };
 (globalThis as Record<string, unknown>).__del = st;
 
 installServerModuleStubs({
@@ -36,11 +36,16 @@ installServerModuleStubs({
   "@/lib/billing/entitlements": `export async function getEntitlement(){ return { stripeSubscriptionId: "sub_1" }; }`,
   "@/lib/billing/trial-eligibility": `
     export async function isTrialLedgerReachable(){ return true; }
+    export async function hasUsedTrial(){ return globalThis.__del.alreadyInLedger; }
     export async function recordUsedTrial(){ globalThis.__del.events.push("ledger"); }
   `,
   "@/lib/storage": `export async function deleteAllCompanyDocuments(){
     globalThis.__del.events.push("wipe");
     return { deletedCount: 3, failedPaths: globalThis.__del.wipeFails ? ["c1/k/d/x.pdf"] : [] };
+  }
+  export async function deleteAllCompanyPhotos(){
+    globalThis.__del.events.push("wipePhotos");
+    return { deletedCount: 2, failedPaths: [] };
   }`,
   "@/lib/auth/deletion-codes": `
     export async function requestDeletionCode(){ return { ok: true, code: "000000" }; }
@@ -62,6 +67,7 @@ function reset() {
   st.events = [];
   st.deleteUserFails = false;
   st.wipeFails = false;
+  st.alreadyInLedger = false;
   st.role = "owner";
   return s;
 }
@@ -75,7 +81,8 @@ const quiet = async <T>(fn: () => Promise<T>) => {
 test("L7 normal path: cancel billing, record the ledger, delete the user, THEN wipe files", async () => {
   reset();
   assert.deepEqual(await confirmAccountDeletion("123456", true), { ok: true });
-  assert.deepEqual(st.events, ["stripeCancel", "ledger", "deleteUser", "wipe"]);
+  // Jobsite photos are wiped at once too, not left for the nightly sweep.
+  assert.deepEqual(st.events, ["stripeCancel", "ledger", "deleteUser", "wipePhotos", "wipe"]);
 });
 
 test("L7: if deleting the auth user fails, no files are wiped and the ledger is rolled back", async () => {
@@ -84,7 +91,7 @@ test("L7: if deleting the auth user fails, no files are wiped and the ledger is 
   const r = await quiet(() => confirmAccountDeletion("123456", true));
   assert.equal(r.ok, false);
   assert.ok(!r.error?.includes("—"), "no em dash in the message");
-  assert.ok(!st.events.includes("wipe"), "the files of a still-existing account are untouched");
+  assert.ok(!st.events.includes("wipe") && !st.events.includes("wipePhotos"), "the files of a still-existing account are untouched");
   assert.deepEqual(s.tables.used_trial_emails, [], "ledger entry undone");
 });
 
@@ -120,4 +127,13 @@ test("Phase 5: a member whose delete fails gets an error and nothing else happen
   const r = await quiet(() => confirmAccountDeletion("123456", true));
   assert.equal(r.ok, false);
   assert.deepEqual(st.events, ["deleteUser"]);
+});
+
+test("a failed delete never removes a ledger row from an EARLIER deletion (that would re-open the trial)", async () => {
+  const s = reset();
+  st.alreadyInLedger = true;
+  st.deleteUserFails = true;
+  const r = await quiet(() => confirmAccountDeletion("123456", true));
+  assert.equal(r.ok, false);
+  assert.deepEqual(s.tables.used_trial_emails, [{ email: "owner@acme.test" }]);
 });

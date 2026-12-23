@@ -111,6 +111,10 @@ select pg_temp.check(
   'requirement sentence');
 
 -- Activity: write, fan out, can't rewrite.
+-- (0027: signed-in users can no longer call record_*/sync_project_statuses;
+-- the app calls the server-only versions. The function logic is still
+-- checked here, run as the function owner with the same session claims.)
+reset role;
 select pg_temp.check(
   public.record_project_activity('40000000-0000-4000-8000-0000000022a1', 'project_updated', 'Edited project details') is not null,
   'record_project_activity works');
@@ -126,6 +130,7 @@ select pg_temp.must_fail(
 select pg_temp.check(
   public.record_contractor_activity('30000000-0000-4000-8000-0000000022a1', 'document_approved', 'Approved Public liability for Sparky Co', '50000000-0000-4000-8000-0000000022a1') = 2,
   'contractor event fans out to both projects');
+set local role authenticated;
 select pg_temp.must_fail(
   $q$update public.project_activity set description = 'rewritten'$q$,
   'permission denied', 'activity cannot be updated');
@@ -139,6 +144,7 @@ select pg_temp.must_fail($q$select * from public.project_contractor_status$q$,
   'permission denied', 'status ledger is server-only');
 
 -- Status sync: first sighting silent, real change once, repeat no-op.
+reset role;
 select pg_temp.check(public.sync_project_statuses(
   '[{"project_id":"40000000-0000-4000-8000-0000000022a1","contractor_id":"30000000-0000-4000-8000-0000000022a1","status":"compliant"}]') = 0,
   'first sighting records nothing');
@@ -157,6 +163,7 @@ select pg_temp.must_fail(
 select pg_temp.must_fail(
   $q$select public.sync_project_statuses('[{"project_id":"40000000-0000-4000-8000-0000000022a1","contractor_id":"30000000-0000-4000-8000-0000000022a1","status":"great"}]')$q$,
   'SUBBIES_INVALID_INPUT', 'unknown status refused');
+set local role authenticated;
 
 select public.remove_project_requirement(
   (select id from public.project_requirements where project_id = '40000000-0000-4000-8000-0000000022a1'));

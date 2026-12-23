@@ -431,7 +431,7 @@ function ArchiveDialog({
         setError(result.error);
         return;
       }
-      router.replace(`/dashboard/contractors?archived=${encodeURIComponent(name)}`);
+      router.replace(`/dashboard/contractors?archived=${encodeURIComponent(contractorId)}`);
     });
   };
 
@@ -491,9 +491,8 @@ function DeleteDialog({
       }
       // Stays in its pending state through the navigation, so the button
       // can't be clicked twice on the way out.
-      router.replace(
-        `/dashboard/contractors?deleted=${encodeURIComponent(result.name)}`,
-      );
+      // No name in the URL (history, logs): the list says "contractor deleted".
+      router.replace("/dashboard/contractors?deleted=1");
     });
   };
 

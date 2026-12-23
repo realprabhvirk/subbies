@@ -7,7 +7,7 @@ import { requireManager } from "@/lib/billing/require-active";
 import { canAddProject, limitMessage } from "@/lib/billing/entitlements";
 import { rpcErrorMessage, subbiesRpcCode } from "@/lib/db/rpc-errors";
 import type { ProjectStatus } from "@/lib/types";
-import { recordProjectActivity } from "@/lib/projects/activity";
+import { recordProjectActivity } from "@/lib/projects/activity-server";
 import { describeProjectEdit } from "@/lib/projects/activity-text";
 import { syncAfterProjectChange } from "@/lib/projects/after-change";
 
@@ -102,7 +102,7 @@ export async function createProject(
   }
 
   if (typeof newProjectId === "string") {
-    await recordProjectActivity(supabase, {
+    await recordProjectActivity({ companyId: company.id, userId: access.user?.id ?? null }, {
       projectId: newProjectId,
       eventType: "project_created",
       description: `Created the project ${data!.name}`,
@@ -162,7 +162,7 @@ export async function updateProject(
 
   const edit = describeProjectEdit(before, data!);
   if (edit) {
-    await recordProjectActivity(supabase, { projectId: id, eventType: edit.eventType, description: edit.description });
+    await recordProjectActivity({ companyId: company.id, userId: access.user?.id ?? null }, { projectId: id, eventType: edit.eventType, description: edit.description });
   }
 
   revalidatePath("/dashboard/projects");
@@ -212,7 +212,7 @@ export async function assignContractor(
     return { ok: false, error: "Couldn't assign the contractor. Try again." };
   }
 
-  await recordProjectActivity(supabase, {
+  await recordProjectActivity({ companyId: company.id, userId: access.user?.id ?? null }, {
     projectId,
     eventType: "contractor_assigned",
     description: `Assigned ${contractor.business_name ?? "a contractor"}${trimmedRole ? ` as ${trimmedRole}` : ""}`,
@@ -265,7 +265,7 @@ export async function removeContractor(
     return { ok: false, error: "Couldn't remove the contractor. Try again." };
   }
 
-  await recordProjectActivity(supabase, {
+  await recordProjectActivity({ companyId: company.id, userId: access.user?.id ?? null }, {
     projectId: row.project_id,
     eventType: "contractor_removed",
     description: `Removed ${row.contractors?.business_name ?? "a contractor"} from the project`,

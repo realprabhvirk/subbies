@@ -2,6 +2,7 @@ import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CONTRACTOR_DOCS_BUCKET } from "@/lib/storage-constants";
+import { PROJECT_PHOTOS_BUCKET } from "@/lib/photos/constants";
 import {
   collectAllPaths,
   collectAllObjects,
@@ -64,6 +65,29 @@ export async function createSignedDownload(
   return admin.storage
     .from(CONTRACTOR_DOCS_BUCKET)
     .createSignedUrl(path, expiresInSeconds);
+}
+
+/** A stored document's bytes, or null if it can't be read. */
+export async function downloadObject(path: string): Promise<Uint8Array | null> {
+  try {
+    const { data, error } = await createAdminClient().storage.from(CONTRACTOR_DOCS_BUCKET).download(path);
+    if (error || !data) return null;
+    return new Uint8Array(await data.arrayBuffer());
+  } catch {
+    return null;
+  }
+}
+
+/** Replaces a stored document's bytes in place (same path, same type). */
+export async function overwriteObject(path: string, bytes: Uint8Array, contentType: string): Promise<boolean> {
+  const { error } = await createAdminClient()
+    .storage.from(CONTRACTOR_DOCS_BUCKET)
+    .upload(path, bytes, { contentType, upsert: true });
+  if (error) {
+    console.error("overwriteObject failed", { message: error.message });
+    return false;
+  }
+  return true;
 }
 
 /** Returns the stored object's metadata, or null if it isn't there. */
@@ -189,6 +213,19 @@ async function removeInBatches(
 export async function deleteAllCompanyDocuments(
   companyId: string,
 ): Promise<DeleteCompanyDocumentsResult> {
+  return deleteCompanyTree(CONTRACTOR_DOCS_BUCKET, companyId);
+}
+
+/**
+ * The same, for the company's jobsite photos (project-photos bucket). Used
+ * on account deletion so photos go at once instead of waiting up to a day
+ * for the nightly orphan sweep. Photo paths also start with `${companyId}/`.
+ */
+export async function deleteAllCompanyPhotos(companyId: string): Promise<DeleteCompanyDocumentsResult> {
+  return deleteCompanyTree(PROJECT_PHOTOS_BUCKET, companyId);
+}
+
+async function deleteCompanyTree(bucketId: string, companyId: string): Promise<DeleteCompanyDocumentsResult> {
   // The listing below is rooted at companyId. An empty or malformed id would
   // root it at the top of the bucket — every company's files — so refuse
   // anything that isn't a real company id before touching storage.
@@ -198,7 +235,7 @@ export async function deleteAllCompanyDocuments(
   }
 
   const admin = createAdminClient();
-  const bucket = admin.storage.from(CONTRACTOR_DOCS_BUCKET);
+  const bucket = admin.storage.from(bucketId);
 
   const lister: StorageLister = {
     list: async (prefix) => {

@@ -61,38 +61,32 @@ function quiet(error: { code?: string; message?: string }) {
   return error.code === "PGRST202" || error.code === "42883" || /could not find the function/i.test(error.message ?? "");
 }
 
-/** Signed-in user: their company's projects. */
-export async function syncProjectStatuses(
-  db: Db,
-  projects: { id: string; plan: PlanId | null }[],
-  onlyContractorId?: string,
-): Promise<void> {
-  try {
-    if (projects.length === 0) return;
-    const rows = await computeStatusRows(db, projects, undefined, onlyContractorId);
-    if (!rows || rows.length === 0) return;
-    const { error } = await db.rpc("sync_project_statuses", { p_rows: rows });
-    if (error && !quiet(error)) console.error("status sync failed", { code: error.code, message: error.message });
-  } catch (err) {
-    console.error("status sync threw", { err: String(err) });
-  }
-}
-
-/** Service role (daily job, token uploads): one company at a time. */
+/**
+ * Service role writes the ledger, one company at a time (0027: signed-in
+ * users can't call sync_project_statuses, which let any member record any
+ * status change). The rows are computed here from the database, never taken
+ * from a request.
+ *
+ * `opts.read` is the client the compliance inputs are loaded with: the
+ * signed-in user's (RLS-scoped) client after a dashboard action, or the
+ * service role itself for the daily job and token uploads. `opts.actorId` is
+ * the user whose action caused the change, if any.
+ */
 export async function syncProjectStatusesAsServer(
   admin: Db,
   companyId: string,
   projects: { id: string; plan: PlanId | null }[],
   onlyContractorId?: string,
+  opts: { read?: Db; actorId?: string | null } = {},
 ): Promise<number> {
   try {
     if (projects.length === 0) return 0;
-    const rows = await computeStatusRows(admin, projects, undefined, onlyContractorId);
+    const rows = await computeStatusRows(opts.read ?? admin, projects, undefined, onlyContractorId);
     if (!rows || rows.length === 0) return 0;
     const { data, error } = await admin.rpc("subbies_sync_project_statuses", {
       p_company_id: companyId,
       p_rows: rows,
-      p_actor: null,
+      p_actor: opts.actorId ?? null,
     });
     if (error) {
       if (!quiet(error)) console.error("status sync (server) failed", { companyId, code: error.code, message: error.message });
