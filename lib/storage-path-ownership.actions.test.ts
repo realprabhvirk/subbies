@@ -40,6 +40,7 @@ installServerModuleStubs({
     export async function createSignedDownload(path){ globalThis.__stubs.signed.push(path); return { data: { signedUrl: "https://signed/" + path }, error: null }; }
     export function createSignedUpload(){ return { data: null, error: null }; }
     export function getObjectInfo(){ return null; }
+    export async function readObjectHead(){ return null; }
     export function deleteObject(){}
     export async function deleteObjects(){ return { deletedCount: 0, failedPaths: [] }; }
     export async function listObjectsUnder(){ return []; }

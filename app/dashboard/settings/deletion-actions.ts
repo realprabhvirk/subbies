@@ -13,6 +13,7 @@ import {
 } from "@/lib/auth/deletion-codes";
 import { sendAccountDeletionCodeEmail } from "@/lib/email/account-deletion";
 import { normalizeEmail } from "@/lib/auth/normalize-email";
+import { checkRateLimit, RATE_LIMITS, TOO_MANY_REQUESTS_MESSAGE } from "@/lib/rate-limit";
 
 export interface RequestCodeState {
   ok: boolean;
@@ -23,6 +24,9 @@ export async function requestAccountDeletionCode(): Promise<RequestCodeState> {
   const user = await requireUser();
   if (!user.email) {
     return { ok: false, error: "Your account has no email on file. Contact support." };
+  }
+  if (!(await checkRateLimit(RATE_LIMITS.deletionCodeRequest, user.id))) {
+    return { ok: false, error: TOO_MANY_REQUESTS_MESSAGE };
   }
 
   const result = await requestDeletionCode(user.id);
@@ -70,6 +74,9 @@ const CODE_ERROR_MESSAGE: Record<
  */
 export async function verifyAccountDeletionCode(code: string): Promise<CodeCheckState> {
   const user = await requireUser();
+  if (!(await checkRateLimit(RATE_LIMITS.deletionCodeCheck, user.id))) {
+    return { ok: false, error: TOO_MANY_REQUESTS_MESSAGE };
+  }
   const check = await verifyDeletionCode(user.id, code.trim());
   if (!check.ok) {
     return { ok: false, error: CODE_ERROR_MESSAGE[check.reason] };
@@ -120,6 +127,9 @@ export async function confirmAccountDeletion(
     };
   }
 
+  if (!(await checkRateLimit(RATE_LIMITS.deletionCodeCheck, user.id))) {
+    return { ok: false, error: TOO_MANY_REQUESTS_MESSAGE };
+  }
   const check = await verifyDeletionCode(user.id, code.trim());
   if (!check.ok) {
     return { ok: false, error: CODE_ERROR_MESSAGE[check.reason] };

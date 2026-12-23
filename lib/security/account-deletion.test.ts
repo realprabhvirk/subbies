@@ -47,6 +47,11 @@ installServerModuleStubs({
     export async function verifyDeletionCode(){ return { ok: true }; }
   `,
   "@/lib/email/account-deletion": `export async function sendAccountDeletionCodeEmail(){ return { ok: true }; }`,
+  "@/lib/rate-limit": `
+    export const RATE_LIMITS = { deletionCodeRequest: { bucket: "a", limit: 5, windowSeconds: 3600 }, deletionCodeCheck: { bucket: "b", limit: 15, windowSeconds: 3600 } };
+    export const TOO_MANY_REQUESTS_MESSAGE = "Too many attempts.";
+    export async function checkRateLimit(){ return true; }
+  `,
 });
 
 const { confirmAccountDeletion } = await import("../../app/dashboard/settings/deletion-actions.ts");
