@@ -32,7 +32,7 @@ export function ContractorSearchList({
     <div className="space-y-3">
       {showSearch && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <div className="relative min-w-0 flex-1 sm:max-w-md">
+          <div role="search" className="relative min-w-0 basis-full sm:max-w-md sm:flex-1 sm:basis-auto">
             <label htmlFor={inputId} className="sr-only">
               Search contractors
             </label>
@@ -43,7 +43,11 @@ export function ContractorSearchList({
             />
             <input
               id={inputId}
-              type="search"
+              // text + search keyboard, not type="search": that adds the
+              // browser's own clear button beside ours.
+              type="text"
+              inputMode="search"
+              enterKeyHint="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search by name, contact, trade or email"
