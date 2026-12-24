@@ -8,6 +8,8 @@ import { Alert } from "@/app/components/alert";
 import { Button } from "@/app/components/button";
 import { ConfirmDialog } from "@/app/components/confirm-dialog";
 import { Field, fieldClasses } from "@/app/components/input";
+import { AbnField, EmailField, PhoneField } from "@/app/components/smart-fields";
+import { cleanText } from "@/lib/input/text";
 import {
   detailsChanged,
   validateContractorDetails,
@@ -64,22 +66,24 @@ export function ContractorDetailsPanel({
 
   const dirty = detailsChanged(form, saved);
 
-  const set = (key: keyof ContractorDetailsInput) => (
-    e: React.ChangeEvent<HTMLInputElement>,
-  ) => {
-    setForm((f) => ({ ...f, [key]: e.target.value }));
+  const setValue = (key: keyof ContractorDetailsInput) => (value: string) => {
+    setForm((f) => ({ ...f, [key]: value }));
     // Editing again retires the previous result rather than leaving a stale
     // "Saved" (or an old error) sitting next to changed values.
     setStatus(null);
     setFieldErrors((errs) => ({ ...errs, [key]: undefined }));
   };
+  const set = (key: keyof ContractorDetailsInput) => (e: React.ChangeEvent<HTMLInputElement>) =>
+    setValue(key)(e.target.value);
+  const tidy = (key: "businessName" | "contactName") => () =>
+    setForm((f) => ({ ...f, [key]: cleanText(f[key]) }));
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!dirty || pending) return;
     setStatus(null);
 
-    const check = validateContractorDetails(form);
+    const check = validateContractorDetails(form, { savedPhone: saved.phone });
     if (!check.ok) {
       setFieldErrors(check.fieldErrors);
       return;
@@ -151,6 +155,7 @@ export function ContractorDetailsPanel({
               maxLength={120}
               value={form.businessName}
               onChange={set("businessName")}
+              onBlur={tidy("businessName")}
               aria-invalid={fieldErrors.businessName ? true : undefined}
               className={fieldClasses(Boolean(fieldErrors.businessName))}
             />
@@ -172,66 +177,48 @@ export function ContractorDetailsPanel({
               maxLength={120}
               value={form.contactName}
               onChange={set("contactName")}
+              onBlur={tidy("contactName")}
               aria-invalid={fieldErrors.contactName ? true : undefined}
               className={fieldClasses(Boolean(fieldErrors.contactName))}
             />
           </Field>
 
-          <Field label="Email" htmlFor="cd-email" error={fieldErrors.email}>
-            <input
-              id="cd-email"
-              type="email"
-              autoComplete="off"
-              value={form.email}
-              onChange={set("email")}
-              aria-invalid={fieldErrors.email ? true : undefined}
-              className={fieldClasses(Boolean(fieldErrors.email))}
-            />
-          </Field>
+          <EmailField
+            id="cd-email"
+            label="Email"
+            autoComplete="off"
+            value={form.email}
+            onValueChange={setValue("email")}
+            error={fieldErrors.email}
+          />
 
-          <Field
+          <PhoneField
+            id="cd-phone"
             label={
               <>
                 Phone <span className="font-normal text-ink-subtle">(optional)</span>
               </>
             }
-            htmlFor="cd-phone"
+            autoComplete="off"
+            placeholder="0412 345 678"
+            value={form.phone}
+            onValueChange={setValue("phone")}
             error={fieldErrors.phone}
-          >
-            <input
-              id="cd-phone"
-              type="tel"
-              autoComplete="off"
-              maxLength={40}
-              value={form.phone}
-              onChange={set("phone")}
-              aria-invalid={fieldErrors.phone ? true : undefined}
-              className={fieldClasses(Boolean(fieldErrors.phone))}
-            />
-          </Field>
+          />
 
-          <Field
+          <AbnField
+            id="cd-abn"
             label={
               <>
                 ABN <span className="font-normal text-ink-subtle">(optional)</span>
               </>
             }
-            htmlFor="cd-abn"
-            hint="11 digits. Spaces are fine."
+            hint="11 digits. Any spacing is fine."
+            placeholder="12 345 678 901"
+            value={form.abn}
+            onValueChange={setValue("abn")}
             error={fieldErrors.abn}
-          >
-            <input
-              id="cd-abn"
-              type="text"
-              inputMode="numeric"
-              autoComplete="off"
-              placeholder="12 345 678 901"
-              value={form.abn}
-              onChange={set("abn")}
-              aria-invalid={fieldErrors.abn ? true : undefined}
-              className={fieldClasses(Boolean(fieldErrors.abn))}
-            />
-          </Field>
+          />
         </div>
 
         {status && (

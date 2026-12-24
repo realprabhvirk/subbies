@@ -3,16 +3,22 @@
  * form (instant feedback) and the server action (the real gate).
  */
 
+import { cleanMultiline } from "./input/text.ts";
+
 export const MAX_NOTE_LENGTH = 2000;
 
 export type NoteResult =
   | { ok: true; value: string }
   | { ok: false; error: string };
 
-/** A note is trimmed, non-empty, and within the length the database enforces. */
+/**
+ * A note is cleaned (trimmed, pasted invisible characters dropped, line
+ * breaks kept: lib/input/text.ts), non-empty, and within the length the
+ * database enforces.
+ */
 export function validateNoteBody(raw: unknown): NoteResult {
   if (typeof raw !== "string") return { ok: false, error: "Write a note first." };
-  const value = raw.trim();
+  const value = cleanMultiline(raw);
   if (!value) return { ok: false, error: "Write a note first." };
   if (value.length > MAX_NOTE_LENGTH) {
     return { ok: false, error: `Keep notes under ${MAX_NOTE_LENGTH.toLocaleString("en-AU")} characters.` };

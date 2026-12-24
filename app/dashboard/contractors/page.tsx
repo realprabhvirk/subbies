@@ -3,7 +3,7 @@ import { Plus, Users } from "lucide-react";
 
 import { PageHeader } from "@/app/components/page-header";
 import { Avatar } from "@/app/components/avatar";
-import { ListRow, RowList } from "@/app/components/list-row";
+import { ListRow } from "@/app/components/list-row";
 import { complianceTodayUtcMs } from "@/lib/time/compliance-today";
 import { bucketContractors } from "@/lib/dashboard-buckets";
 import { Segmented } from "@/app/components/segmented";
@@ -24,6 +24,8 @@ import { LimitBanner } from "@/app/dashboard/_components/limit-banner";
 import { getSubscriptionRow } from "@/lib/billing/entitlements";
 import { contractorLimitFor, pausedContractorIds } from "@/lib/billing/contractor-pause";
 import { bannerName } from "@/lib/contractor-banner";
+import { ContractorSearchList } from "./_components/contractor-search";
+import { searchHaystack } from "@/lib/contractor-search";
 
 export const metadata: Metadata = { title: "Contractors" };
 
@@ -244,9 +246,8 @@ export default async function ContractorsPage(
               }
             />
           ) : (
-            <div className="overflow-hidden rounded-card border border-line bg-surface shadow-sm">
-              <RowList className="border-t-0">
-                {visible.map((c) => {
+            <ContractorSearchList
+              rows={visible.map((c) => {
                   const p = progress.get(c.id);
                   const isPaused = paused.has(c.id);
                   const pausedTag = isPaused ? (
@@ -280,37 +281,39 @@ export default async function ContractorsPage(
                   const added = c.archived_at
                     ? `Archived ${dateFmt.format(new Date(c.archived_at))}`
                     : `Added ${dateFmt.format(new Date(c.created_at))}`;
-                  return (
-                    <ListRow
-                      key={c.id}
-                      href={`/dashboard/contractors/${c.id}`}
-                      leading={<Avatar name={c.business_name} />}
-                      title={c.business_name}
-                      meta={[c.trade, c.email].filter(Boolean).join(" · ")}
-                      footer={
-                        <>
-                          <StatusBadge kind="contractor" status={c.status} size="sm" />
-                          {pausedTag}
-                          {docs}
-                          <span className="whitespace-nowrap font-mono text-xs text-ink-muted">{added}</span>
-                        </>
-                      }
-                      trailing={
-                        <>
-                          {docs}
-                          <span className="flex w-52 flex-wrap items-center justify-start gap-1.5">
-                            <StatusBadge kind="contractor" status={c.status} />
+                  return {
+                    id: c.id,
+                    haystack: searchHaystack([c.business_name, c.contact_name, c.trade, c.email]),
+                    node: (
+                      <ListRow
+                        href={`/dashboard/contractors/${c.id}`}
+                        leading={<Avatar name={c.business_name} />}
+                        title={c.business_name}
+                        meta={[c.trade, c.email].filter(Boolean).join(" · ")}
+                        footer={
+                          <>
+                            <StatusBadge kind="contractor" status={c.status} size="sm" />
                             {pausedTag}
-                          </span>
-                          <span className="hidden w-44 whitespace-nowrap font-mono text-xs text-ink-muted xl:block">{added}</span>
-                        </>
-                      }
-                      actions={canResend ? <ResendButton contractorId={c.id} /> : undefined}
-                    />
-                  );
+                            {docs}
+                            <span className="whitespace-nowrap font-mono text-xs text-ink-muted">{added}</span>
+                          </>
+                        }
+                        trailing={
+                          <>
+                            {docs}
+                            <span className="flex w-52 flex-wrap items-center justify-start gap-1.5">
+                              <StatusBadge kind="contractor" status={c.status} />
+                              {pausedTag}
+                            </span>
+                            <span className="hidden w-44 whitespace-nowrap font-mono text-xs text-ink-muted xl:block">{added}</span>
+                          </>
+                        }
+                        actions={canResend ? <ResendButton contractorId={c.id} /> : undefined}
+                      />
+                    ),
+                  };
                 })}
-              </RowList>
-            </div>
+            />
           )}
         </>
       )}

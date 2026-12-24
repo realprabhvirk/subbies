@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Bell } from "lucide-react";
@@ -19,6 +19,9 @@ export function NotificationsBell({
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [, startTransition] = useTransition();
+  // Optimistic, and safe to be: clearing the unread dot is cosmetic and
+  // reverts on its own if marking them read fails.
+  const [shownUnread, setShownUnread] = useOptimistic(unreadCount);
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -35,6 +38,7 @@ export function NotificationsBell({
     setOpen(next);
     if (next && unreadCount > 0) {
       startTransition(async () => {
+        setShownUnread(0);
         await markNotificationsRead();
         router.refresh();
       });
@@ -51,15 +55,15 @@ export function NotificationsBell({
         // that colour, so one bell works on both surfaces.
         className="pressable relative flex h-12 w-12 items-center justify-center rounded-full text-current hover:bg-current/10"
         aria-label={
-          unreadCount > 0
-            ? `Notifications, ${unreadCount} unread`
+          shownUnread > 0
+            ? `Notifications, ${shownUnread} unread`
             : "Notifications"
         }
       >
         <Bell className="h-6 w-6" strokeWidth={1.75} />
-        {unreadCount > 0 && (
+        {shownUnread > 0 && (
           <span className="absolute right-1 top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-expired px-1 font-mono text-2xs font-medium leading-none text-white ring-2 ring-surface in-data-[surface=sidebar]:ring-sidebar-bg">
-            {unreadCount > 9 ? "9+" : unreadCount}
+            {shownUnread > 9 ? "9+" : shownUnread}
           </span>
         )}
       </button>

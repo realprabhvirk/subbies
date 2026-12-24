@@ -10,6 +10,8 @@ import type { ProjectStatus } from "@/lib/types";
 import { recordProjectActivity } from "@/lib/projects/activity-server";
 import { describeProjectEdit } from "@/lib/projects/activity-text";
 import { syncAfterProjectChange } from "@/lib/projects/after-change";
+import { cleanText } from "@/lib/input/text";
+import { parseDateInput } from "@/lib/input/date";
 
 const STATUSES: ProjectStatus[] = ["active", "on_hold", "completed"];
 
@@ -24,9 +26,6 @@ export interface ProjectFormState {
   };
 }
 
-function validDate(v: string): boolean {
-  return v === "" || /^\d{4}-\d{2}-\d{2}$/.test(v);
-}
 
 function parseProjectForm(formData: FormData): {
   data?: {
@@ -38,11 +37,14 @@ function parseProjectForm(formData: FormData): {
   };
   state?: ProjectFormState;
 } {
-  const name = String(formData.get("name") ?? "").trim();
-  const address = String(formData.get("address") ?? "").trim();
+  const name = cleanText(String(formData.get("name") ?? ""));
+  const address = cleanText(String(formData.get("address") ?? ""));
   const status = String(formData.get("status") ?? "active");
-  const startDate = String(formData.get("start_date") ?? "").trim();
-  const endDate = String(formData.get("end_date") ?? "").trim();
+  // "3/6/27", "03062027", "2027-06-03": all read to ISO (lib/input/date.ts).
+  const start = parseDateInput(String(formData.get("start_date") ?? ""));
+  const end = parseDateInput(String(formData.get("end_date") ?? ""));
+  const startDate = start.ok ? start.iso ?? "" : "";
+  const endDate = end.ok ? end.iso ?? "" : "";
 
   const fieldErrors: ProjectFormState["fieldErrors"] = {};
   if (!name) fieldErrors.name = "Give the project a name.";
@@ -50,8 +52,8 @@ function parseProjectForm(formData: FormData): {
   if (address.length > 250) fieldErrors.address = "Keep it under 250 characters.";
   if (!STATUSES.includes(status as ProjectStatus))
     fieldErrors.status = "Pick a valid status.";
-  if (!validDate(startDate) || !validDate(endDate))
-    fieldErrors.dates = "Dates must be valid.";
+  if (!start.ok || !end.ok)
+    fieldErrors.dates = "Dates must be valid, e.g. 3/6/2027.";
   else if (startDate && endDate && endDate < startDate)
     fieldErrors.dates = "The end date can't be before the start date.";
 
@@ -193,7 +195,7 @@ export async function assignContractor(
     return { ok: false, error: "That contractor is archived. Restore them before assigning them to a project." };
   }
 
-  const trimmedRole = role.trim();
+  const trimmedRole = cleanText(role);
   if (trimmedRole.length > 120) return { ok: false, error: "Keep the role under 120 characters." };
 
   const { error } = await supabase.rpc("assign_project_contractor", {

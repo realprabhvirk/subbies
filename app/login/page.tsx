@@ -7,6 +7,7 @@ import { ChevronDown, Mail } from "lucide-react";
 
 import { createClient } from "@/lib/supabase/client";
 import { normalizeEmail } from "@/lib/auth/normalize-email";
+import { cleanEmailInput } from "@/lib/input/email";
 import { safeRedirectPath } from "@/lib/auth/redirect-path";
 import {
   LAST_SIGN_IN_METHOD_KEY,
@@ -298,12 +299,20 @@ export default function LoginPage() {
                 <input
                   ref={emailInputRef}
                   id="email"
-                  type="email"
+                  // text + email keyboard rather than type="email": the
+                  // browser's own check would refuse a pasted
+                  // "Jo <jo@x.com>" before normalizeEmail can unwrap it.
+                  type="text"
+                  inputMode="email"
                   autoComplete="email"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   enterKeyHint="next"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
+                  onBlur={() => setEmail((v) => cleanEmailInput(v))}
                   className={fieldClasses(false, "", "lg")}
                 />
               </Field>

@@ -22,6 +22,8 @@ import {
   deleteDocumentType,
   type DocumentTypeFormState,
 } from "../actions";
+import { MonthsField } from "@/app/components/smart-fields";
+import { cleanText } from "@/lib/input/text";
 
 type DialogState =
   | { mode: "create" }
@@ -272,6 +274,7 @@ function DocumentTypeDialog({
               maxLength={80}
               defaultValue={existing?.name ?? ""}
               placeholder="e.g. Public Liability insurance"
+              onBlur={(e) => (e.currentTarget.value = cleanText(e.currentTarget.value))}
               className={fieldClasses()}
             />
             {state?.fieldErrors?.name && (
@@ -279,34 +282,17 @@ function DocumentTypeDialog({
             )}
           </div>
 
-          <div className="space-y-1.5">
-            <label
-              htmlFor="default_duration_months"
-              className="block text-sm font-semibold"
-            >
-              Default validity (months)
-            </label>
-            <input
-              id="default_duration_months"
-              name="default_duration_months"
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={120}
-              required
-              defaultValue={existing?.default_duration_months ?? 12}
-              className={fieldClasses()}
-            />
-            <p className="text-xs text-ink-subtle">
-              Used to pre-fill the expiry date when a document is approved. Still
-              editable per document.
-            </p>
-            {state?.fieldErrors?.default_duration_months && (
-              <p className="text-sm text-expired">
-                {state.fieldErrors.default_duration_months}
-              </p>
-            )}
-          </div>
+          <MonthsField
+            id="default_duration_months"
+            name="default_duration_months"
+            label="Default validity (months)"
+            min={1}
+            max={120}
+            required
+            defaultValue={String(existing?.default_duration_months ?? 12)}
+            hint="Used to pre-fill the expiry date when a document is approved. Still editable per document. “12” or “1 year” both work."
+            error={state?.fieldErrors?.default_duration_months}
+          />
 
           <ReminderScheduleField
             name="reminder_days"

@@ -5,6 +5,11 @@ import { Check } from "lucide-react";
 
 import { Button } from "@/app/components/button";
 import { Field, fieldClasses } from "@/app/components/input";
+import { EmailField, PhoneField } from "@/app/components/smart-fields";
+import { cleanText } from "@/lib/input/text";
+import { cleanEmailInput } from "@/lib/input/email";
+import { isEmailShaped } from "@/lib/security/email-shape";
+import { parsePhone } from "@/lib/input/phone";
 import type { DocumentType } from "@/lib/types";
 import { createContractor, type NewContractorState } from "../../actions";
 
@@ -31,7 +36,12 @@ export function NewContractorForm({
     phone: "",
     trade: "",
   });
-  const [selected, setSelected] = useState<Set<string>>(new Set());
+  // Default effect: every document type the company has set up starts
+  // ticked. Those are, by definition, what this company collects; step 2
+  // shows the list before anything is sent, and any can be unticked.
+  const [selected, setSelected] = useState<Set<string>>(
+    () => new Set(documentTypes.map((dt) => dt.id)),
+  );
   const [stepOneError, setStepOneError] = useState<string | null>(null);
 
   // If the server rejected a step-one field, jump back so the user sees it.
@@ -49,7 +59,10 @@ export function NewContractorForm({
   }
 
   const canContinue = useMemo(
-    () => values.business_name.trim() !== "" && values.email.trim() !== "",
+    () =>
+      cleanText(values.business_name) !== "" &&
+      isEmailShaped(cleanEmailInput(values.email)) &&
+      parsePhone(values.phone).ok,
     [values],
   );
 
@@ -64,7 +77,11 @@ export function NewContractorForm({
 
   const handleContinue = () => {
     if (!canContinue) {
-      setStepOneError("Add a business name and email address to continue.");
+      setStepOneError(
+        cleanText(values.business_name) === "" || cleanEmailInput(values.email) === ""
+          ? "Add a business name and email address to continue."
+          : "Fix the highlighted fields to continue.",
+      );
       return;
     }
     setStepOneError(null);
@@ -109,6 +126,7 @@ export function NewContractorForm({
             maxLength={120}
             value={values.business_name}
             onChange={(e) => setValues((v) => ({ ...v, business_name: e.target.value }))}
+            onBlur={() => setValues((v) => ({ ...v, business_name: cleanText(v.business_name) }))}
             className={inputClass}
           />
         </Field>
@@ -121,39 +139,34 @@ export function NewContractorForm({
             maxLength={120}
             value={values.contact_name}
             onChange={(e) => setValues((v) => ({ ...v, contact_name: e.target.value }))}
+            onBlur={() => setValues((v) => ({ ...v, contact_name: cleanText(v.contact_name) }))}
             className={inputClass}
           />
         </Field>
 
-        <Field
-          htmlFor="email"
+        <EmailField
+          id="email"
+          name="email"
           label="Email"
+          required
+          autoComplete="off"
           error={state?.fieldErrors?.email}
           hint="Where the secure upload link is sent."
-        >
-          <input
-            id="email"
-            name="email"
-            type="email"
-            required
-            value={values.email}
-            onChange={(e) => setValues((v) => ({ ...v, email: e.target.value }))}
-            className={inputClass}
-          />
-        </Field>
+          value={values.email}
+          onValueChange={(email) => setValues((v) => ({ ...v, email }))}
+        />
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field htmlFor="phone" label="Phone" error={state?.fieldErrors?.phone}>
-            <input
-              id="phone"
-              name="phone"
-              type="tel"
-              maxLength={40}
-              value={values.phone}
-              onChange={(e) => setValues((v) => ({ ...v, phone: e.target.value }))}
-              className={inputClass}
-            />
-          </Field>
+          <PhoneField
+            id="phone"
+            name="phone"
+            label="Phone"
+            autoComplete="off"
+            placeholder="0412 345 678"
+            error={state?.fieldErrors?.phone}
+            value={values.phone}
+            onValueChange={(phone) => setValues((v) => ({ ...v, phone }))}
+          />
           <Field htmlFor="trade" label="Trade" error={state?.fieldErrors?.trade}>
             <input
               id="trade"
@@ -163,6 +176,7 @@ export function NewContractorForm({
               placeholder="e.g. Electrician"
               value={values.trade}
               onChange={(e) => setValues((v) => ({ ...v, trade: e.target.value }))}
+            onBlur={() => setValues((v) => ({ ...v, trade: cleanText(v.trade) }))}
               className={inputClass}
             />
           </Field>

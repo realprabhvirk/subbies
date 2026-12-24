@@ -6,6 +6,8 @@ import { createClient } from "@/lib/supabase/server";
 import { requireManager } from "@/lib/billing/require-active";
 import { canAddDocumentType, limitMessage } from "@/lib/billing/entitlements";
 import { rpcErrorMessage, subbiesRpcCode } from "@/lib/db/rpc-errors";
+import { cleanText } from "@/lib/input/text";
+import { parseDurationMonths } from "@/lib/input/number";
 
 export interface DocumentTypeFormState {
   ok: boolean;
@@ -52,8 +54,10 @@ function validate(formData: FormData): {
   data?: { name: string; default_duration_months: number; reminder_days: number[] };
   state?: DocumentTypeFormState;
 } {
-  const name = String(formData.get("name") ?? "").trim();
-  const durationRaw = String(formData.get("default_duration_months") ?? "").trim();
+  const name = cleanText(String(formData.get("name") ?? ""));
+  // "12", "12 months", "1 year", "18m" (lib/input/number.ts); the 1-120
+  // range check below is unchanged.
+  const durationParsed = parseDurationMonths(String(formData.get("default_duration_months") ?? ""));
   const reminderRaw = String(formData.get("reminder_days") ?? "");
 
   const fieldErrors: DocumentTypeFormState["fieldErrors"] = {};
@@ -62,7 +66,7 @@ function validate(formData: FormData): {
   else if (name.length > MAX_NAME)
     fieldErrors.name = `Keep the name under ${MAX_NAME} characters.`;
 
-  const duration = Number(durationRaw);
+  const duration = durationParsed.ok && durationParsed.value !== null ? durationParsed.value : NaN;
   if (!Number.isInteger(duration) || duration < 1 || duration > MAX_DURATION_MONTHS) {
     fieldErrors.default_duration_months = `Enter a whole number of months between 1 and ${MAX_DURATION_MONTHS}.`;
   }

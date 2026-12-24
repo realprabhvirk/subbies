@@ -92,11 +92,11 @@ function Row({ projectId, r }: { projectId: string; r: RequirementView }) {
         />
         <label className="flex items-center gap-2 text-xs text-ink-muted">
           <span>Valid for at least</span>
+          {/* Text, not number: "90 days" or "12 weeks" is read by the server
+              (lib/input/number.ts) instead of being blocked by the browser. */}
           <input
-            type="number"
+            type="text"
             inputMode="numeric"
-            min={0}
-            max={3650}
             value={minDays}
             onChange={(e) => setMinDays(e.target.value)}
             onBlur={() => {
@@ -233,7 +233,7 @@ export function RequirementsManager({
               <label htmlFor="req-min" className="block text-xs font-semibold text-ink">
                 Min. days valid <span className="font-normal text-ink-muted">(optional)</span>
               </label>
-              <input id="req-min" type="number" inputMode="numeric" min={0} max={3650} value={minDays} onChange={(e) => setMinDays(e.target.value)} className={`${fieldClasses()} font-mono`} />
+              <input id="req-min" type="text" inputMode="numeric" placeholder="e.g. 90" value={minDays} onChange={(e) => setMinDays(e.target.value)} className={`${fieldClasses()} font-mono`} />
             </div>
             <Button type="button" onClick={add} disabled={!pick} pending={pending}>
               <Plus className="h-5 w-5" strokeWidth={2} aria-hidden />

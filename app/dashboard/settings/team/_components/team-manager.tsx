@@ -10,6 +10,7 @@ import { IconButton } from "@/app/components/icon-button";
 import { Alert } from "@/app/components/alert";
 import { ConfirmDialog } from "@/app/components/confirm-dialog";
 import { Field, fieldClasses } from "@/app/components/input";
+import { EmailField } from "@/app/components/smart-fields";
 import { ROLE_DESCRIPTION, ROLE_LABEL, type TeamRole } from "@/lib/team/roles";
 import { seatLine, type SeatCount } from "@/lib/team/seats";
 import {
@@ -119,20 +120,17 @@ export function TeamManager({
             <h2 className="text-base font-semibold">Invite someone</h2>
           </div>
           <form onSubmit={invite} className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_11rem_auto] sm:items-end">
-            <Field label="Email" htmlFor="invite-email">
-              <input
-                id="invite-email"
-                type="email"
-                autoComplete="off"
-                required
-                maxLength={320}
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                disabled={!canInvite}
-                className={fieldClasses()}
-                placeholder="name@company.com.au"
-              />
-            </Field>
+            <EmailField
+              id="invite-email"
+              label="Email"
+              autoComplete="off"
+              required
+              maxLength={600}
+              value={email}
+              onValueChange={setEmail}
+              disabled={!canInvite}
+              placeholder="name@company.com.au"
+            />
             <Field label="Role" htmlFor="invite-role">
               <select
                 id="invite-role"

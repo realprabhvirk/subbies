@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   FileText,
@@ -21,11 +21,14 @@ import { IconButton } from "@/app/components/icon-button";
 import { Spinner } from "@/app/components/spinner";
 import { ConfirmDialog } from "@/app/components/confirm-dialog";
 import { fieldClasses } from "@/app/components/input";
+import { DateField } from "@/app/components/smart-fields";
 import type { DocumentStatus } from "@/lib/types";
 import {
   canRevoke,
   canResendRequest,
   canEditApprovedExpiry,
+  isValidApprovalExpiry,
+  isValidCorrectedExpiry,
 } from "@/lib/document-actions-logic";
 import { canArchiveOrDelete } from "@/lib/document-lifecycle-logic";
 import {
@@ -231,20 +234,28 @@ function DocumentRow({ doc }: { doc: ReviewDocument }) {
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
   const [editingExpiry, setEditingExpiry] = useState(false);
-  const [expiry, setExpiry] = useState(
+  // Default effect: pre-filled from the document type's usual validity.
+  const [expiry, setExpiry] = useState<string | null>(
     doc.expiryDate ?? defaultExpiry(doc.defaultDurationMonths),
   );
-  const [editExpiryValue, setEditExpiryValue] = useState(doc.expiryDate ?? "");
+  const [editExpiryValue, setEditExpiryValue] = useState<string | null>(doc.expiryDate ?? null);
   const [openingFileId, setOpeningFileId] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<"archive" | "delete" | null>(null);
   const [confirmError, setConfirmError] = useState<string | null>(null);
 
-  // Optimistic view of this document. Reverts automatically to `doc` when the
-  // transition ends, so a failed action rolls back on its own.
-  const [optimisticDoc, applyOptimistic] = useOptimistic(
-    doc,
-    (current, patch: Partial<ReviewDocument>) => ({ ...current, ...patch }),
-  );
+  // No optimistic updates on this row, deliberately. Approving, revoking and
+  // correcting an expiry each change a contractor's compliance status, and
+  // showing "Approved" before the server has agreed would be showing a
+  // compliance outcome that may not exist. The buttons react at once
+  // (pending state, "Approving…"); the badge changes when it's true.
+  //
+  // `confirmed` is what the server has already said yes to, shown until the
+  // refreshed props arrive (it stops applying once `doc` changes), so the row
+  // doesn't flick back to "Awaiting review" in the gap.
+  const [confirmed, setConfirmed] = useState<{
+    patch: Partial<ReviewDocument>;
+    basedOn: ReviewDocument;
+  } | null>(null);
 
   const viewFile = (fileId: string) => {
     setError(null);
@@ -263,18 +274,20 @@ function DocumentRow({ doc }: { doc: ReviewDocument }) {
   const approve = () => {
     setError(null);
     setNotice(null);
+    if (!expiry) {
+      setError("Enter an expiry date, e.g. 3/6/2027.");
+      return;
+    }
     startTransition(async () => {
-      applyOptimistic({
-        status: "approved",
-        expiryDate: expiry,
-        expiryStatus: null,
-        isReplacement: false,
-      });
       const result = await approveDocument(doc.id, expiry);
       if (!result.ok) {
         setError(result.error ?? "Couldn't approve.");
         return;
       }
+      setConfirmed({
+        patch: { status: "approved", expiryDate: expiry, expiryStatus: null, isReplacement: false },
+        basedOn: doc,
+      });
       router.refresh();
     });
   };
@@ -299,12 +312,12 @@ function DocumentRow({ doc }: { doc: ReviewDocument }) {
     setError(null);
     setNotice(null);
     startTransition(async () => {
-      applyOptimistic({ status: "revoked" });
       const result = await revokeDocumentRequest(doc.id);
       if (!result.ok) {
         setError(result.error ?? "Couldn't revoke this request.");
         return;
       }
+      setConfirmed({ patch: { status: "revoked" }, basedOn: doc });
       router.refresh();
     });
   };
@@ -339,19 +352,23 @@ function DocumentRow({ doc }: { doc: ReviewDocument }) {
   const saveExpiry = () => {
     setError(null);
     setNotice(null);
+    if (!editExpiryValue) {
+      setError("Enter the corrected expiry date, e.g. 3/6/2027.");
+      return;
+    }
     startTransition(async () => {
-      applyOptimistic({ expiryDate: editExpiryValue, expiryStatus: null });
       const result = await updateApprovedDocumentExpiry(doc.id, editExpiryValue);
       if (!result.ok) {
         setError(result.error ?? "Couldn't update the expiry date.");
         return;
       }
+      setConfirmed({ patch: { expiryDate: editExpiryValue, expiryStatus: null }, basedOn: doc });
       setEditingExpiry(false);
       router.refresh();
     });
   };
 
-  const view = optimisticDoc;
+  const view = confirmed && confirmed.basedOn === doc ? { ...doc, ...confirmed.patch } : doc;
 
   return (
     <li className="relative px-card py-4 sm:px-6">
@@ -412,7 +429,7 @@ function DocumentRow({ doc }: { doc: ReviewDocument }) {
             onRevoke={revoke}
             onResend={resend}
             onEditExpiry={() => {
-              setEditExpiryValue(view.expiryDate ?? "");
+              setEditExpiryValue(view.expiryDate ?? null);
               setEditingExpiry(true);
             }}
             onArchive={() => {
@@ -451,33 +468,31 @@ function DocumentRow({ doc }: { doc: ReviewDocument }) {
       )}
 
       {editingExpiry && (
-        <div className="mt-4 flex flex-wrap items-end gap-3 rounded-md border border-line-strong bg-surface-muted/60 p-3 sm:p-4">
-          <div className="space-y-1.5">
-            <label
-              htmlFor={`edit-expiry-${doc.id}`}
-              className="label-caps block text-ink-muted"
+        <div className="mt-4 flex flex-wrap items-start gap-3 rounded-md border border-line-strong bg-surface-muted/60 p-3 sm:p-4">
+          <DateField
+            id={`edit-expiry-${doc.id}`}
+            label="New expiry date"
+            value={editExpiryValue}
+            onValueChange={setEditExpiryValue}
+            validate={(iso) => {
+              const v = isValidCorrectedExpiry(iso);
+              return v.ok ? null : v.error ?? null;
+            }}
+            className="w-48"
+          />
+          <div className="flex flex-wrap gap-3 sm:mt-[26px]">
+            <Button type="button" onClick={saveExpiry} pending={pending}>
+              {pending ? "Saving…" : "Save"}
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setEditingExpiry(false)}
+              disabled={pending}
             >
-              New expiry date
-            </label>
-            <input
-              id={`edit-expiry-${doc.id}`}
-              type="date"
-              value={editExpiryValue}
-              onChange={(e) => setEditExpiryValue(e.target.value)}
-              className={fieldClasses(false, "w-44 font-mono")}
-            />
+              Cancel
+            </Button>
           </div>
-          <Button type="button" onClick={saveExpiry} pending={pending}>
-            Save
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => setEditingExpiry(false)}
-            disabled={pending}
-          >
-            Cancel
-          </Button>
           <p className="w-full text-xs text-ink-muted">
             This only corrects the recorded date — it doesn&apos;t touch the
             uploaded file. To replace the file itself, reject the document so
@@ -489,37 +504,35 @@ function DocumentRow({ doc }: { doc: ReviewDocument }) {
       {view.status === "uploaded" && !rejecting && (
         // The decision bar: tinted in the "awaiting review" hue so it reads
         // as the thing waiting on you, not a disabled grey well.
-        <div className="mt-4 flex flex-wrap items-end gap-3 rounded-md border border-review-line bg-review-bg/40 p-3 sm:p-4">
+        <div className="mt-4 flex flex-wrap items-start gap-3 rounded-md border border-review-line bg-review-bg/40 p-3 sm:p-4">
           <p className="label-caps w-full text-review">Your review</p>
-          <div className="space-y-1.5">
-            <label
-              htmlFor={`expiry-${doc.id}`}
-              className="block text-xs font-semibold text-ink"
+          <DateField
+            id={`expiry-${doc.id}`}
+            label="Expiry date"
+            value={expiry}
+            onValueChange={setExpiry}
+            min={toISODate(new Date())}
+            validate={(iso) => {
+              const v = isValidApprovalExpiry(iso);
+              return v.ok ? null : v.error ?? null;
+            }}
+            className="w-48"
+          />
+          <div className="flex flex-wrap gap-3 sm:mt-[26px]">
+            <Button type="button" onClick={approve} pending={pending}>
+              {!pending && <Check className="h-4 w-4" strokeWidth={2} aria-hidden />}
+              {pending ? "Approving…" : "Approve"}
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setRejecting(true)}
+              disabled={pending}
             >
-              Expiry date
-            </label>
-            <input
-              id={`expiry-${doc.id}`}
-              type="date"
-              value={expiry}
-              min={toISODate(new Date())}
-              onChange={(e) => setExpiry(e.target.value)}
-              className={fieldClasses(false, "w-44 font-mono")}
-            />
+              <X className="h-4 w-4" strokeWidth={2} aria-hidden />
+              Reject
+            </Button>
           </div>
-          <Button type="button" onClick={approve} pending={pending}>
-            <Check className="h-4 w-4" strokeWidth={2} aria-hidden />
-            {pending ? "Approving…" : "Approve"}
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => setRejecting(true)}
-            disabled={pending}
-          >
-            <X className="h-4 w-4" strokeWidth={2} aria-hidden />
-            Reject
-          </Button>
         </div>
       )}
 

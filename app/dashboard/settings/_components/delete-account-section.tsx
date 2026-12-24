@@ -140,9 +140,11 @@ export function DeleteAccountSection({
             inputMode="numeric"
             autoComplete="one-time-code"
             required
-            maxLength={6}
+            // No maxLength: the browser would cut a pasted "123 456" or
+            // "Your code: 123456" to six characters BEFORE the digits are
+            // pulled out. Digits are extracted, then capped at six.
             value={code}
-            onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+            onChange={(e) => setCode(e.target.value.normalize("NFKC").replace(/\D/g, "").slice(0, 6))}
             placeholder="000000"
             className={fieldClasses(
               false,

@@ -6,6 +6,10 @@
  */
 
 import { isEmailShaped } from "./security/email-shape.ts";
+import { stripAbnInput } from "./input/abn.ts";
+import { cleanText } from "./input/text.ts";
+import { cleanEmailInput } from "./input/email.ts";
+import { parsePhone } from "./input/phone.ts";
 
 // --- upload-link expiry -----------------------------------------------------
 
@@ -122,14 +126,15 @@ export type AbnResult =
   | { ok: false; error: string };
 
 /**
- * An ABN is 11 digits; spaces are allowed while typing and stripped on save.
+ * An ABN is 11 digits. Separators (spaces, dashes, dots) and a pasted "ABN"
+ * label are stripped on save (lib/input/abn.ts); any other character fails.
  * Empty is valid and stored as null — the field is optional, and every
  * existing contractor has none. Deliberately NOT the ATO's weighted checksum:
  * the requirement is "11 digits", and a checksum would reject real numbers
  * someone mistyped by one digit with no way to say "I know, save it anyway".
  */
 export function normalizeAbn(raw: string): AbnResult {
-  const compact = raw.replace(/\s+/g, "");
+  const compact = stripAbnInput(String(raw ?? ""));
   if (compact === "") return { ok: true, value: null };
   if (!/^\d{11}$/.test(compact)) {
     return { ok: false, error: "An ABN is 11 digits, e.g. 12 345 678 901." };
@@ -184,11 +189,24 @@ export type ContractorDetailsResult =
  */
 export function validateContractorDetails(
   input: ContractorDetailsInput,
+  options: {
+    /**
+     * The phone as stored now. A number saved before canonical storage (free
+     * text like "ask for Jo") can't be parsed; submitted unchanged, it's kept
+     * as it is rather than blocking a save of the other fields.
+     */
+    savedPhone?: string | null;
+  } = {},
 ): ContractorDetailsResult {
-  const businessName = String(input.businessName ?? "").trim();
-  const contactName = String(input.contactName ?? "").trim();
-  const email = String(input.email ?? "").trim().toLowerCase();
-  const phone = String(input.phone ?? "").trim();
+  // Normalise first (lib/input/*), then the same checks as always.
+  const businessName = cleanText(input.businessName);
+  const contactName = cleanText(input.contactName);
+  const email = cleanEmailInput(input.email);
+  const rawPhone = String(input.phone ?? "").trim();
+  const savedPhone = options.savedPhone?.trim() ?? "";
+  const keepLegacyPhone = savedPhone !== "" && rawPhone === savedPhone;
+  const phoneResult = keepLegacyPhone ? null : parsePhone(rawPhone);
+  const phone = keepLegacyPhone ? savedPhone : phoneResult?.ok ? phoneResult.value ?? "" : "";
 
   const fieldErrors: ContractorDetailsFieldErrors = {};
 
@@ -200,7 +218,8 @@ export function validateContractorDetails(
   if (!email) fieldErrors.email = "Enter an email address.";
   else if (!isEmailShaped(email)) fieldErrors.email = "Enter a valid email address.";
 
-  if (phone.length > 40) fieldErrors.phone = "Keep this under 40 characters.";
+  if (phoneResult && !phoneResult.ok) fieldErrors.phone = phoneResult.error;
+  else if (phone.length > 40) fieldErrors.phone = "Keep this under 40 characters.";
 
   const abn = normalizeAbn(String(input.abn ?? ""));
   if (!abn.ok) fieldErrors.abn = abn.error;
@@ -226,13 +245,18 @@ export function detailsChanged(
   current: ContractorDetailsInput,
   saved: ContractorDetailsInput,
 ): boolean {
-  const norm = (v: string) => v.trim();
-  const abnDigits = (v: string) => v.replace(/\s+/g, "");
+  // Compared as they'd be stored, so re-spacing a phone number or ABN, or
+  // retyping an email in capitals, isn't an "unsaved change".
+  const phone = (v: string) => {
+    const p = parsePhone(v);
+    return p.ok ? p.value ?? "" : v.trim();
+  };
+  const abn = (v: string) => stripAbnInput(v);
   return (
-    norm(current.businessName) !== norm(saved.businessName) ||
-    norm(current.contactName) !== norm(saved.contactName) ||
-    norm(current.email).toLowerCase() !== norm(saved.email).toLowerCase() ||
-    norm(current.phone) !== norm(saved.phone) ||
-    abnDigits(current.abn) !== abnDigits(saved.abn)
+    cleanText(current.businessName) !== cleanText(saved.businessName) ||
+    cleanText(current.contactName) !== cleanText(saved.contactName) ||
+    cleanEmailInput(current.email) !== cleanEmailInput(saved.email) ||
+    phone(current.phone) !== phone(saved.phone) ||
+    abn(current.abn) !== abn(saved.abn)
   );
 }

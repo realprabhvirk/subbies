@@ -8,6 +8,8 @@
  * exactly, so the client never accepts something the server would reject.
  */
 
+import { parseDayCount } from "../input/number.ts";
+
 export const MAX_REMINDER_DAY = 3650;
 export const MAX_REMINDERS = 10;
 
@@ -54,12 +56,14 @@ export type AddDayResult =
  * text input would hold — untrimmed, possibly empty, possibly not a number.
  */
 export function addDay(days: readonly number[], raw: string): AddDayResult {
-  const trimmed = raw.trim();
-  if (!trimmed) return { ok: false, error: "" }; // nothing typed — not an error, just nothing to do
+  // "45", "45 days", "6 weeks", "1,000" (lib/input/number.ts). The limits
+  // below are unchanged.
+  const parsed = parseDayCount(raw);
+  if (parsed.ok && parsed.value === null) return { ok: false, error: "" }; // nothing typed — not an error, just nothing to do
 
-  const n = Number(trimmed);
+  const n = parsed.ok && parsed.value !== null ? parsed.value : NaN;
   if (!Number.isInteger(n) || n <= 0) {
-    return { ok: false, error: "Whole numbers only, e.g. 45." };
+    return { ok: false, error: "Whole days or weeks, e.g. 45 or 6 weeks." };
   }
   if (n > MAX_REMINDER_DAY) {
     return { ok: false, error: `Use ${MAX_REMINDER_DAY} or fewer.` };

@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 
 import { createClient } from "@/lib/supabase/server";
 import { requireManager } from "@/lib/billing/require-active";
+import { cleanText } from "@/lib/input/text";
+import { parsePhone } from "@/lib/input/phone";
 
 export interface CompanyProfileState {
   ok: boolean;
@@ -19,15 +21,21 @@ export async function updateCompanyProfile(
   if (!access.ok) return { ok: false, error: access.error };
   const company = access.company;
 
-  const name = String(formData.get("name") ?? "").trim();
-  const address = String(formData.get("address") ?? "").trim();
-  const phone = String(formData.get("phone") ?? "").trim();
+  // Normalised before the same checks as always (lib/input/*).
+  const name = cleanText(String(formData.get("name") ?? ""));
+  const address = cleanText(String(formData.get("address") ?? ""));
+  const rawPhone = String(formData.get("phone") ?? "").trim();
+  // A number saved before canonical storage, submitted unchanged, is kept.
+  const keepLegacyPhone = Boolean(company.phone) && rawPhone === company.phone!.trim();
+  const phoneResult = keepLegacyPhone ? null : parsePhone(rawPhone);
+  const phone = keepLegacyPhone ? company.phone!.trim() : phoneResult?.ok ? phoneResult.value ?? "" : "";
 
   const fieldErrors: CompanyProfileState["fieldErrors"] = {};
   if (!name) fieldErrors.name = "Company name is required.";
   else if (name.length > 120) fieldErrors.name = "Keep it under 120 characters.";
   if (address.length > 250) fieldErrors.address = "Keep it under 250 characters.";
-  if (phone.length > 40) fieldErrors.phone = "Keep it under 40 characters.";
+  if (phoneResult && !phoneResult.ok) fieldErrors.phone = phoneResult.error;
+  else if (phone.length > 40) fieldErrors.phone = "Keep it under 40 characters.";
 
   if (Object.keys(fieldErrors).length > 0) return { ok: false, fieldErrors };
 

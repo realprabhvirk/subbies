@@ -8,6 +8,7 @@ import { Alert } from "@/app/components/alert";
 import { SignOutButton } from "@/app/dashboard/_components/sign-out-button";
 import { getCompanyContext, getUser } from "@/lib/supabase/dal";
 import { isInviteToken } from "@/lib/team/tokens";
+import { cleanPastedToken } from "@/lib/input/token";
 import { loadInviteByToken } from "@/lib/team/invite-lookup";
 import { ROLE_LABEL } from "@/lib/team/roles";
 import { AcceptInvite } from "./_components/accept-invite";
@@ -28,7 +29,9 @@ function Problem({ title, children }: { title: string; children: React.ReactNode
 }
 
 export default async function InvitePage(props: PageProps<"/invite/[token]">) {
-  const { token } = await props.params;
+  // A link copied with a trailing "." or ")" still works: the wrapping is
+  // peeled off, then the token must match exactly as before.
+  const token = cleanPastedToken((await props.params).token);
   if (!isInviteToken(token)) {
     return <Problem title="This invite link isn't valid">Check you copied the whole link, or ask for a new invite.</Problem>;
   }

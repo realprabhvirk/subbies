@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { createClient } from "@/lib/supabase/server";
 import { getCompany, requireUser } from "@/lib/supabase/dal";
+import { cleanText } from "@/lib/input/text";
 import { requireActiveCompany } from "@/lib/billing/require-active";
 import { MAX_COMPANY_NAME } from "@/lib/auth/signup-logic";
 
@@ -31,7 +32,7 @@ export async function completeAccountSetup(
   const existing = await getCompany();
   if (existing) return { ok: true };
 
-  const name = String(formData.get("name") ?? "").trim();
+  const name = cleanText(String(formData.get("name") ?? ""));
   if (!name) return { ok: false, error: "Enter your company name." };
   if (name.length > MAX_COMPANY_NAME) {
     return { ok: false, error: `Keep it under ${MAX_COMPANY_NAME} characters.` };

@@ -13,6 +13,8 @@ import { TERMS_VERSION } from "@/lib/legal/terms";
 import { AuthHeading } from "@/app/components/auth-heading";
 import { Button } from "@/app/components/button";
 import { fieldClasses } from "@/app/components/input";
+import { EmailField } from "@/app/components/smart-fields";
+import { cleanText } from "@/lib/input/text";
 import { PasswordField } from "@/app/components/password-field";
 
 export default function SignupPage() {
@@ -68,7 +70,7 @@ export default function SignupPage() {
       // unique constraint on auth.users.email is what blocks the second one —
       // a real database-level guarantee, not just an app-layer check.
       const normalizedEmail = normalizeEmail(email);
-      const trimmedCompanyName = companyName.trim();
+      const trimmedCompanyName = cleanText(companyName);
 
       const { data: authData, error: authError } = await supabase.auth.signUp({
         email: normalizedEmail,
@@ -207,24 +209,19 @@ export default function SignupPage() {
                 required
                 value={companyName}
                 onChange={(e) => setCompanyName(e.target.value)}
+                onBlur={() => setCompanyName((v) => cleanText(v))}
                 className={fieldClasses(false, "", "lg")}
               />
             </div>
 
-            <div className="space-y-1.5">
-              <label htmlFor="email" className="block text-sm font-semibold">
-                Email
-              </label>
-              <input
-                id="email"
-                type="email"
-                autoComplete="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className={fieldClasses(false, "", "lg")}
-              />
-            </div>
+            <EmailField
+              id="email"
+              label="Email"
+              fieldSize="lg"
+              required
+              value={email}
+              onValueChange={setEmail}
+            />
 
             <div className="space-y-1.5">
               <label htmlFor="password" className="block text-sm font-semibold">
@@ -239,7 +236,17 @@ export default function SignupPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
-              <p className="text-xs text-ink-muted">At least {MIN_PASSWORD_LENGTH} characters.</p>
+              {/* Inline, as it's typed: how far from the minimum, then a tick. */}
+              <p
+                className={`text-xs ${password.length >= MIN_PASSWORD_LENGTH ? "font-medium text-approved" : "text-ink-muted"}`}
+                aria-live="polite"
+              >
+                {password.length === 0
+                  ? `At least ${MIN_PASSWORD_LENGTH} characters.`
+                  : password.length < MIN_PASSWORD_LENGTH
+                    ? `At least ${MIN_PASSWORD_LENGTH} characters: ${MIN_PASSWORD_LENGTH - password.length} to go.`
+                    : "✓ Long enough."}
+              </p>
             </div>
 
             {error && (

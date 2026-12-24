@@ -38,7 +38,10 @@ export function ReportButton({
   /** Static map URL (public token) when the project has a location. */
   mapUrl?: string | null;
 }) {
-  const [pending, setPending] = useState(false);
+  // Labor illusion, honestly: each label is a real step this function is in
+  // the middle of, in order. No made-up counter, no fake percentage.
+  const [step, setStep] = useState<null | "map" | "build" | "download">(null);
+  const pending = step !== null;
   const [error, setError] = useState<string | null>(null);
   const [showPrompt, setShowPrompt] = useState(false);
   const titleId = useId();
@@ -60,18 +63,20 @@ export function ReportButton({
   }
 
   const download = async () => {
-    setPending(true);
     setError(null);
     try {
       const form = new FormData();
+      if (mapUrl) setStep("map");
       const map = mapUrl ? await fetchMapImage(mapUrl) : null;
       if (map) form.append("map", map, "map.png");
+      setStep("build");
       const res = await fetch(`/api/projects/${projectId}/report`, { method: "POST", body: form });
       if (!res.ok) {
         const body = await res.json().catch(() => null);
         setError(body?.error ?? "Couldn't create the report. Try again.");
         return;
       }
+      setStep("download");
       const blob = await res.blob();
       const name = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") ?? "")?.[1] ?? "compliance-report.pdf";
       const url = URL.createObjectURL(blob);
@@ -85,15 +90,23 @@ export function ReportButton({
     } catch {
       setError("Couldn't create the report. Check your connection and try again.");
     } finally {
-      setPending(false);
+      setStep(null);
     }
   };
 
   return (
     <span className="inline-flex flex-col items-end gap-1">
       <Button type="button" variant="secondary" onClick={download} pending={pending}>
-        <FileDown className="h-4 w-4" strokeWidth={2.25} aria-hidden />
-        Download PDF
+        {!pending && <FileDown className="h-4 w-4" strokeWidth={2.25} aria-hidden />}
+        <span aria-live="polite">
+          {step === "map"
+            ? "Adding site map…"
+            : step === "build"
+              ? "Building report…"
+              : step === "download"
+                ? "Downloading…"
+                : "Download PDF"}
+        </span>
       </Button>
       {error && <span role="alert" className="max-w-64 text-right text-xs text-expired">{error}</span>}
     </span>

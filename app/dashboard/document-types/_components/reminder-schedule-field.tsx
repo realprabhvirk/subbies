@@ -129,17 +129,16 @@ export function ReminderScheduleField({
 
         {adding ? (
           <input
-            type="number"
+            type="text"
             inputMode="numeric"
-            min={1}
             autoFocus
             value={addValue}
             onChange={(e) => setAddValue(e.target.value)}
             onKeyDown={handleAddKeyDown}
             onBlur={handleAddBlur}
-            placeholder="Days"
+            placeholder="e.g. 45"
             aria-label="New reminder, days before expiry"
-            className="h-8 w-20 rounded-sm border border-field-line bg-surface px-2 font-mono text-xs outline-none focus:border-brand"
+            className="h-8 w-24 rounded-sm border border-field-line bg-surface px-2 font-mono text-xs outline-none focus:border-brand"
           />
         ) : (
           <button

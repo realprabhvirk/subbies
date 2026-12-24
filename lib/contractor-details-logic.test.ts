@@ -30,9 +30,14 @@ test("an empty ABN is valid and stored as null (the field is optional)", () => {
 });
 
 test("too few, too many, or non-digit ABNs are rejected", () => {
-  for (const bad of ["1234567890", "123456789012", "12 345 678 90A", "12-345-678-901", "abcdefghijk"]) {
+  for (const bad of ["1234567890", "123456789012", "12 345 678 90A", "12_345_678_901", "abcdefghijk"]) {
     assert.equal(normalizeAbn(bad).ok, false, `expected "${bad}" to be rejected`);
   }
+});
+
+test("dashes and dots are separators too, like spaces (lib/input/abn.ts)", () => {
+  assert.deepEqual(normalizeAbn("12-345-678-901"), { ok: true, value: "12345678901" });
+  assert.deepEqual(normalizeAbn("ABN 12.345.678.901"), { ok: true, value: "12345678901" });
 });
 
 test("formatAbn groups 11 digits and passes anything else through", () => {
@@ -58,7 +63,7 @@ const valid: ContractorDetailsInput = {
   abn: "12 345 678 901",
 };
 
-test("a valid edit is normalised: trimmed, email lowercased, ABN stripped", () => {
+test("a valid edit is normalised: trimmed, email lowercased, phone canonical, ABN stripped", () => {
   const r = validateContractorDetails({ ...valid, businessName: "  Northside Electrical  " });
   assert.ok(r.ok);
   if (r.ok) {
@@ -66,7 +71,7 @@ test("a valid edit is normalised: trimmed, email lowercased, ABN stripped", () =
       business_name: "Northside Electrical",
       contact_name: "Sam Lee",
       email: "sam@northside.example",
-      phone: "0400 000 000",
+      phone: "+61400000000", // stored E.164, shown as 0400 000 000 (lib/input/phone.ts)
       abn: "12345678901",
     });
   }

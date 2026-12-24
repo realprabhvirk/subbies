@@ -11,6 +11,7 @@ import { SectionCard } from "@/app/components/section-card";
 import { buildContractorActivity } from "@/lib/contractor-activity";
 import { groupFilesByDocument, type GroupedFile } from "@/lib/document-files-logic";
 import { formatAbn, isMissingColumnError } from "@/lib/contractor-details-logic";
+import { formatPhone } from "@/lib/input/phone";
 import { describeExpiry, daysUntilExpiry } from "@/lib/reminders/expiry-logic";
 import { complianceToday } from "@/lib/time/compliance-today";
 import { arrangeDocuments, describeRequirement } from "@/lib/document-lifecycle-logic";
@@ -331,7 +332,7 @@ export default async function ContractorDetailPage(
   const meta = [
     contractor.trade ? { icon: Briefcase, text: contractor.trade } : null,
     { icon: Mail, text: contractor.email },
-    contractor.phone ? { icon: Phone, text: contractor.phone, mono: true } : null,
+    contractor.phone ? { icon: Phone, text: formatPhone(contractor.phone), mono: true } : null,
     contractor.abn
       ? { icon: Hash, label: "ABN", text: formatAbn(contractor.abn), mono: true }
       : null,
@@ -444,7 +445,7 @@ export default async function ContractorDetailPage(
             businessName: contractor.business_name,
             contactName: contractor.contact_name ?? "",
             email: contractor.email,
-            phone: contractor.phone ?? "",
+            phone: formatPhone(contractor.phone),
             abn: formatAbn(contractor.abn),
           }}
           archived={Boolean(archivedAt)}
