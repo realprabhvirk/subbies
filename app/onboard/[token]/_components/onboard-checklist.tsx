@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
+import { unstable_rethrow } from "next/navigation";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Upload, FileText, X, UploadCloud } from "lucide-react";
@@ -16,6 +17,9 @@ import {
   isAllowedMimeType,
 } from "@/lib/storage-constants";
 import { canSubmitDocument, cleanFileName, validateStagedBatch } from "@/lib/document-actions-logic";
+import { actionFailureMessage, classifyActionFailure } from "@/lib/network/action-failure";
+import { fileFingerprint } from "@/lib/uploads/retry-logic";
+import { useLeaveGuard, useOnline } from "@/app/components/use-form-draft";
 import type { OnboardingChecklistItem } from "@/lib/onboarding";
 import {
   requestDocumentUpload,
@@ -26,7 +30,12 @@ import {
 type ItemState =
   | { phase: "idle" }
   | { phase: "submitting"; doneCount: number; total: number }
+  /** Every file is in Storage; the one confirm call is running. */
+  | { phase: "saving"; total: number }
   | { phase: "error"; message: string };
+
+/** Shown whenever a submit stops part-way: the picked files are still staged. */
+const FILES_KEPT = "Your files are still attached";
 
 /**
  * Files the contractor has picked for one document requirement but hasn't
@@ -58,7 +67,22 @@ export function OnboardChecklist({
   const [agreed, setAgreed] = useState(false);
   const [justSubmitted, setJustSubmitted] = useState<JustSubmitted>({});
   const [, startRefresh] = useTransition();
+  const online = useOnline();
   const anyStageable = items.some((item) => canSubmitDocument(item.status));
+
+  /**
+   * Files of a batch that already reached Storage, per requirement, keyed by
+   * a fingerprint of the picked File. A retry after a dropped connection
+   * sends only what's missing, and re-confirms the same paths (which the
+   * server recognises as a replay), so nothing is stored or recorded twice.
+   */
+  const uploadedRef = useRef<Record<string, Map<string, { path: string; fileName: string }>>>({});
+
+  // Closing or reloading the tab mid-upload, or with picked files not yet
+  // sent, asks first.
+  const busy = Object.values(states).some((s) => s.phase === "submitting" || s.phase === "saving");
+  const anyStaged = Object.values(staged).some((files) => files.length > 0);
+  useLeaveGuard(busy || anyStaged);
 
   const setItemState = (id: string, state: ItemState) =>
     setStates((prev) => ({ ...prev, [id]: state }));
@@ -80,6 +104,8 @@ export function OnboardChecklist({
   };
 
   const removeStagedFile = (itemId: string, index: number) => {
+    const file = staged[itemId]?.[index];
+    if (file) uploadedRef.current[itemId]?.delete(fileFingerprint(file));
     setStaged((prev) => ({
       ...prev,
       [itemId]: (prev[itemId] ?? []).filter((_, i) => i !== index),
@@ -90,67 +116,95 @@ export function OnboardChecklist({
     const files = staged[itemId] ?? [];
     if (files.length === 0) return;
 
-    setItemState(itemId, { phase: "submitting", doneCount: 0, total: files.length });
-    const supabase = createClient();
-    const uploaded: { path: string; fileName: string }[] = [];
-
-    for (const file of files) {
-      const type = file.type || "";
-      const requested = await requestDocumentUpload(
-        token,
-        itemId,
-        { name: file.name, type, size: file.size },
-        agreed,
-      );
-      if (!requested.ok) {
-        setItemState(itemId, { phase: "error", message: requested.error });
-        return;
-      }
-
-      const { error: uploadError } = await supabase.storage
-        .from(CONTRACTOR_DOCS_BUCKET)
-        .uploadToSignedUrl(requested.path, requested.uploadToken, file, {
-          contentType: type,
-        });
-      if (uploadError) {
-        setItemState(itemId, {
-          phase: "error",
-          message: "The upload didn't complete. Check your connection and try again.",
-        });
-        return;
-      }
-
-      uploaded.push({ path: requested.path, fileName: cleanFileName(file.name) });
-      setItemState(itemId, {
-        phase: "submitting",
-        doneCount: uploaded.length,
-        total: files.length,
-      });
-    }
-
-    const confirmed = await submitStagedDocuments(token, itemId, uploaded, agreed);
-    if (!confirmed.ok) {
-      setItemState(itemId, {
-        phase: "error",
-        message: confirmed.error ?? "Couldn't save the upload.",
-      });
+    if (!navigator.onLine) {
+      setItemState(itemId, { phase: "error", message: actionFailureMessage("offline", FILES_KEPT) });
       return;
     }
 
-    setJustSubmitted((prev) => ({
-      ...prev,
-      [itemId]: { fileNames: uploaded.map((u) => u.fileName), basedOn: items },
-    }));
-    setStaged((prev) => ({ ...prev, [itemId]: [] }));
-    setItemState(itemId, { phase: "idle" });
-    startRefresh(() => router.refresh());
+    const done = (uploadedRef.current[itemId] ??= new Map());
+    const progress = () => files.filter((f) => done.has(fileFingerprint(f))).length;
+    setItemState(itemId, { phase: "submitting", doneCount: progress(), total: files.length });
+
+    try {
+      const supabase = createClient();
+
+      for (const file of files) {
+        const fp = fileFingerprint(file);
+        // Already in Storage from an attempt that was cut short.
+        if (done.has(fp)) continue;
+
+        const type = file.type || "";
+        const requested = await requestDocumentUpload(
+          token,
+          itemId,
+          { name: file.name, type, size: file.size },
+          agreed,
+        );
+        if (!requested.ok) {
+          setItemState(itemId, { phase: "error", message: requested.error });
+          return;
+        }
+
+        const { error: uploadError } = await supabase.storage
+          .from(CONTRACTOR_DOCS_BUCKET)
+          .uploadToSignedUrl(requested.path, requested.uploadToken, file, {
+            contentType: type,
+          });
+        if (uploadError) {
+          setItemState(itemId, {
+            phase: "error",
+            message: navigator.onLine
+              ? `The upload didn't complete. ${FILES_KEPT}: check your connection and press Submit again.`
+              : actionFailureMessage("offline", FILES_KEPT),
+          });
+          return;
+        }
+
+        done.set(fp, { path: requested.path, fileName: cleanFileName(file.name) });
+        setItemState(itemId, { phase: "submitting", doneCount: progress(), total: files.length });
+      }
+
+      // In the order they were picked, whichever attempt sent them.
+      const uploaded = files.map((f) => done.get(fileFingerprint(f))!);
+      setItemState(itemId, { phase: "saving", total: files.length });
+
+      const confirmed = await submitStagedDocuments(token, itemId, uploaded, agreed);
+      if (!confirmed.ok) {
+        // A refused file was deleted server-side; send them all fresh next time.
+        done.clear();
+        setItemState(itemId, {
+          phase: "error",
+          message: confirmed.error ?? "Couldn't save the upload.",
+        });
+        return;
+      }
+
+      done.clear();
+      setJustSubmitted((prev) => ({
+        ...prev,
+        [itemId]: { fileNames: uploaded.map((u) => u.fileName), basedOn: items },
+      }));
+      setStaged((prev) => ({ ...prev, [itemId]: [] }));
+      setItemState(itemId, { phase: "idle" });
+      startRefresh(() => router.refresh());
+    } catch (error) {
+      // The call itself never came back (signal dropped, app backgrounded,
+      // page outlived a deploy). Nothing is lost: the files stay staged, and
+      // whatever already reached Storage isn't sent again.
+      unstable_rethrow(error);
+      console.error("onboard submit did not complete", error);
+      setItemState(itemId, {
+        phase: "error",
+        message: actionFailureMessage(classifyActionFailure(error, navigator.onLine), FILES_KEPT),
+      });
+    }
   };
 
   const viewFile = async (fileId: string) => {
     setOpeningFileId(fileId);
-    const result = await getSubmittedFileUrl(token, fileId);
+    const result = await getSubmittedFileUrl(token, fileId).catch(() => null);
     setOpeningFileId(null);
-    if (result.ok && result.url) {
+    if (result?.ok && result.url) {
       window.open(result.url, "_blank", "noopener,noreferrer");
     }
   };
@@ -183,6 +237,12 @@ export function OnboardChecklist({
         </label>
       )}
 
+      {!online && anyStageable && (
+        <p role="status" className="mt-4 rounded-md border border-attention-line bg-attention-bg/70 px-4 py-3 text-sm text-attention">
+          You&rsquo;re offline. You can still pick files; submit them once you&rsquo;re back online.
+        </p>
+      )}
+
       <ol className="mt-4 space-y-3">
         {items.map((item, index) => {
           const state = states[item.id] ?? { phase: "idle" };
@@ -192,7 +252,7 @@ export function OnboardChecklist({
           const optimistic = pending && pending.basedOn === items ? pending : null;
           const status = optimistic ? "uploaded" : item.status;
           const canStage = canSubmitDocument(status);
-          const submitting = state.phase === "submitting";
+          const submitting = state.phase === "submitting" || state.phase === "saving";
           const needsAction = status === "requested" || status === "rejected";
 
           return (
@@ -324,7 +384,9 @@ export function OnboardChecklist({
                       )}
                       {state.phase === "submitting"
                         ? `Uploading ${Math.min(state.doneCount + 1, state.total)} of ${state.total}…`
-                        : `Submit ${stagedFiles.length === 1 ? "file" : `${stagedFiles.length} files`}`}
+                        : state.phase === "saving"
+                          ? "Saving…"
+                          : `Submit ${stagedFiles.length === 1 ? "file" : `${stagedFiles.length} files`}`}
                     </Button>
                   )}
 

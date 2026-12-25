@@ -39,6 +39,7 @@ import { SIGNATURE_HEAD_BYTES, signatureMatchesDeclared } from "@/lib/document-s
 import { checkRateLimit, RATE_LIMITS } from "@/lib/rate-limit";
 import { companyHasAccess } from "@/lib/billing/require-active";
 import { classifySubmissionError } from "@/lib/save-error-logic";
+import { isReplayOfRegisteredBatch } from "@/lib/uploads/retry-logic";
 import { TERMS_VERSION } from "@/lib/legal/terms";
 import { PRIVACY_VERSION } from "@/lib/legal/privacy";
 import type { DocumentStatus } from "@/lib/types";
@@ -274,6 +275,43 @@ export async function submitStagedDocuments(
 
   const expectedPrefix = `${resolved.companyId}/${resolved.contractorId}/${doc.id}/`;
 
+  // L4: a path that's already registered (on this document or any other)
+  // can't be submitted again. Re-registering one would let the replace step
+  // below delete the very file being submitted, or point two documents at
+  // one object.
+  //
+  // Checked before the per-file work below, because of one real-life case:
+  // the previous confirm *succeeded* but its answer never reached the phone
+  // (app backgrounded, signal dropped), so the contractor presses Submit
+  // again with the exact same paths. That's a replay of something already
+  // done: answer "done" and create nothing (lib/uploads/retry-logic.ts).
+  const { data: alreadyRegistered, error: registeredError } = await createAdminClient()
+    .from("contractor_document_files")
+    .select("file_path, contractor_document_id")
+    .in("file_path", files.map((f) => f.path));
+  if (registeredError) {
+    const classified = classifySubmissionError(registeredError);
+    console.error("submitStagedDocuments: registered path check failed", {
+      code: registeredError.code,
+      category: classified.category,
+    });
+    return { ok: false, error: classified.message };
+  }
+  if ((alreadyRegistered ?? []).length > 0) {
+    if (
+      doc.status === "uploaded" &&
+      isReplayOfRegisteredBatch(
+        files.map((f) => f.path),
+        (alreadyRegistered ?? []) as { file_path: string; contractor_document_id: string }[],
+        doc.id,
+      )
+    ) {
+      revalidatePath(`/onboard/${token}`);
+      return { ok: true };
+    }
+    return { ok: false, error: "One of those files was already submitted. Upload it again and resubmit." };
+  }
+
   // Verify every file against its real stored object before touching the
   // database — the same defense the single-file flow always applied,
   // repeated per file. Any one bad file fails the whole batch: a partial
@@ -339,26 +377,6 @@ export async function submitStagedDocuments(
   }
 
   const admin = createAdminClient();
-
-  // L4: a path that's already registered (on this document or any other)
-  // can't be submitted again. Re-registering one would let the replace step
-  // below delete the very file being submitted, or point two documents at
-  // one object.
-  const { data: alreadyRegistered, error: registeredError } = await admin
-    .from("contractor_document_files")
-    .select("file_path")
-    .in("file_path", files.map((f) => f.path));
-  if (registeredError) {
-    const classified = classifySubmissionError(registeredError);
-    console.error("submitStagedDocuments: registered path check failed", {
-      code: registeredError.code,
-      category: classified.category,
-    });
-    return { ok: false, error: classified.message };
-  }
-  if ((alreadyRegistered ?? []).length > 0) {
-    return { ok: false, error: "One of those files was already submitted. Upload it again and resubmit." };
-  }
 
   // Replace whatever was there before.
   //

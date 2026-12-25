@@ -35,6 +35,18 @@ export default async function BillingReturnPage(
     redirect("/dashboard/settings?tab=billing&checkout=success");
   }
 
+  // Stripe sent them back as *paid*, but neither the reconcile above nor the
+  // webhook has the subscription yet (Stripe slow, or the reconcile call
+  // dropped). Never call that "cancelled": say it's being confirmed, and
+  // don't invite a second payment.
+  if (!cancelled) {
+    redirect(
+      entitlement.needsOnboarding
+        ? "/onboarding?checkout=processing"
+        : "/dashboard/settings?tab=billing&checkout=processing",
+    );
+  }
+
   // Checkout was abandoned before onboarding completed. The settings page would
   // immediately bounce them to /onboarding by the dashboard layout's gate and
   // swallow the message, so send them straight there instead.

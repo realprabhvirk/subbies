@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
 import { IconButton } from "@/app/components/icon-button";
+import { useKeyboardInset } from "@/app/components/use-keyboard-inset";
 
 /**
  * The one dialog frame: scrim, panel, title row with a close button. A
@@ -39,13 +40,20 @@ export function DialogFrame({
   size?: "md" | "lg" | "xl";
   children: React.ReactNode;
 }) {
+  // A phone keyboard opening under a bottom sheet would hide its buttons;
+  // lift the sheet by however much the keyboard covers.
+  const keyboard = useKeyboardInset();
+
   // Rendered into <body>, so no ancestor's transform, filter or stacking
   // context can trap it in part of the page: the scrim always covers the
   // whole screen and the panel always sits above the top bar. Dialogs only
   // ever open after a click, so there's nothing to render on the server.
   if (typeof document === "undefined") return null;
   return createPortal(
-    <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center sm:p-4">
+    <div
+      className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center sm:p-4"
+      style={keyboard > 0 ? { paddingBottom: keyboard } : undefined}
+    >
       <div
         className="dialog-backdrop absolute inset-0 bg-warm-900/35 backdrop-blur-[6px]"
         onClick={closeDisabled ? undefined : onClose}
@@ -82,7 +90,8 @@ export function DialogFrame({
             <X className="h-5 w-5" strokeWidth={2} />
           </IconButton>
         </div>
-        <div className="overflow-y-auto px-5 pb-5 pt-3 sm:px-6 sm:pb-6">
+        {/* The home indicator on notched phones never sits over the last button. */}
+        <div className="overflow-y-auto px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 sm:px-6 sm:pb-6">
           {children}
         </div>
       </div>

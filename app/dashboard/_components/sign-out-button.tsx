@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
 
 import { createClient } from "@/lib/supabase/client";
+import { clearAllDrafts } from "@/app/components/use-form-draft";
 import { Spinner } from "@/app/components/spinner";
 
 export function SignOutButton({
@@ -19,6 +20,8 @@ export function SignOutButton({
   const handleSignOut = () => {
     startTransition(async () => {
       await createClient().auth.signOut();
+      // Drafts are per device; a signed-out device keeps none of them.
+      clearAllDrafts();
       router.replace("/login");
       router.refresh();
     });

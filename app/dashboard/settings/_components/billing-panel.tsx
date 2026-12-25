@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { CreditCard, Users, UsersRound, FileText, FolderKanban, type LucideIcon } from "lucide-react";
 
 import { Alert } from "@/app/components/alert";
+import { guardAction } from "@/app/components/guard-action";
 import { Button } from "@/app/components/button";
 import { StatTile } from "@/app/components/stat-tile";
 import { PlanCards, type BillingPlan } from "@/app/components/plan-cards";
@@ -71,7 +72,7 @@ export function BillingPanel({
   /** Members plus open invites against the plan's seat cap (Phase 5). */
   seats: { used: number; limit: number } | null;
   plans: BillingPlan[];
-  checkout: "success" | "cancelled" | null;
+  checkout: "success" | "cancelled" | "processing" | null;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -86,7 +87,7 @@ export function BillingPanel({
     setError(null);
     setBusyAction(name);
     startTransition(async () => {
-      const result = await fn();
+      const result = await guardAction(fn, (message) => ({ ok: false, error: message }), undefined, { signedIn: true });
       if (!result.ok) {
         setError(result.error ?? "Something went wrong. Try again.");
         setBusyAction(null);
@@ -102,6 +103,16 @@ export function BillingPanel({
     });
   };
 
+  // Back from Stripe with the browser's Back button: the page can come back
+  // from its cache with a button still spinning. Reset it.
+  useEffect(() => {
+    const onPageShow = (e: PageTransitionEvent) => {
+      if (e.persisted) setBusyAction(null);
+    };
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, []);
+
   const startPlanCheckout = (planId: BillingPlan["id"]) =>
     run(`checkout-${planId}`, () => startCheckout(planId));
 
@@ -112,6 +123,20 @@ export function BillingPanel({
           {entitlement.onTrial
             ? "You're all set. Your free trial has started. Nothing has been charged."
             : "Your plan is active. Thanks for subscribing."}
+        </Alert>
+      )}
+      {checkout === "processing" && !entitlement.paidAccess && (
+        <Alert
+          tone="warning"
+          action={
+            <a href="/billing/return" className="shrink-0 font-semibold underline underline-offset-2">
+              Check again
+            </a>
+          }
+        >
+          Stripe sent you back, but we haven&apos;t had the confirmation yet. It
+          usually arrives within a minute. Don&apos;t pay again: check again in a
+          moment, or watch for Stripe&apos;s receipt email.
         </Alert>
       )}
       {checkout === "cancelled" && (

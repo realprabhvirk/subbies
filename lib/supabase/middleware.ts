@@ -1,6 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+import { hasSupabaseAuthCookie } from "@/lib/network/resume-logic";
+
 /**
  * Refreshes the Supabase auth session on every request and applies an
  * optimistic redirect for the authenticated area.
@@ -55,7 +57,16 @@ export async function updateSession(request: NextRequest) {
   ) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
-    url.searchParams.set("redirectTo", pathname);
+    // The whole place, query included (?tab=billing), so logging back in
+    // after an expired session lands exactly where they were.
+    const back = `${pathname}${request.nextUrl.search}`;
+    url.search = "";
+    url.searchParams.set("redirectTo", back);
+    // They had a session cookie that no longer verifies: it expired. The
+    // login page says so instead of treating them as a stranger.
+    if (hasSupabaseAuthCookie(request.cookies.getAll().map((c) => c.name))) {
+      url.searchParams.set("reason", "expired");
+    }
     return NextResponse.redirect(url);
   }
 

@@ -3,6 +3,8 @@
 import { useState } from "react";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
+
+import { SessionResume } from "./session-resume";
 import {
   LayoutDashboard,
   Users,
@@ -329,6 +331,7 @@ export function DashboardShell({
         {trialStrip}
 
         <main className="mx-auto w-full max-w-(--content-max-width) flex-1 overflow-x-clip px-(--page-padding) pb-16 pt-8 lg:pt-10">
+          <SessionResume />
           <RoleProvider role={role}>{children}</RoleProvider>
         </main>
       </div>

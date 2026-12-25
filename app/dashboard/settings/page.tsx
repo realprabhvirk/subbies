@@ -46,7 +46,7 @@ export default async function SettingsPage(
   const tab: TabId = isTabId(requested) && allowed.includes(requested) ? requested : allowed[0];
 
   const checkoutParam =
-    sp.checkout === "success" || sp.checkout === "cancelled"
+    sp.checkout === "success" || sp.checkout === "cancelled" || sp.checkout === "processing"
       ? sp.checkout
       : null;
 
