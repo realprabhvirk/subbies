@@ -6,6 +6,8 @@ import { CircleCheck } from "lucide-react";
 import { Spinner } from "@/app/components/spinner";
 import { buttonClasses } from "@/app/components/button-styles";
 import { fieldClasses } from "@/app/components/input";
+import { EmailField } from "@/app/components/smart-fields";
+import { cleanText } from "@/lib/input/text";
 import { submitContact, type ContactState } from "./actions";
 
 // The shared field treatment, so these forms can't drift from the rest.
@@ -46,21 +48,29 @@ export function ContactForm() {
         <label htmlFor="name" className="block text-sm font-semibold">
           Name
         </label>
-        <input id="name" name="name" type="text" required maxLength={120} className={inputClass} />
+        <input
+          id="name"
+          name="name"
+          type="text"
+          autoComplete="name"
+          required
+          maxLength={120}
+          onBlur={(e) => (e.currentTarget.value = cleanText(e.currentTarget.value))}
+          className={inputClass}
+        />
         {state?.fieldErrors?.name && (
           <p className="text-sm text-expired">{state.fieldErrors.name}</p>
         )}
       </div>
 
-      <div className="space-y-2">
-        <label htmlFor="email" className="block text-sm font-semibold">
-          Email
-        </label>
-        <input id="email" name="email" type="email" required className={inputClass} />
-        {state?.fieldErrors?.email && (
-          <p className="text-sm text-expired">{state.fieldErrors.email}</p>
-        )}
-      </div>
+      <EmailField
+        id="email"
+        name="email"
+        label="Email"
+        fieldSize="lg"
+        required
+        error={state?.fieldErrors?.email}
+      />
 
       <div className="space-y-2">
         <label htmlFor="message" className="block text-sm font-semibold">

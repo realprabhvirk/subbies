@@ -12,6 +12,7 @@ import { newInviteToken } from "@/lib/team/tokens";
 import { teamErrorMessage } from "@/lib/team/errors";
 import { isAssignableRole } from "@/lib/team/roles";
 import { isEmailShaped } from "@/lib/security/email-shape";
+import { cleanEmailInput } from "@/lib/input/email";
 
 /*
  * Team management (Phase 5). Every action is owner-or-manager on the server
@@ -49,7 +50,9 @@ export async function inviteTeamMember(email: string, role: string): Promise<Tea
   const access = await requireManager();
   if (!access.ok) return { ok: false, error: access.error };
   if (!isAssignableRole(role)) return { ok: false, error: "Choose Manager or Member." };
-  const address = typeof email === "string" ? email.trim().toLowerCase().slice(0, 320) : "";
+  // Pasted forms ("Jo <jo@x.com>", "mailto:…") unwrapped first; the +tag and
+  // everything else kept exactly, so the invite goes where it was asked to.
+  const address = typeof email === "string" ? cleanEmailInput(email).slice(0, 320) : "";
   if (!isEmailShaped(address)) return { ok: false, error: "Enter a valid email address." };
   if (!(await checkRateLimit(RATE_LIMITS.teamInvite, access.company.id))) return { ok: false, error: TOO_MANY_REQUESTS_MESSAGE };
 

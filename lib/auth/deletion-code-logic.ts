@@ -16,6 +16,17 @@ import crypto from "node:crypto";
 export const CODE_TTL_MINUTES = 10;
 export const MAX_ATTEMPTS = 5;
 
+/**
+ * The code as typed or pasted: "123 456", "123-456", " 123456 " and
+ * full-width digits all read as "123456". Only spaces and dashes go; anything
+ * else stays and simply doesn't match. The hash comparison, expiry and
+ * attempt lockout that follow are unchanged.
+ */
+export function cleanDeletionCode(raw: unknown): string {
+  if (typeof raw !== "string" || raw.length > 64) return "";
+  return raw.normalize("NFKC").replace(/[\s\-\u2010-\u2015]/g, "");
+}
+
 export function hashDeletionCode(code: string): string {
   return crypto.createHash("sha256").update(code).digest("hex");
 }

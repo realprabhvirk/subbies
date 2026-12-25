@@ -5,6 +5,9 @@ import { CircleCheck } from "lucide-react";
 
 import { Button } from "@/app/components/button";
 import { Input } from "@/app/components/input";
+import { PhoneField } from "@/app/components/smart-fields";
+import { formatPhone } from "@/lib/input/phone";
+import { cleanText } from "@/lib/input/text";
 import type { Company } from "@/lib/types";
 import { updateCompanyProfile, type CompanyProfileState } from "../actions";
 
@@ -34,6 +37,7 @@ export function CompanyProfileForm({ company }: { company: Company }) {
         required
         maxLength={120}
         defaultValue={company.name}
+        onBlur={(e) => (e.currentTarget.value = cleanText(e.currentTarget.value))}
         label="Company name"
         error={state?.fieldErrors?.name}
       />
@@ -44,6 +48,7 @@ export function CompanyProfileForm({ company }: { company: Company }) {
         type="text"
         maxLength={250}
         defaultValue={company.address ?? ""}
+        onBlur={(e) => (e.currentTarget.value = cleanText(e.currentTarget.value))}
         label={
           <>
             Address{" "}
@@ -53,12 +58,11 @@ export function CompanyProfileForm({ company }: { company: Company }) {
         error={state?.fieldErrors?.address}
       />
 
-      <Input
+      <PhoneField
         id="phone"
         name="phone"
-        type="tel"
-        maxLength={40}
-        defaultValue={company.phone ?? ""}
+        placeholder="02 9876 5432"
+        defaultValue={formatPhone(company.phone)}
         label={
           <>
             Phone{" "}

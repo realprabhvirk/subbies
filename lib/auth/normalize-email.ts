@@ -23,6 +23,8 @@
  * Safe to import from client components — no server-only dependencies.
  */
 
+import { cleanEmailInput } from "../input/email.ts";
+
 /** Domains where `local+tag@domain` and `local@domain` deliver to the same inbox. */
 const ALIAS_TAG_DOMAINS = new Set([
   "gmail.com",
@@ -33,7 +35,9 @@ const ALIAS_TAG_DOMAINS = new Set([
 ]);
 
 export function normalizeEmail(email: string): string {
-  const lowered = email.trim().toLowerCase();
+  // Trims, lowercases, and unwraps pasted forms ("Name <a@b.com>",
+  // "mailto:a@b.com"): see lib/input/email.ts.
+  const lowered = cleanEmailInput(email);
 
   const atIndex = lowered.indexOf("@");
   if (atIndex === -1) return lowered; // not shaped like an email — nothing more to do

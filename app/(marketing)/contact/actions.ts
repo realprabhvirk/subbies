@@ -2,6 +2,8 @@
 
 import { sendContactEmail } from "@/lib/email/contact";
 import { isEmailShaped } from "@/lib/security/email-shape";
+import { cleanMultiline, cleanText } from "@/lib/input/text";
+import { cleanEmailInput } from "@/lib/input/email";
 import {
   checkRateLimit,
   clientIp,
@@ -24,9 +26,12 @@ export async function submitContact(
     return { ok: true };
   }
 
-  const name = String(formData.get("name") ?? "").trim();
-  const email = String(formData.get("email") ?? "").trim();
-  const message = String(formData.get("message") ?? "").trim();
+  // Normalised before the same checks (and before the rate limit, as
+  // before): every cleaner is linear-time and bounded, so a 1 MB body costs
+  // no more than it did (lib/input/*, see the ReDoS note in email-shape.ts).
+  const name = cleanText(String(formData.get("name") ?? ""));
+  const email = cleanEmailInput(String(formData.get("email") ?? ""));
+  const message = cleanMultiline(String(formData.get("message") ?? ""));
 
   const fieldErrors: ContactState["fieldErrors"] = {};
   if (!name) fieldErrors.name = "Let us know who you are.";

@@ -23,6 +23,7 @@ import {
   type ContractorDetailsFieldErrors,
   type ContractorDetailsInput,
 } from "@/lib/contractor-details-logic";
+import { formatPhone } from "@/lib/input/phone";
 import { recomputeContractorStatus } from "@/lib/contractor-status";
 import {
   findReplacementRow,
@@ -149,20 +150,23 @@ export async function updateContractorDetails(
     return { ok: false, error: "Couldn't find that contractor." };
   }
 
-  const validation = validateContractorDetails(input ?? ({} as ContractorDetailsInput));
-  if (!validation.ok) return { ok: false, fieldErrors: validation.fieldErrors };
-
   const supabase = await createClient();
 
   // The email on file before this save: if it changes, the link that was sent
-  // to the old address has to stop working (M2).
+  // to the old address has to stop working (M2). The phone on file lets a
+  // number saved before canonical storage pass through unchanged.
   const { data: before } = await supabase
     .from("contractors")
-    .select("email")
+    .select("email, phone")
     .eq("id", contractorId)
     .eq("company_id", company.id)
-    .maybeSingle<{ email: string }>();
+    .maybeSingle<{ email: string; phone: string | null }>();
   if (!before) return { ok: false, error: "Couldn't find that contractor." };
+
+  const validation = validateContractorDetails(input ?? ({} as ContractorDetailsInput), {
+    savedPhone: before.phone,
+  });
+  if (!validation.ok) return { ok: false, fieldErrors: validation.fieldErrors };
 
   const { data, error } = await supabase
     .from("contractors")
@@ -201,7 +205,7 @@ export async function updateContractorDetails(
       businessName: validation.data.business_name,
       contactName: validation.data.contact_name ?? "",
       email: validation.data.email,
-      phone: validation.data.phone ?? "",
+      phone: formatPhone(validation.data.phone),
       abn: formatAbn(validation.data.abn),
     },
   };

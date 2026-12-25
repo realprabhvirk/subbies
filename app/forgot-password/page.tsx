@@ -9,7 +9,7 @@ import { getSiteUrl } from "@/lib/site-url";
 import { normalizeEmail } from "@/lib/auth/normalize-email";
 import { AuthHeading } from "@/app/components/auth-heading";
 import { Button } from "@/app/components/button";
-import { fieldClasses } from "@/app/components/input";
+import { EmailField } from "@/app/components/smart-fields";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
@@ -66,20 +66,14 @@ export default function ForgotPasswordPage() {
               />
 
               <form onSubmit={handleSubmit} className="space-y-5">
-                <div className="space-y-1.5">
-                  <label htmlFor="email" className="block text-sm font-semibold">
-                    Email
-                  </label>
-                  <input
-                    id="email"
-                    type="email"
-                    autoComplete="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className={fieldClasses(false, "", "lg")}
-                  />
-                </div>
+                <EmailField
+                  id="email"
+                  label="Email"
+                  fieldSize="lg"
+                  required
+                  value={email}
+                  onValueChange={setEmail}
+                />
 
                 {error && (
                   <p className="rounded-md border border-expired-line bg-expired-bg/70 px-3 py-2 text-sm text-expired">

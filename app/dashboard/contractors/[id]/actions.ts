@@ -23,6 +23,8 @@ import {
   isValidApprovalExpiry,
   isValidCorrectedExpiry,
 } from "@/lib/document-actions-logic";
+import { parseDateInput } from "@/lib/input/date";
+import { cleanMultiline } from "@/lib/input/text";
 import { originalToArchiveOnApprove } from "@/lib/document-lifecycle-logic";
 import type { DocumentStatus } from "@/lib/types";
 import { recordContractorActivity } from "@/lib/projects/activity-server";
@@ -113,6 +115,13 @@ export async function approveDocument(
   const company = access.company;
   const user = await getUser();
 
+  // Any AU format the form accepted ("3/6/27") reads to ISO first; the
+  // approval rules (real date, today to 15 years out) then run unchanged.
+  const parsedExpiry = parseDateInput(expiryDate);
+  if (!parsedExpiry.ok || !parsedExpiry.iso) {
+    return { ok: false, error: parsedExpiry.ok ? "Enter an expiry date." : parsedExpiry.error };
+  }
+  expiryDate = parsedExpiry.iso;
   const validity = isValidApprovalExpiry(expiryDate);
   if (!validity.ok) {
     return { ok: false, error: validity.error };
@@ -221,7 +230,7 @@ export async function rejectDocument(
   const company = access.company;
   const user = await getUser();
 
-  const trimmed = reason.trim();
+  const trimmed = cleanMultiline(reason);
   if (!trimmed) return { ok: false, error: "Add a short reason so the contractor knows what to fix." };
   if (trimmed.length > 500) return { ok: false, error: "Keep the reason under 500 characters." };
 
@@ -389,6 +398,11 @@ export async function updateApprovedDocumentExpiry(
   if (!access.ok) return { ok: false, error: access.error };
   const company = access.company;
 
+  const parsedExpiry = parseDateInput(expiryDate);
+  if (!parsedExpiry.ok || !parsedExpiry.iso) {
+    return { ok: false, error: parsedExpiry.ok ? "Enter an expiry date." : parsedExpiry.error };
+  }
+  expiryDate = parsedExpiry.iso;
   const validity = isValidCorrectedExpiry(expiryDate);
   if (!validity.ok) {
     return { ok: false, error: validity.error };

@@ -5,6 +5,8 @@ import { useActionState, useEffect, useTransition } from "react";
 import { Button } from "@/app/components/button";
 import { DialogFrame } from "@/app/components/dialog";
 import { fieldClasses } from "@/app/components/input";
+import { DateField } from "@/app/components/smart-fields";
+import { cleanText } from "@/lib/input/text";
 import type { ProjectStatus } from "@/lib/types";
 import { createProject, updateProject, type ProjectFormState } from "../actions";
 
@@ -74,6 +76,7 @@ export function ProjectDialog({
               id="name"
               name="name"
               type="text"
+              onBlur={(e) => (e.currentTarget.value = cleanText(e.currentTarget.value))}
               required
               maxLength={120}
               defaultValue={project?.name ?? ""}
@@ -94,6 +97,7 @@ export function ProjectDialog({
               id="address"
               name="address"
               type="text"
+              onBlur={(e) => (e.currentTarget.value = cleanText(e.currentTarget.value))}
               maxLength={250}
               defaultValue={project?.address ?? ""}
               className={inputClass}
@@ -122,30 +126,18 @@ export function ProjectDialog({
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <label htmlFor="start_date" className="block text-sm font-semibold">
-                Start date
-              </label>
-              <input
-                id="start_date"
-                name="start_date"
-                type="date"
-                defaultValue={project?.startDate ?? ""}
-                className={inputClass}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="end_date" className="block text-sm font-semibold">
-                End date
-              </label>
-              <input
-                id="end_date"
-                name="end_date"
-                type="date"
-                defaultValue={project?.endDate ?? ""}
-                className={inputClass}
-              />
-            </div>
+            <DateField
+              id="start_date"
+              name="start_date"
+              label="Start date"
+              defaultValue={project?.startDate ?? null}
+            />
+            <DateField
+              id="end_date"
+              name="end_date"
+              label="End date"
+              defaultValue={project?.endDate ?? null}
+            />
           </div>
           {state?.fieldErrors?.dates && (
             <p className="text-sm text-expired">{state.fieldErrors.dates}</p>

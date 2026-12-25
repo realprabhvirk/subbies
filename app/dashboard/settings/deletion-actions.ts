@@ -11,6 +11,7 @@ import {
   verifyDeletionCode,
   type DeletionCodeCheck,
 } from "@/lib/auth/deletion-codes";
+import { cleanDeletionCode } from "@/lib/auth/deletion-code-logic";
 import { sendAccountDeletionCodeEmail } from "@/lib/email/account-deletion";
 import { normalizeEmail, trialLedgerKey } from "@/lib/auth/normalize-email";
 import { checkRateLimit, RATE_LIMITS, TOO_MANY_REQUESTS_MESSAGE } from "@/lib/rate-limit";
@@ -77,7 +78,7 @@ export async function verifyAccountDeletionCode(code: string): Promise<CodeCheck
   if (!(await checkRateLimit(RATE_LIMITS.deletionCodeCheck, user.id))) {
     return { ok: false, error: TOO_MANY_REQUESTS_MESSAGE };
   }
-  const check = await verifyDeletionCode(user.id, code.trim());
+  const check = await verifyDeletionCode(user.id, cleanDeletionCode(code));
   if (!check.ok) {
     return { ok: false, error: CODE_ERROR_MESSAGE[check.reason] };
   }
@@ -130,7 +131,7 @@ export async function confirmAccountDeletion(
   if (!(await checkRateLimit(RATE_LIMITS.deletionCodeCheck, user.id))) {
     return { ok: false, error: TOO_MANY_REQUESTS_MESSAGE };
   }
-  const check = await verifyDeletionCode(user.id, code.trim());
+  const check = await verifyDeletionCode(user.id, cleanDeletionCode(code));
   if (!check.ok) {
     return { ok: false, error: CODE_ERROR_MESSAGE[check.reason] };
   }

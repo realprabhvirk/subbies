@@ -14,6 +14,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { RESEND_COOLDOWN_SECONDS } from "@/lib/contractor-details-logic";
 import { rpcErrorMessage, subbiesRpcCode } from "@/lib/db/rpc-errors";
 import { isEmailShaped } from "@/lib/security/email-shape";
+import { cleanText } from "@/lib/input/text";
+import { cleanEmailInput } from "@/lib/input/email";
+import { parsePhone } from "@/lib/input/phone";
 
 export interface NewContractorState {
   ok: boolean;
@@ -29,8 +32,9 @@ export interface NewContractorState {
   };
 }
 
+/** Trimmed, whitespace-collapsed, invisible characters dropped (lib/input/text.ts). */
 function str(formData: FormData, key: string): string {
-  return String(formData.get(key) ?? "").trim();
+  return cleanText(String(formData.get(key) ?? ""));
 }
 
 export async function createContractor(
@@ -53,8 +57,10 @@ export async function createContractor(
 
   const businessName = str(formData, "business_name");
   const contactName = str(formData, "contact_name");
-  const email = str(formData, "email").toLowerCase();
-  const phone = str(formData, "phone");
+  // Normalised first, then held to exactly the same checks as before.
+  const email = cleanEmailInput(String(formData.get("email") ?? ""));
+  const phoneResult = parsePhone(String(formData.get("phone") ?? ""));
+  const phone = phoneResult.ok ? phoneResult.value ?? "" : "";
   const trade = str(formData, "trade");
   const documentTypeIds = formData
     .getAll("document_type_ids")
@@ -67,7 +73,7 @@ export async function createContractor(
   if (contactName.length > 120) fieldErrors.contact_name = "Keep this under 120 characters.";
   if (!email) fieldErrors.email = "Enter an email address for the onboarding link.";
   else if (!isEmailShaped(email)) fieldErrors.email = "Enter a valid email address.";
-  if (phone.length > 40) fieldErrors.phone = "Keep this under 40 characters.";
+  if (!phoneResult.ok) fieldErrors.phone = phoneResult.error;
   if (trade.length > 80) fieldErrors.trade = "Keep this under 80 characters.";
   if (documentTypeIds.length === 0)
     fieldErrors.document_type_ids = "Select at least one document to request.";

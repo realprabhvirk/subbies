@@ -99,7 +99,7 @@ test("empty input is not an error — nothing to add, nothing wrong", () => {
 test("rejects a non-integer", () => {
   const result = addDay([30], "abc");
   assert.equal(result.ok, false);
-  if (!result.ok) assert.match(result.error, /whole number/i);
+  if (!result.ok) assert.match(result.error, /whole days/i);
 });
 
 test("rejects zero and negative numbers", () => {

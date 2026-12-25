@@ -10,6 +10,7 @@ import { rpcErrorMessage, subbiesRpcCode } from "@/lib/db/rpc-errors";
 import { syncAfterProjectChange } from "@/lib/projects/after-change";
 import { resendDocumentRequests } from "@/app/dashboard/contractors/[id]/manage-actions";
 import { resendOnboardingRequest } from "@/app/dashboard/contractors/actions";
+import { parseDayCount } from "@/lib/input/number";
 
 export type WorkspaceResult =
   | { ok: true; message?: string }
@@ -22,7 +23,11 @@ function revalidateProject(projectId: string) {
 
 function parseMinDays(value: unknown): number | null | "invalid" {
   if (value === null || value === undefined || value === "") return null;
-  const n = Number(value);
+  // "90", "90 days", "12 weeks", "1,000" (lib/input/number.ts); same 0-3650 range.
+  const parsed = parseDayCount(value);
+  if (!parsed.ok) return "invalid";
+  if (parsed.value === null) return null;
+  const n = parsed.value;
   if (!Number.isInteger(n) || n < 0 || n > 3650) return "invalid";
   return n;
 }

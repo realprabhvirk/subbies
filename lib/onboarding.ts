@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import type { ContractorDocument, DocumentStatus } from "@/lib/types";
 import { groupFilesByDocument } from "@/lib/document-files-logic";
 import { isMissingColumnError, isTokenExpired } from "@/lib/contractor-details-logic";
+import { cleanPastedToken } from "@/lib/input/token";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -34,8 +35,12 @@ export interface ResolvedToken {
  */
 async function lookupToken(
   admin: ReturnType<typeof createAdminClient>,
-  token: string,
+  rawToken: string,
 ): Promise<{ contractorId: string } | null> {
+  // A link copied with a trailing "." or ")" still finds its row; the match
+  // itself is exact, as before (lib/input/token.ts).
+  const token = cleanPastedToken(rawToken);
+  if (!token) return null;
   interface Row {
     contractor_id: string;
     expires_at?: string | null;
