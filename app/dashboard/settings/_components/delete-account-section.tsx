@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { TriangleAlert } from "lucide-react";
 
 import { createClient } from "@/lib/supabase/client";
+import { clearAllDrafts } from "@/app/components/use-form-draft";
 import { Button } from "@/app/components/button";
 import { fieldClasses } from "@/app/components/input";
 import type { TeamRole } from "@/lib/team/roles";
@@ -78,6 +79,8 @@ export function DeleteAccountSection({
       // cascades to it — but this browser's local session cookie still
       // needs clearing so the app doesn't think it's signed in.
       await createClient().auth.signOut();
+      // Drafts are per device; a signed-out device keeps none of them.
+      clearAllDrafts();
       router.replace("/login?deleted=1");
     });
   };

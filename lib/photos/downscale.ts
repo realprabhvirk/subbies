@@ -47,6 +47,10 @@ export function uploadWithProgress(
       }
     };
     xhr.onerror = () => resolve({ ok: false, error: "Upload failed. Check your connection and try again." });
+    // A request the browser cancels (tab suspended, connection changed) fires
+    // neither onload nor onerror; without these the slot would spin forever.
+    xhr.onabort = () => resolve({ ok: false, error: "The upload was interrupted. Try again." });
+    xhr.ontimeout = () => resolve({ ok: false, error: "The upload took too long. Check your connection and try again." });
     xhr.send(form);
   });
 }

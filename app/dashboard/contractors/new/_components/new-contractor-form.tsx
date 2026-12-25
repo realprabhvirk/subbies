@@ -1,10 +1,13 @@
 "use client";
 
-import { useActionState, useMemo, useState } from "react";
+import { useActionState, useCallback, useEffect, useMemo, useState } from "react";
 import { Check } from "lucide-react";
 
 import { Button } from "@/app/components/button";
 import { Field, fieldClasses } from "@/app/components/input";
+import { DraftNotice } from "@/app/components/draft-notice";
+import { guardAction } from "@/app/components/guard-action";
+import { useFormDraft, useLeaveGuard } from "@/app/components/use-form-draft";
 import { EmailField, PhoneField } from "@/app/components/smart-fields";
 import { cleanText } from "@/lib/input/text";
 import { cleanEmailInput } from "@/lib/input/email";
@@ -18,31 +21,90 @@ const STEP_ONE_FIELDS = ["business_name", "contact_name", "email", "phone", "tra
 // The shared field treatment, so these forms can't drift from the rest.
 const inputClass = fieldClasses();
 
+const EMPTY_VALUES = {
+  business_name: "",
+  contact_name: "",
+  email: "",
+  phone: "",
+  trade: "",
+};
+
 export function NewContractorForm({
   documentTypes,
+  companyId,
 }: {
   documentTypes: DocumentType[];
+  /** Scopes the local draft to this company on a shared device. */
+  companyId: string;
 }) {
+  // A dropped connection (or a tab that outlived a deploy) comes back as a
+  // message, with everything typed still in place, instead of the error page.
   const [state, formAction, pending] = useActionState<
     NewContractorState | null,
     FormData
-  >(createContractor, null);
+  >(
+    (prev, formData) =>
+      guardAction(
+        () => createContractor(prev, formData),
+        (error) => ({ ok: false, error }),
+        "Everything you entered is still here",
+        { signedIn: true },
+      ),
+    null,
+  );
 
   const [step, setStep] = useState<1 | 2>(1);
-  const [values, setValues] = useState({
-    business_name: "",
-    contact_name: "",
-    email: "",
-    phone: "",
-    trade: "",
-  });
+  const [values, setValues] = useState(EMPTY_VALUES);
   // Default effect: every document type the company has set up starts
   // ticked. Those are, by definition, what this company collects; step 2
   // shows the list before anything is sent, and any can be unticked.
-  const [selected, setSelected] = useState<Set<string>>(
-    () => new Set(documentTypes.map((dt) => dt.id)),
-  );
+  const allTypeIds = useMemo(() => documentTypes.map((dt) => dt.id), [documentTypes]);
+  const [selected, setSelected] = useState<Set<string>>(() => new Set(allTypeIds));
   const [stepOneError, setStepOneError] = useState<string | null>(null);
+
+  // Interruption-proof: autosaved on this device, restored after a killed
+  // tab, a refresh, a swipe back or a few days away. Never holds anything
+  // secret (see lib/drafts/draft-logic.ts).
+  const draftValues = useMemo(
+    () => ({ ...values, document_type_ids: [...selected].sort(), step: String(step) }),
+    [values, selected, step],
+  );
+  const draftInitial = useMemo(
+    () => ({ ...EMPTY_VALUES, document_type_ids: [...allTypeIds].sort(), step: "1" }),
+    [allTypeIds],
+  );
+  const restoreDraft = useCallback(
+    (d: typeof draftInitial) => {
+      setValues({
+        business_name: String(d.business_name ?? ""),
+        contact_name: String(d.contact_name ?? ""),
+        email: String(d.email ?? ""),
+        phone: String(d.phone ?? ""),
+        trade: String(d.trade ?? ""),
+      });
+      // Only ids that still exist: a type may have been deleted meanwhile.
+      const known = new Set(allTypeIds);
+      const ids = Array.isArray(d.document_type_ids) ? d.document_type_ids : allTypeIds;
+      setSelected(new Set(ids.filter((id) => known.has(id))));
+      setStep(d.step === "2" ? 2 : 1);
+    },
+    [allTypeIds],
+  );
+  const draft = useFormDraft({
+    form: "new-contractor",
+    scope: companyId,
+    values: draftValues,
+    initial: draftInitial,
+    onRestore: restoreDraft,
+  });
+  // Only the typed details make leaving worth a warning, not the step.
+  const typedSomething = Object.values(values).some((v) => v.trim() !== "");
+  useLeaveGuard((typedSomething && draft.dirty) || pending);
+  // The send failed (validation, server or connection): the draft stays.
+  const { resume: resumeDraft } = draft;
+  useEffect(() => {
+    if (state) resumeDraft();
+  }, [state, resumeDraft]);
 
   // If the server rejected a step-one field, jump back so the user sees it.
   // Adjust during render (React's "reacting to a prop change") rather than in
@@ -89,7 +151,14 @@ export function NewContractorForm({
   };
 
   return (
-    <form action={formAction} className="max-w-2xl space-y-5">
+    <form
+      action={formAction}
+      // The success path redirects away; clear the draft as it goes so it
+      // isn't offered back. A failed send keeps it (the state below shows why).
+      onSubmit={() => draft.clear()}
+      className="max-w-2xl space-y-5"
+    >
+      <DraftNotice restored={draft.restored} onDiscard={draft.discard} onDismiss={draft.dismiss} />
       {/* Step indicator */}
       <ol className="grid grid-cols-2 gap-2 text-sm">
         {(["Details", "Documents"] as const).map((label, i) => {

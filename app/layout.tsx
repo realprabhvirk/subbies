@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Mona_Sans } from "next/font/google";
 import "./globals.css";
 
@@ -30,6 +30,17 @@ const display = Bricolage_Grotesque({
 });
 
 const siteUrl = getSiteUrl();
+
+/*
+  Android Chrome: the on-screen keyboard resizes the page instead of sliding
+  over it, so a form's primary button and bottom sheets stay reachable above
+  the keys (iOS does the equivalent per component, see useKeyboardInset).
+*/
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  interactiveWidget: "resizes-content",
+};
 
 export const metadata: Metadata = {
   // One canonical host (NEXT_PUBLIC_APP_URL) drives absolute URLs for OG tags,

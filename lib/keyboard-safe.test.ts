@@ -21,3 +21,11 @@ test("accounts for the visual viewport already being scrolled", () => {
 test("rounds partial pixels up so the edge isn't clipped", () => {
   assert.equal(keyboardRevealOffset(450.2, 0, 450, 0), 1);
 });
+
+test("keyboard inset: covered bottom of the layout viewport", async () => {
+  const { keyboardInset } = await import("./keyboard-safe.ts");
+  assert.equal(keyboardInset(844, 0, 844), 0); // no keyboard
+  assert.equal(keyboardInset(844, 0, 820), 0); // URL bar jitter, not a keyboard
+  assert.equal(keyboardInset(844, 0, 508), 336); // keyboard up
+  assert.equal(keyboardInset(844, 120, 508), 216); // visual viewport scrolled
+});

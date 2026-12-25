@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useCallback, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { MailCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -16,6 +16,11 @@ import { fieldClasses } from "@/app/components/input";
 import { EmailField } from "@/app/components/smart-fields";
 import { cleanText } from "@/lib/input/text";
 import { PasswordField } from "@/app/components/password-field";
+import { DraftNotice } from "@/app/components/draft-notice";
+import { useFormDraft, useLeaveGuard } from "@/app/components/use-form-draft";
+import { actionFailureMessage } from "@/lib/network/action-failure";
+
+const EMPTY_SIGNUP = { company_name: "", email: "" };
 
 export default function SignupPage() {
   const router = useRouter();
@@ -27,6 +32,23 @@ export default function SignupPage() {
   const [confirmationSentTo, setConfirmationSentTo] = useState<string | null>(null);
   const [resendState, setResendState] = useState<"idle" | "sending" | "sent">("idle");
   const [pending, startTransition] = useTransition();
+
+  // Company name and email survive a swipe back, a refresh or a killed tab.
+  // The password and the agreement tick never do: one is a secret, the other
+  // has to be a fresh, deliberate yes.
+  const draftValues = useMemo(() => ({ company_name: companyName, email }), [companyName, email]);
+  const restoreDraft = useCallback((d: typeof EMPTY_SIGNUP) => {
+    setCompanyName(String(d.company_name ?? ""));
+    setEmail(String(d.email ?? ""));
+  }, []);
+  const draft = useFormDraft({
+    form: "signup",
+    values: draftValues,
+    initial: EMPTY_SIGNUP,
+    onRestore: restoreDraft,
+    enabled: confirmationSentTo === null,
+  });
+  useLeaveGuard(confirmationSentTo === null && (draft.dirty || password !== "" || pending));
 
   const handleResend = async () => {
     if (!confirmationSentTo || resendState === "sending") return;
@@ -104,7 +126,14 @@ export default function SignupPage() {
       // users to log in or reset their password.
       const alreadyRegistered = authError?.message === "User already registered";
       if (authError && !alreadyRegistered) {
-        setError(authError.message);
+        // supabase-js reports a dropped connection as an error, not a throw.
+        const networkFailure =
+          authError.name === "AuthRetryableFetchError" || /fetch|network/i.test(authError.message);
+        setError(
+          networkFailure
+            ? actionFailureMessage(navigator.onLine ? "network" : "offline", "Your details are still here")
+            : authError.message,
+        );
         return;
       }
 
@@ -115,6 +144,8 @@ export default function SignupPage() {
         setError("Something went wrong creating your account. Try again.");
         return;
       }
+      // From here the account exists: the draft has done its job.
+      draft.clear();
       if (screen === "check_email") {
         // Confirmation is on (or the email is already registered): nothing
         // more can be created from here. A new account's company row gets
@@ -198,6 +229,7 @@ export default function SignupPage() {
           />
 
           <form onSubmit={handleSignup} className="space-y-5">
+            <DraftNotice restored={draft.restored} onDiscard={draft.discard} onDismiss={draft.dismiss} />
             <div className="space-y-1.5">
               <label htmlFor="company" className="block text-sm font-semibold">
                 Company name

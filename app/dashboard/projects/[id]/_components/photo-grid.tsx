@@ -7,6 +7,7 @@ import { ChevronLeft, ChevronRight, ImagePlus, RefreshCw, Trash2, X } from "luci
 import { IconButton } from "@/app/components/icon-button";
 import { ConfirmDialog } from "@/app/components/confirm-dialog";
 import { downscaleForUpload, uploadWithProgress } from "@/lib/photos/downscale";
+import { useLeaveGuard } from "@/app/components/use-form-draft";
 import type { PhotoView } from "../_lib/photos";
 import { deleteProjectPhoto, moveProjectPhoto } from "../photo-actions";
 
@@ -29,6 +30,9 @@ export function PhotoGrid({ projectId, photos, editable = true }: { projectId: s
   const input = useRef<HTMLInputElement>(null);
   const target = useRef<{ slot: number; replace: string | null }>({ slot: 1, replace: null });
 
+  // Closing the tab mid-upload asks first.
+  useLeaveGuard(busy !== null);
+
   const bySlot = new Map(photos.map((p) => [p.position, p]));
   const filled = photos.length;
 
@@ -42,11 +46,18 @@ export function PhotoGrid({ projectId, photos, editable = true }: { projectId: s
     if (!file) return;
     const { slot, replace } = target.current;
     setBusy({ slot, progress: 0 });
-    const blob = await downscaleForUpload(file);
-    const form = new FormData();
-    form.append("file", blob, file.name.replace(/\.[^.]+$/, "") + ".jpg");
-    if (replace) form.append("replace", replace);
-    const res = await uploadWithProgress(`/api/projects/${projectId}/photos`, form, (p) => setBusy({ slot, progress: p }));
+    let res: { ok: boolean; error?: string };
+    try {
+      const blob = await downscaleForUpload(file);
+      const form = new FormData();
+      form.append("file", blob, file.name.replace(/\.[^.]+$/, "") + ".jpg");
+      if (replace) form.append("replace", replace);
+      res = await uploadWithProgress(`/api/projects/${projectId}/photos`, form, (p) => setBusy({ slot, progress: p }));
+    } catch {
+      // A photo the browser can't decode, or the tab was suspended mid-way:
+      // never leave the slot spinning.
+      res = { ok: false, error: "That photo couldn't be prepared. Try again, or pick a JPG or PNG." };
+    }
     setBusy(null);
     if (input.current) input.current.value = "";
     if (!res.ok) return setError(res.error ?? "Upload failed. Try again.");

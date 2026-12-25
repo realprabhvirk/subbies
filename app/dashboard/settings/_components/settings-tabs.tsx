@@ -61,7 +61,7 @@ export function SettingsTabs({
   limits: Record<LimitedResource, number | null>;
   seats: { used: number; limit: number } | null;
   plans: BillingPlan[];
-  checkout: "success" | "cancelled" | null;
+  checkout: "success" | "cancelled" | "processing" | null;
 }) {
   const [tab, setTab] = useState<TabId>(initialTab);
   const allowed = tabsForRole(role);

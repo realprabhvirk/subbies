@@ -20,3 +20,20 @@ export function keyboardRevealOffset(
   const overlap = elementBottom + margin - visibleBottom;
   return overlap > 0 ? Math.ceil(overlap) : 0;
 }
+
+/**
+ * How much of the bottom of the layout viewport the on-screen keyboard (or
+ * any bottom browser chrome that overlays content) is covering, in px.
+ * iOS Safari doesn't shrink the layout viewport for the keyboard, so a
+ * bottom-anchored sheet's primary button sits behind the keys unless it's
+ * lifted by this much. 0 when nothing covers it. Pure.
+ */
+export function keyboardInset(
+  layoutHeight: number,
+  viewportOffsetTop: number,
+  viewportHeight: number,
+): number {
+  const covered = layoutHeight - (viewportOffsetTop + viewportHeight);
+  // Sub-pixel rounding and a collapsing URL bar aren't a keyboard.
+  return covered > 40 ? Math.round(covered) : 0;
+}

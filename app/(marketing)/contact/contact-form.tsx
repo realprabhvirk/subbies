@@ -1,23 +1,50 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useCallback, useEffect, useState } from "react";
 import { CircleCheck } from "lucide-react";
 
 import { Spinner } from "@/app/components/spinner";
 import { buttonClasses } from "@/app/components/button-styles";
 import { fieldClasses } from "@/app/components/input";
 import { EmailField } from "@/app/components/smart-fields";
+import { DraftNotice } from "@/app/components/draft-notice";
+import { guardAction } from "@/app/components/guard-action";
+import { useFormDraft, useLeaveGuard } from "@/app/components/use-form-draft";
 import { cleanText } from "@/lib/input/text";
 import { submitContact, type ContactState } from "./actions";
 
 // The shared field treatment, so these forms can't drift from the rest.
 const inputClass = fieldClasses(false, "", "lg");
 
+const EMPTY = { name: "", email: "", message: "" };
+
 export function ContactForm() {
   const [state, formAction, pending] = useActionState<
     ContactState | null,
     FormData
-  >(submitContact, null);
+  >(
+    (prev, formData) =>
+      guardAction(
+        () => submitContact(prev, formData),
+        (error) => ({ ok: false, error }),
+        "Your message is still here",
+      ),
+    null,
+  );
+
+  // A half-written message survives a refresh, a closed tab or a killed app.
+  const [values, setValues] = useState(EMPTY);
+  const restore = useCallback((d: typeof EMPTY) => {
+    setValues({ name: String(d.name ?? ""), email: String(d.email ?? ""), message: String(d.message ?? "") });
+  }, []);
+  const draft = useFormDraft({ form: "contact", values, initial: EMPTY, onRestore: restore });
+  useLeaveGuard((draft.dirty && !state?.ok) || pending);
+  const { clear: clearDraft, resume: resumeDraft } = draft;
+  useEffect(() => {
+    if (!state) return;
+    if (state.ok) clearDraft();
+    else resumeDraft();
+  }, [state, clearDraft, resumeDraft]);
 
   if (state?.ok) {
     return (
@@ -36,6 +63,7 @@ export function ContactForm() {
       action={formAction}
       className="space-y-5 rounded-card border border-line bg-surface p-6 shadow-xl sm:p-8"
     >
+      <DraftNotice restored={draft.restored} onDiscard={draft.discard} onDismiss={draft.dismiss} />
       {/* Honeypot */}
       <div aria-hidden className="hidden">
         <label>
@@ -55,7 +83,9 @@ export function ContactForm() {
           autoComplete="name"
           required
           maxLength={120}
-          onBlur={(e) => (e.currentTarget.value = cleanText(e.currentTarget.value))}
+          value={values.name}
+          onChange={(e) => setValues((v) => ({ ...v, name: e.target.value }))}
+          onBlur={() => setValues((v) => ({ ...v, name: cleanText(v.name) }))}
           className={inputClass}
         />
         {state?.fieldErrors?.name && (
@@ -70,6 +100,8 @@ export function ContactForm() {
         fieldSize="lg"
         required
         error={state?.fieldErrors?.email}
+        value={values.email}
+        onValueChange={(email) => setValues((v) => ({ ...v, email }))}
       />
 
       <div className="space-y-2">
@@ -82,6 +114,8 @@ export function ContactForm() {
           required
           rows={5}
           maxLength={4000}
+          value={values.message}
+          onChange={(e) => setValues((v) => ({ ...v, message: e.target.value }))}
           className={inputClass}
         />
         {state?.fieldErrors?.message && (

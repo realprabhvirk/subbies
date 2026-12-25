@@ -69,6 +69,28 @@ async function resolveCustomerId(
   return customer.id;
 }
 
+/** Closes every still-payable Checkout Session for this customer. Never throws. */
+async function expireOpenCheckoutSessions(customerId: string): Promise<void> {
+  const stripe = getStripe();
+  if (!stripe) return;
+  try {
+    const open = await stripe.checkout.sessions.list({ customer: customerId, status: "open", limit: 10 });
+    for (const session of open.data) {
+      await stripe.checkout.sessions.expire(session.id).catch((err: unknown) => {
+        // Already completed or expired in the meantime: nothing to close.
+        console.error("startCheckout: couldn't expire an open checkout session", {
+          sessionId: session.id,
+          message: err instanceof Error ? err.message : String(err),
+        });
+      });
+    }
+  } catch (err) {
+    console.error("startCheckout: couldn't list open checkout sessions", {
+      message: err instanceof Error ? err.message : String(err),
+    });
+  }
+}
+
 export async function startCheckout(planId: PlanId): Promise<Result> {
   if (!PLAN_IDS.includes(planId)) return { ok: false, error: "Unknown plan." };
 
@@ -122,6 +144,14 @@ export async function startCheckout(planId: PlanId): Promise<Result> {
       company.name,
     );
     const appUrl = await getAppUrl();
+
+    // Real life: "Start" tapped twice, a second tab, or Back from Stripe and
+    // Start again. Each would leave its own open Checkout page that could be
+    // paid, and paying two would make two subscriptions. So any Checkout
+    // still open for this customer is closed before a new one opens: only the
+    // newest can ever be paid. Best-effort and logged: a failure here must
+    // not block a checkout (the webhook still reconciles what's real).
+    await expireOpenCheckoutSessions(customerId);
 
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",

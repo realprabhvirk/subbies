@@ -54,6 +54,7 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [resetDone, setResetDone] = useState(false);
   const [accountDeleted, setAccountDeleted] = useState(false);
+  const [sessionExpired, setSessionExpired] = useState(false);
   const [pending, startTransition] = useTransition();
 
   const [emailOpen, setEmailOpen] = useState(false);
@@ -80,6 +81,9 @@ export default function LoginPage() {
     }
     if (params.has("deleted")) {
       setAccountDeleted(true);
+    }
+    if (params.get("reason") === "expired") {
+      setSessionExpired(true);
     }
     if (params.get("confirm") === "failed") {
       setError(
@@ -235,6 +239,14 @@ export default function LoginPage() {
 
           {accountDeleted && (
             <Alert tone="info">Your account and all its data have been permanently deleted.</Alert>
+          )}
+
+          {sessionExpired && (
+            <Alert tone="info">
+              Your session expired, so you&apos;ve been signed out. Log in again and
+              we&apos;ll take you back to where you were. Anything you were typing
+              is still saved on this device.
+            </Alert>
           )}
 
           {/* Pending is drawn here rather than through Button's `pending`

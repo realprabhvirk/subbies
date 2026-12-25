@@ -66,7 +66,7 @@ export default async function NewContractorPage() {
           }
         />
       ) : (
-        <NewContractorForm documentTypes={documentTypes} />
+        <NewContractorForm documentTypes={documentTypes} companyId={company.id} />
       )}
     </div>
   );

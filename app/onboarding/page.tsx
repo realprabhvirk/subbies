@@ -33,6 +33,7 @@ export default async function OnboardingPage(
 
   const sp = await props.searchParams;
   const cancelled = sp.checkout === "cancelled";
+  const processing = sp.checkout === "processing";
 
   const plans = PLAN_IDS.map((id) => ({
     id,
@@ -64,6 +65,22 @@ export default async function OnboardingPage(
             : `Pick the plan that fits your operation. Every plan starts with ${TRIAL_DAYS} days free. You'll enter a card, nothing is charged today, and you can cancel any time before day ${TRIAL_DAYS}.`}
         </p>
       </div>
+
+      {processing && (
+        <Alert
+          tone="warning"
+          className="mt-6"
+          action={
+            <a href="/billing/return" className="shrink-0 font-semibold underline underline-offset-2">
+              Check again
+            </a>
+          }
+        >
+          Stripe sent you back, but we haven&apos;t had the confirmation yet. It
+          usually arrives within a minute. Don&apos;t pay again: check again in a
+          moment, or watch for Stripe&apos;s receipt email.
+        </Alert>
+      )}
 
       {cancelled && (
         <Alert tone="info" className="mt-6">
