@@ -31,6 +31,8 @@ export async function sweepProjectPhotos(): Promise<{ removed: number; failed: n
           const { data, error } = await admin
             .from("project_photos")
             .select("storage_path, thumb_path")
+            // Without an order, pages can skip a row and its photo is deleted.
+            .order("id")
             .range(from, from + PAGE - 1);
           if (error) {
             // Before migration 0023 there's no table and no bucket to sweep.

@@ -1,13 +1,12 @@
 import type { NextRequest } from "next/server";
 
 import { createAdminClient } from "@/lib/supabase/admin";
+import { readAll } from "@/lib/db/read-all";
 import { deleteObjects, listAllDocumentObjects } from "@/lib/storage";
 import { orphanObjects, ORPHAN_MIN_AGE_MS } from "@/lib/storage-cleanup-logic";
 import { hasCronSecret } from "@/lib/security/secret-compare";
 
 export const runtime = "nodejs";
-
-const PAGE = 1000;
 
 /**
  * Finds uploaded files that no database row points at and, when asked,
@@ -39,19 +38,15 @@ export async function GET(req: NextRequest) {
     ["contractor_document_files", "file_path"],
     ["contractor_documents", "file_url"],
   ] as const) {
-    for (let from = 0; ; from += PAGE) {
-      const { data, error } = await admin
-        .from(table)
-        .select(column)
-        .not(column, "is", null)
-        .range(from, from + PAGE - 1);
-      if (error) {
-        console.error("orphan-uploads: couldn't read registered paths, nothing deleted", { table, code: error.code });
-        return Response.json({ ok: false, error: "registered path lookup failed" }, { status: 500 });
-      }
-      for (const row of data ?? []) registered.push((row as Record<string, string>)[column]);
-      if (!data || data.length < PAGE) break;
+    // Ordered: without it, pages can skip a row, and its file would be deleted.
+    const { data, error } = await readAll<Record<string, string>>(() =>
+      admin.from(table).select(column).not(column, "is", null).order("id"),
+    );
+    if (error) {
+      console.error("orphan-uploads: couldn't read registered paths, nothing deleted", { table, code: error.code });
+      return Response.json({ ok: false, error: "registered path lookup failed" }, { status: 500 });
     }
+    for (const row of data) registered.push(row[column]);
   }
 
   let objects;
