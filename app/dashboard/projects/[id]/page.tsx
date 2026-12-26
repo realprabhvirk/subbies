@@ -11,7 +11,7 @@ import { Alert } from "@/app/components/alert";
 import { ButtonLink } from "@/app/components/button";
 import { can } from "@/lib/billing/plans";
 import { EXPIRING_WINDOW_DAYS } from "@/lib/compliance/project";
-import { getProjectWorkspace } from "./_lib/workspace";
+import { getCompanyPlan, getProjectWorkspace } from "./_lib/workspace";
 import { loadProjectActivity } from "./_lib/activity";
 import { RequestButton } from "./_components/request-button";
 import { ActivityFeed } from "./_components/activity-feed";
@@ -26,15 +26,20 @@ const ATTENTION_SHOWN = 8;
 
 export default async function ProjectOverviewPage(props: PageProps<"/dashboard/projects/[id]">) {
   const { id } = await props.params;
-  const ws = await getProjectWorkspace(id);
-  if (!ws) return null;
-  const { compliance: c, plan, project } = ws;
+  const context = await getCompanyPlan();
+  if (!context) return null;
+  const { company, plan } = context;
   const showActivity = can(plan, "activityView");
-  const [activity, location, photos] = await Promise.all([
-    showActivity ? loadProjectActivity(id, { limit: 5 }) : Promise.resolve(null),
-    loadProjectLocation(id, ws.company.id),
-    loadProjectPhotos(id),
+  // All at once, each filtered by the company. Nothing is shown unless the
+  // workspace confirms the project is this company's.
+  const [ws, activity, location, photos] = await Promise.all([
+    getProjectWorkspace(id),
+    showActivity ? loadProjectActivity(id, company.id, { limit: 5 }) : null,
+    loadProjectLocation(id, company.id),
+    loadProjectPhotos(id, company.id),
   ]);
+  if (!ws) return null;
+  const { compliance: c, project } = ws;
   const base = `/dashboard/projects/${id}`;
 
   const attention = c.needsAttention.slice(0, ATTENTION_SHOWN);

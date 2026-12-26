@@ -9,6 +9,8 @@
  * plain `node --test` process, which is how this repo's tests run.
  */
 
+import { forEachLimited } from "./db/read-all.ts";
+
 /** The minimal shape of a Supabase Storage `list()` entry this needs. */
 export interface StorageListEntry {
   name: string;
@@ -48,27 +50,42 @@ export async function collectAllPaths(
   return (await collectAllObjects(lister, prefix)).map((o) => o.path);
 }
 
+/** Folder listings in flight at once. Listing one at a time took a round trip per folder. */
+const LISTS_AT_ONCE = 8;
+
 /**
  * The same walk as collectAllPaths, keeping each file's stored time. An empty
- * prefix walks the whole bucket.
+ * prefix walks the whole bucket. Folders are listed level by level, a few at
+ * a time; the result is in the same order as a one-at-a-time walk.
  */
 export async function collectAllObjects(
   lister: StorageLister,
   prefix: string,
 ): Promise<StoredObject[]> {
-  const { data, error } = await lister.list(prefix);
-  if (error || !data) return [];
+  const listed = new Map<string, StorageListEntry[]>();
+  const pathOf = (folder: string, name: string) => (folder ? `${folder}/${name}` : name);
+
+  let level = [prefix];
+  while (level.length > 0) {
+    await forEachLimited(level, LISTS_AT_ONCE, async (folder) => {
+      const { data, error } = await lister.list(folder);
+      listed.set(folder, error || !data ? [] : data);
+    });
+    // An entry with no id is a folder: list it in the next round.
+    level = level.flatMap((folder) =>
+      listed.get(folder)!.filter((e) => e.id === null).map((e) => pathOf(folder, e.name)),
+    );
+  }
 
   const objects: StoredObject[] = [];
-  for (const entry of data) {
-    const fullPath = prefix ? `${prefix}/${entry.name}` : entry.name;
-    if (entry.id === null) {
-      // A folder — recurse rather than collect.
-      objects.push(...(await collectAllObjects(lister, fullPath)));
-    } else {
-      objects.push({ path: fullPath, createdAt: entry.created_at ?? null });
+  const collect = (folder: string) => {
+    for (const entry of listed.get(folder)!) {
+      const fullPath = pathOf(folder, entry.name);
+      if (entry.id === null) collect(fullPath);
+      else objects.push({ path: fullPath, createdAt: entry.created_at ?? null });
     }
-  }
+  };
+  collect(prefix);
   return objects;
 }
 

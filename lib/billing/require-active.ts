@@ -5,14 +5,14 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getEntitlement } from "@/lib/billing/entitlements";
 import { statusHasAccess } from "@/lib/billing/access-statuses";
 import { NO_ACCESS_MESSAGE_TEXT } from "@/lib/billing/messages";
-import type { Company, SubscriptionStatus } from "@/lib/types";
+import type { Company, Subscription, SubscriptionStatus } from "@/lib/types";
 import { canManage, isOwner, MANAGER_ONLY_MESSAGE, OWNER_ONLY_MESSAGE, type TeamRole } from "@/lib/team/roles";
 
 export const SESSION_EXPIRED_MESSAGE = "Your session has expired. Reload and try again.";
 export const NO_ACCESS_MESSAGE = NO_ACCESS_MESSAGE_TEXT;
 
 export type ActiveCompanyResult =
-  | { ok: true; company: Company; user: AuthUser | null; role: TeamRole }
+  | { ok: true; company: Company; subscription: Subscription | null; user: AuthUser | null; role: TeamRole }
   | { ok: false; reason: "no_session" | "no_access" | "forbidden"; error: string };
 
 /**
@@ -29,13 +29,15 @@ export type ActiveCompanyResult =
 export async function requireActiveCompany(): Promise<ActiveCompanyResult> {
   const context = await getCompanyContext();
   if (!context) return { ok: false, reason: "no_session", error: SESSION_EXPIRED_MESSAGE };
-  const { company, role } = context;
+  const { company, subscription, role } = context;
 
-  const entitlement = await getEntitlement(company.id);
+  // Passes the row that came with the company: React's cache() doesn't dedupe
+  // in actions and route handlers, so both would be loaded a second time.
+  const entitlement = await getEntitlement(company.id, subscription);
   if (!entitlement.hasAccess) return { ok: false, reason: "no_access", error: NO_ACCESS_MESSAGE };
 
   const user = await getUser();
-  return { ok: true, company, user, role };
+  return { ok: true, company, subscription, user, role };
 }
 
 /**

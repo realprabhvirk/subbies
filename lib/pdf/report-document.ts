@@ -22,9 +22,11 @@ let fontsReady = false;
 /** Fonts and logo come from the repo, never the network. */
 export function registerPdfAssets() {
   if (fontsReady) return;
+  // Plain TTF, not WOFF: the renderer unpacked WOFF tables in JavaScript again
+  // for every report, about a fifth of the render time.
   Font.register({
     family: "Mona Sans",
-    fonts: [400, 500, 600, 700].map((w) => ({ src: path.join(ASSETS, `mona-sans-latin-${w}-normal.woff`), fontWeight: w })),
+    fonts: [400, 500, 600, 700].map((w) => ({ src: path.join(ASSETS, `mona-sans-latin-${w}-normal.ttf`), fontWeight: w })),
   });
   // Names and document types read better unbroken than hyphenated.
   Font.registerHyphenationCallback((word) => [word]);

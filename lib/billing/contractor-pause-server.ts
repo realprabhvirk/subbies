@@ -9,16 +9,26 @@ import { contractorLimitFor, pausedContractorIds } from "./contractor-pause";
  * or a server-side lookup. Fails OPEN (nobody paused) on a read error, like
  * the other anti-abuse checks: a broken lookup must not stop a company
  * reaching its contractors.
+ *
+ * Pass `knownPlan` (null = no plan) when this request has already read the
+ * company's subscription; it saves a round trip. Left out, it's looked up.
  */
-export async function getPausedContractorIds(companyId: string): Promise<Set<string>> {
+export async function getPausedContractorIds(
+  companyId: string,
+  knownPlan?: string | null,
+): Promise<Set<string>> {
   try {
     const admin = createAdminClient();
-    const { data: sub } = await admin
-      .from("subscriptions")
-      .select("plan")
-      .eq("company_id", companyId)
-      .maybeSingle<{ plan: string | null }>();
-    const limit = contractorLimitFor(sub?.plan);
+    let plan = knownPlan;
+    if (plan === undefined) {
+      const { data: sub } = await admin
+        .from("subscriptions")
+        .select("plan")
+        .eq("company_id", companyId)
+        .maybeSingle<{ plan: string | null }>();
+      plan = sub?.plan;
+    }
+    const limit = contractorLimitFor(plan);
     if (limit === null) return new Set();
     const { data, error } = await admin
       .from("contractors")
@@ -36,6 +46,10 @@ export async function getPausedContractorIds(companyId: string): Promise<Set<str
   }
 }
 
-export async function isContractorPaused(companyId: string, contractorId: string): Promise<boolean> {
-  return (await getPausedContractorIds(companyId)).has(contractorId);
+export async function isContractorPaused(
+  companyId: string,
+  contractorId: string,
+  knownPlan?: string | null,
+): Promise<boolean> {
+  return (await getPausedContractorIds(companyId, knownPlan)).has(contractorId);
 }

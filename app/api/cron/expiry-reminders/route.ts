@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { purgeRateLimitHits } from "@/lib/rate-limit";
+import { forEachLimited, readAll, readAllIn } from "@/lib/db/read-all";
 import { getCompanyOwnerEmail } from "@/lib/onboarding";
 import { getAppUrl } from "@/lib/app-url";
 import { recomputeContractorStatus } from "@/lib/contractor-status";
@@ -101,29 +102,38 @@ export async function GET(req: NextRequest) {
   //    treats it as having access (Stripe is still retrying the card), and
   //    silently dropping compliance reminders during a card retry is the
   //    wrong failure for a safety feature.
-  const { data: subs, error: subsError } = await admin
-    .from("subscriptions")
-    .select("company_id, plan")
-    .in("status", ACTIVE_STATUSES);
+  const { data: subs, error: subsError } = await readAll<{ company_id: string; plan: string | null }>(() =>
+    admin
+      .from("subscriptions")
+      .select("company_id, plan")
+      .in("status", ACTIVE_STATUSES)
+      .order("company_id"),
+  );
 
   if (subsError) {
     console.error("expiry-reminders: subscription query failed", subsError);
     return new Response("Subscription query failed", { status: 500 });
   }
 
-  const companyIds = (subs ?? []).map((s) => s.company_id as string);
+  const companyIds = subs.map((s) => s.company_id);
   if (companyIds.length === 0) {
     console.log("expiry-reminders: no active companies; nothing to do");
     return Response.json({ ok: true, dryRun, evaluated: 0, remindersSent: 0, escalationsSent: 0, failed: 0 });
   }
 
   // 2. Their contractors.
-  const { data: contractorData, error: contractorError } = await admin
-    .from("contractors")
-    .select("id, company_id, business_name, contact_name, email, created_at")
-    .in("company_id", companyIds)
-    // Archived contractors get no reminders and raise no escalations.
-    .is("archived_at", null);
+  const { data: allLive, error: contractorError } = await readAllIn<ContractorRow & { created_at: string }>(
+    companyIds,
+    (ids) =>
+      admin
+        .from("contractors")
+        .select("id, company_id, business_name, contact_name, email, created_at")
+        .in("company_id", ids)
+        // Archived contractors get no reminders and raise no escalations.
+        .is("archived_at", null)
+        .order("created_at")
+        .order("id"),
+  );
 
   if (contractorError) {
     console.error("expiry-reminders: contractor query failed", contractorError);
@@ -132,16 +142,21 @@ export async function GET(req: NextRequest) {
 
   // Contractors over their company's plan limit after a downgrade are paused:
   // no reminders and no escalations about them (contractor-pause.ts).
-  const planByCompany = new Map((subs ?? []).map((s) => [s.company_id as string, (s.plan as string | null) ?? null]));
-  const allLive = (contractorData ?? []) as (ContractorRow & { created_at: string })[];
+  const planByCompany = new Map(subs.map((s) => [s.company_id, s.plan ?? null]));
+  const liveByCompany = new Map<string, typeof allLive>();
+  for (const c of allLive) {
+    const live = liveByCompany.get(c.company_id);
+    if (live) live.push(c);
+    else liveByCompany.set(c.company_id, [c]);
+  }
   const paused = new Set<string>();
-  for (const companyId of companyIds) {
+  for (const [companyId, live] of liveByCompany) {
     const limit = contractorLimitFor(planByCompany.get(companyId));
-    for (const id of pausedContractorIds(allLive.filter((c) => c.company_id === companyId), limit)) paused.add(id);
+    for (const id of pausedContractorIds(live, limit)) paused.add(id);
   }
   // Paused contractors stay in the list below so their status still flips to
   // expired on time; they're only left out of the emails.
-  const contractors = allLive as ContractorRow[];
+  const contractors: ContractorRow[] = allLive;
   if (contractors.length === 0) {
     console.log("expiry-reminders: no contractors under active companies");
     return Response.json({ ok: true, dryRun, evaluated: 0, remindersSent: 0, escalationsSent: 0, failed: 0 });
@@ -152,34 +167,47 @@ export async function GET(req: NextRequest) {
   // 3. Approved documents that carry an expiry date. Only "approved" — a
   //    document still being uploaded, rejected, or revoked has no expiry to
   //    chase, and its own flow already tells the contractor what to do.
-  const { data: docData, error: docError } = await admin
-    .from("contractor_documents")
-    .select("id, contractor_id, expiry_date, document_types(name, reminder_days)")
-    .in("contractor_id", [...contractorById.keys()])
-    .eq("status", "approved")
-    // An archived document is a record. Without this the job would keep
-    // emailing a contractor about a certificate the company already archived.
-    .is("archived_at", null)
-    .is("replaces_document_id", null)
-    .not("expiry_date", "is", null);
+  const { data: docs, error: docError } = await readAllIn<DocRow>([...contractorById.keys()], (ids) =>
+    admin
+      .from("contractor_documents")
+      .select("id, contractor_id, expiry_date, document_types(name, reminder_days)")
+      .in("contractor_id", ids)
+      .eq("status", "approved")
+      // An archived document is a record. Without this the job would keep
+      // emailing a contractor about a certificate the company already archived.
+      .is("archived_at", null)
+      .is("replaces_document_id", null)
+      .not("expiry_date", "is", null)
+      .order("created_at")
+      .order("id"),
+  );
 
   if (docError) {
     console.error("expiry-reminders: document query failed", docError);
     return new Response("Document query failed", { status: 500 });
   }
 
-  const docs = (docData ?? []) as unknown as DocRow[];
   evaluated = docs.length;
   if (docs.length === 0) {
     console.log("expiry-reminders: evaluated 0 | sent 0 | escalated 0 | failed 0");
     return Response.json({ ok: true, dryRun, evaluated: 0, remindersSent: 0, escalationsSent: 0, failed: 0 });
   }
 
-  // 4. What has already gone out, so nothing is sent twice.
-  const { data: logData, error: logError } = await admin
-    .from("expiry_reminder_log")
-    .select("contractor_document_id, expiry_date, threshold")
-    .in("contractor_document_id", docs.map((d) => d.id));
+  // 4. What has already gone out, so nothing is sent twice. Read to the last
+  //    page: a row left out here would be a reminder sent again.
+  const { data: logData, error: logError } = await readAllIn<{
+    contractor_document_id: string;
+    expiry_date: string;
+    threshold: string;
+  }>(
+    docs.map((d) => d.id),
+    (ids) =>
+      admin
+        .from("expiry_reminder_log")
+        .select("contractor_document_id, expiry_date, threshold")
+        .in("contractor_document_id", ids)
+        .order("id"),
+  );
 
   if (logError) {
     // Fail closed here, on purpose and in the opposite direction to the trial
@@ -191,10 +219,10 @@ export async function GET(req: NextRequest) {
     return new Response("Reminder log unreadable", { status: 500 });
   }
 
-  const alreadySent: SentReminder[] = (logData ?? []).map((r) => ({
-    documentId: r.contractor_document_id as string,
-    expiryDate: r.expiry_date as string,
-    threshold: r.threshold as string,
+  const alreadySent: SentReminder[] = logData.map((r) => ({
+    documentId: r.contractor_document_id,
+    expiryDate: r.expiry_date,
+    threshold: r.threshold,
   }));
 
   const candidates: ReminderCandidate[] = docs
@@ -235,32 +263,48 @@ export async function GET(req: NextRequest) {
     }
   };
 
+  // One company's reminders all carry the same name and owner address, so look
+  // them up once per run. A failed lookup isn't kept: the next one retries.
+  const companyNames = new Map<string, string>();
+  const companyName = async (companyId: string): Promise<string | null> => {
+    const known = companyNames.get(companyId);
+    if (known !== undefined) return known;
+    const { data } = await admin.from("companies").select("name").eq("id", companyId).maybeSingle<{ name: string }>();
+    if (data) companyNames.set(companyId, data.name);
+    return data?.name ?? null;
+  };
+  const ownerEmails = new Map<string, string>();
+  const ownerEmailOf = async (companyId: string): Promise<string | null> => {
+    const known = ownerEmails.get(companyId);
+    if (known !== undefined) return known;
+    const email = await getCompanyOwnerEmail(companyId);
+    if (email) ownerEmails.set(companyId, email);
+    return email;
+  };
+
   // --- contractor-facing reminders (pre-expiry) ----------------------------
   const upcoming = decisions.filter((d) => !d.overdue && !paused.has(d.contractorId));
   for (const [contractorId, items] of groupByContractor(upcoming)) {
     const contractor = contractorById.get(contractorId);
     if (!contractor) continue;
 
-    // The token is per-contractor and is the contractor's only way in.
-    const { data: tokenRow } = await admin
-      .from("contractor_tokens")
-      .select("token")
-      .eq("contractor_id", contractorId)
-      .maybeSingle<{ token: string }>();
+    // The token is per-contractor and is the contractor's only way in. Read
+    // now, not up front, so a link revoked mid-run is never sent.
+    const [{ data: tokenRow }, name, ownerEmail] = await Promise.all([
+      admin
+        .from("contractor_tokens")
+        .select("token")
+        .eq("contractor_id", contractorId)
+        .maybeSingle<{ token: string }>(),
+      companyName(contractor.company_id),
+      ownerEmailOf(contractor.company_id),
+    ]);
 
     if (!tokenRow) {
       console.error("expiry-reminders: contractor has no upload link, skipping", { contractorId });
       failed += 1;
       continue;
     }
-
-    const { data: company } = await admin
-      .from("companies")
-      .select("name")
-      .eq("id", contractor.company_id)
-      .maybeSingle<{ name: string }>();
-
-    const ownerEmail = await getCompanyOwnerEmail(contractor.company_id);
 
     if (dryRun) {
       preview.push({
@@ -286,7 +330,7 @@ export async function GET(req: NextRequest) {
       companyId: contractor.company_id,
       to: contractor.email,
       contactName: contractor.contact_name,
-      companyName: company?.name ?? "Your client",
+      companyName: name ?? "Your client",
       replyTo: ownerEmail,
       documents: items.map((i) => ({
         documentName: i.documentName,
@@ -324,7 +368,7 @@ export async function GET(req: NextRequest) {
   }
 
   for (const [companyId, items] of byCompany) {
-    const ownerEmail = await getCompanyOwnerEmail(companyId);
+    const ownerEmail = await ownerEmailOf(companyId);
     if (!ownerEmail) {
       console.error("expiry-reminders: no owner email for company, skipping escalation", { companyId });
       failed += 1;
@@ -370,9 +414,10 @@ export async function GET(req: NextRequest) {
   // costs nothing on a quiet day.
   if (!dryRun) {
     const expiredContractorIds = new Set(overdue.map((d) => d.contractorId));
-    for (const contractorId of expiredContractorIds) {
+    // Each contractor is its own row, so a few can go at once.
+    await forEachLimited(expiredContractorIds, 5, async (contractorId) => {
       await recomputeContractorStatus(admin, contractorId);
-    }
+    });
   }
 
   // Project activity and per-project status (migration 0022). After the

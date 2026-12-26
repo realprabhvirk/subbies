@@ -41,10 +41,8 @@ import { IconDisc, type DiscTone } from "@/app/components/icon-disc";
 import { DonutChart, DonutLegend, type DonutSegment } from "@/app/components/donut-chart";
 import { getSubscriptionRow } from "@/lib/billing/entitlements";
 import { can, isPlanId } from "@/lib/billing/plans";
-import { computeProjectCompliance } from "@/lib/compliance/project";
-import { loadComplianceInputs } from "@/lib/projects/compliance-data";
-import { complianceToday as complianceTodayDate } from "@/lib/time/compliance-today";
-import type { ContractorStatus, DocumentStatus } from "@/lib/types";
+import { loadApprovedDocs, loadProjectRollup } from "@/lib/projects/rollup";
+import type { ContractorStatus } from "@/lib/types";
 import { Greeting } from "./_components/greeting";
 import { HeaderPhotoBand } from "./_components/header-photo-band";
 import { loadNotifications } from "./_components/notifications-slot";
@@ -58,12 +56,6 @@ interface ContractorRow {
   status: ContractorStatus;
 }
 
-interface DocRow {
-  contractor_id: string;
-  status: DocumentStatus;
-  expiry_date: string | null;
-}
-
 export default async function DashboardPage() {
   const [company, role] = await Promise.all([getCompany(), getRole()]);
   if (!company) return null;
@@ -71,10 +63,17 @@ export default async function DashboardPage() {
   const manager = canManage(role);
 
   const supabase = await createClient();
-  // The contractor list, the project rollup and the recent activity are
-  // independent of each other, so they go out together. Activity reuses the
-  // bell's per-request cached notifications query: no extra round trip.
-  const [{ data: contractorData, error }, { data: projectRows }, { notifications }] =
+  const sub = await getSubscriptionRow(company.id);
+  const plan = isPlanId(sub?.plan) ? sub!.plan : null;
+
+  // One fetch of the documents serves both the tiles and the project rollup.
+  const approvedDocsPromise = loadApprovedDocs(supabase, company.id);
+
+  // The contractor list, the documents, the project rollup and the recent
+  // activity are independent of each other, so they go out together. Activity
+  // reuses the bell's per-request cached notifications query: no extra round
+  // trip.
+  const [{ data: contractorData, error }, approvedDocs, rollup, { notifications }] =
     await Promise.all([
       supabase
         .from("contractors")
@@ -83,52 +82,28 @@ export default async function DashboardPage() {
         // Archived contractors are off the register: no tiles, no counts.
         .is("archived_at", null)
         .order("created_at", { ascending: false }),
-      supabase
-        .from("projects")
-        .select("id")
-        .eq("company_id", company.id)
-        .neq("status", "completed"),
+      approvedDocsPromise,
+      loadProjectRollup(supabase, company.id, {
+        docs: approvedDocsPromise,
+        mode: can(plan, "requirements") ? "requirements" : "basic",
+        openOnly: true,
+      }),
       loadNotifications(),
     ]);
 
   const contractors = (contractorData ?? []) as ContractorRow[];
 
-  let docs: DocRow[] = [];
-  if (contractors.length > 0) {
-    const { data: docData } = await supabase
-      .from("contractor_documents")
-      .select("contractor_id, status, expiry_date")
-      // Live documents only: an archived (or not-yet-approved replacement)
-      // row must not add to the expired / expiring counts.
-      .is("archived_at", null)
-      .is("replaces_document_id", null)
-      .in(
-        "contractor_id",
-        contractors.map((c) => c.id),
-      );
-    docs = (docData ?? []) as DocRow[];
-  }
+  // The tiles only ever look at approved documents. Live ones only (the loader
+  // leaves out archived rows), and a replacement still linked to the document
+  // it replaces must not add to the expired / expiring counts.
+  const listed = new Set(contractors.map((c) => c.id));
+  const docs = approvedDocs
+    .filter((d) => d.replacesDocumentId === null && listed.has(d.contractorId))
+    .map((d) => ({ contractor_id: d.contractorId, status: "approved" as const, expiry_date: d.expiryDate }));
 
   // Open projects with at least one assigned contractor not cleared for
-  // that project, from the one compliance engine (three queries in total).
-  let projectsWithIssues = 0;
-  const openProjectIds = ((projectRows ?? []) as { id: string }[]).map((p) => p.id);
-  if (openProjectIds.length > 0) {
-    const sub = await getSubscriptionRow(company.id);
-    const plan = isPlanId(sub?.plan) ? sub!.plan : null;
-    const { byProject } = await loadComplianceInputs(supabase, openProjectIds);
-    const projectNow = complianceTodayDate();
-    for (const inputs of byProject.values()) {
-      const r = computeProjectCompliance({
-        requirements: inputs.requirements,
-        contractors: inputs.contractors,
-        documents: inputs.documents,
-        now: projectNow,
-        mode: can(plan, "requirements") ? "requirements" : "basic",
-      });
-      if (r.clearedCount < r.assignedCount) projectsWithIssues += 1;
-    }
-  }
+  // that project, from the one compliance engine.
+  const projectsWithIssues = [...rollup.values()].filter((r) => r.cleared < r.assigned).length;
 
   // UTC midnight of today's Queensland date, matched by the "...T00:00:00Z"
   // expiry parse in bucketContractors, so buckets flip on the right day.

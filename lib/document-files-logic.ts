@@ -11,6 +11,12 @@ export interface GroupableFile {
   contractor_document_id: string;
 }
 
+/** A contractor_documents row carrying only its embedded files. */
+export interface DocumentWithFiles {
+  id: string;
+  contractor_document_files: { id: string; file_name: string | null }[] | null;
+}
+
 export interface GroupedFile {
   id: string;
   fileName: string | null;
@@ -26,4 +32,11 @@ export function groupFilesByDocument(
     byDoc.set(f.contractor_document_id, list);
   }
   return byDoc;
+}
+
+/** The flat rows groupFilesByDocument takes, from documents with their files embedded. */
+export function flattenDocumentFiles(docs: readonly DocumentWithFiles[]): GroupableFile[] {
+  return docs.flatMap((d) =>
+    (d.contractor_document_files ?? []).map((f) => ({ ...f, contractor_document_id: d.id })),
+  );
 }

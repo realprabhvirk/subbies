@@ -4,9 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCompany } from "@/lib/supabase/dal";
 import { canAddProject, getSubscriptionRow } from "@/lib/billing/entitlements";
 import { can, isPlanId } from "@/lib/billing/plans";
-import { computeProjectCompliance } from "@/lib/compliance/project";
-import { loadComplianceInputs } from "@/lib/projects/compliance-data";
-import { complianceToday } from "@/lib/time/compliance-today";
+import { loadApprovedDocs, loadProjectRollup } from "@/lib/projects/rollup";
 import type { ProjectStatus } from "@/lib/types";
 import {
   ProjectsManager,
@@ -27,14 +25,23 @@ export default async function ProjectsPage() {
 
   const supabase = await createClient();
 
-  // Independent of the project queries below, so start it now and await later.
-  const limitCheckPromise = canAddProject(company.id);
+  const sub = await getSubscriptionRow(company.id);
+  const plan = isPlanId(sub?.plan) ? sub!.plan : null;
 
-  const { data: projectData, error } = await supabase
-    .from("projects")
-    .select("id, name, address, status, start_date, end_date, created_at")
-    .eq("company_id", company.id)
-    .order("created_at", { ascending: false });
+  // Compliance per project from the one engine: issues = assigned contractors
+  // not cleared for that project. Nothing here needs the project ids first.
+  const [{ data: projectData, error }, limitCheck, rollup] = await Promise.all([
+    supabase
+      .from("projects")
+      .select("id, name, address, status, start_date, end_date")
+      .eq("company_id", company.id)
+      .order("created_at", { ascending: false }),
+    canAddProject(company.id),
+    loadProjectRollup(supabase, company.id, {
+      docs: loadApprovedDocs(supabase, company.id),
+      mode: can(plan, "requirements") ? "requirements" : "basic",
+    }),
+  ]);
 
   if (error) {
     return (
@@ -56,31 +63,9 @@ export default async function ProjectsPage() {
     end_date: string | null;
   }[];
 
-  // Compliance per project from the one engine (three queries for all of
-  // them): issues = assigned contractors not cleared for that project.
-  const counts = new Map<string, { total: number; issues: number }>();
-  if (projects.length > 0) {
-    const sub = await getSubscriptionRow(company.id);
-    const plan = isPlanId(sub?.plan) ? sub!.plan : null;
-    const { byProject } = await loadComplianceInputs(supabase, projects.map((p) => p.id));
-    const now = complianceToday();
-    for (const p of projects) {
-      const inputs = byProject.get(p.id);
-      if (!inputs) continue;
-      const r = computeProjectCompliance({
-        requirements: inputs.requirements,
-        contractors: inputs.contractors,
-        documents: inputs.documents,
-        now,
-        mode: can(plan, "requirements") ? "requirements" : "basic",
-      });
-      counts.set(p.id, { total: r.assignedCount, issues: r.assignedCount - r.clearedCount });
-    }
-  }
-
   const items: ProjectListItem[] = projects
     .map((p) => {
-      const c = counts.get(p.id) ?? { total: 0, issues: 0 };
+      const c = rollup.get(p.id) ?? { assigned: 0, cleared: 0 };
       return {
         id: p.id,
         name: p.name,
@@ -88,15 +73,13 @@ export default async function ProjectsPage() {
         status: p.status,
         startDate: p.start_date,
         endDate: p.end_date,
-        contractorCount: c.total,
-        issueCount: c.issues,
+        contractorCount: c.assigned,
+        issueCount: c.assigned - c.cleared,
       };
     })
     .sort(
       (a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status],
     );
-
-  const limitCheck = await limitCheckPromise;
 
   return (
     <ProjectsManager

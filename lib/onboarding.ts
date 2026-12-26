@@ -2,7 +2,11 @@ import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { ContractorDocument, DocumentStatus } from "@/lib/types";
-import { groupFilesByDocument } from "@/lib/document-files-logic";
+import {
+  flattenDocumentFiles,
+  groupFilesByDocument,
+  type DocumentWithFiles,
+} from "@/lib/document-files-logic";
 import { isMissingColumnError, isTokenExpired } from "@/lib/contractor-details-logic";
 import { cleanPastedToken } from "@/lib/input/token";
 
@@ -202,13 +206,39 @@ export async function getOnboardingContext(
   const tokenRow = await lookupToken(admin, token);
   if (!tokenRow) return null;
 
-  const { data: contractor, error: contractorError } = await selectContractor<{
-    id: string;
-    business_name: string;
-    contact_name: string | null;
-    company_id: string;
-    companies: { name: string } | null;
-  }>(admin, tokenRow.contractorId, "id, business_name, contact_name, company_id, companies(name)");
+  // The token is good, so what it points at is read in one go. Whether any of
+  // it is shown is still decided in order below: contractor, archived, docs.
+  const [
+    { data: contractor, error: contractorError },
+    { data: allDocs, error: docsError },
+    { data: filesData, error: filesError },
+  ] = await Promise.all([
+    selectContractor<{
+      id: string;
+      business_name: string;
+      contact_name: string | null;
+      company_id: string;
+      companies: { name: string } | null;
+    }>(admin, tokenRow.contractorId, "id, business_name, contact_name, company_id, companies(name)"),
+    admin
+      .from("contractor_documents")
+      .select("id, status, rejection_reason, replaces_document_id, document_types(name)")
+      // A revoked request is cancelled — the contractor has nothing to act on
+      // and shouldn't see it at all, as if it had never been asked for.
+      .eq("contractor_id", tokenRow.contractorId)
+      .neq("status", "revoked")
+      // An archived document is the company's private record. It must never
+      // reach this page, however it got archived.
+      .is("archived_at", null),
+    // The already-uploaded files, for the same documents and no others. A
+    // separate query on purpose: see where filesError is handled below.
+    admin
+      .from("contractor_documents")
+      .select("id, contractor_document_files(id, file_name)")
+      .eq("contractor_id", tokenRow.contractorId)
+      .neq("status", "revoked")
+      .is("archived_at", null),
+  ]);
 
   if (contractorError || !contractor) return null;
 
@@ -217,17 +247,6 @@ export async function getOnboardingContext(
   if (contractor.archived_at) {
     return { inactive: true, companyName: contractor.companies?.name ?? "The company" };
   }
-
-  const { data: allDocs, error: docsError } = await admin
-    .from("contractor_documents")
-    .select("id, status, rejection_reason, replaces_document_id, document_types(name)")
-    // A revoked request is cancelled — the contractor has nothing to act on
-    // and shouldn't see it at all, as if it had never been asked for.
-    .eq("contractor_id", contractor.id)
-    .neq("status", "revoked")
-    // An archived document is the company's private record. It must never
-    // reach this page, however it got archived.
-    .is("archived_at", null);
 
   // This is the actual gate: does the token resolve to a real contractor
   // with real document requirements. A failure here is genuinely fatal —
@@ -244,7 +263,7 @@ export async function getOnboardingContext(
   // checklist renders without filenames on already-submitted documents —
   // annoying, not "this contractor's entire upload link is broken". Keeping
   // it as a second query (rather than embedding contractor_document_files
-  // in the select above) is what makes that separation possible: an embed
+  // in the documents select) is what makes that separation possible: an embed
   // failure poisons the whole query's result, a separate query's failure
   // only poisons its own.
   // When the company has asked for an updated copy of an approved document,
@@ -258,22 +277,16 @@ export async function getOnboardingContext(
   );
   const docs = (allDocs ?? []).filter((d) => !replacedIds.has(d.id));
 
-  const docIds = docs.map((d) => d.id);
   let filesByDoc = new Map<string, OnboardingChecklistFile[]>();
-  if (docIds.length > 0) {
-    const { data: files, error: filesError } = await admin
-      .from("contractor_document_files")
-      .select("id, file_name, contractor_document_id")
-      .in("contractor_document_id", docIds);
-
-    if (filesError) {
-      console.error(
-        "getOnboardingContext: file list query failed, showing the checklist without filenames",
-        filesError,
-      );
-    } else {
-      filesByDoc = groupFilesByDocument(files ?? []);
-    }
+  if (filesError) {
+    console.error(
+      "getOnboardingContext: file list query failed, showing the checklist without filenames",
+      filesError,
+    );
+  } else {
+    filesByDoc = groupFilesByDocument(
+      flattenDocumentFiles((filesData ?? []) as unknown as DocumentWithFiles[]),
+    );
   }
 
   const items: OnboardingChecklistItem[] = docs

@@ -19,22 +19,27 @@ export const ACTIVITY_PAGE = 30;
 /**
  * One page of a project's activity, newest first. Cursor = the last event's
  * "created_at|id", so pages never skip or repeat rows that share a timestamp.
- * RLS limits it to the caller's company; the project id is also checked by
- * the caller. Returns [] before migration 0022.
+ * Filtered by the caller's company as well as by RLS; the caller also checks
+ * the project is theirs before showing any of it. Returns [] before
+ * migration 0022.
  */
 const ISO_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}:\d{2})$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function loadProjectActivity(
   projectId: string,
+  companyId: string,
   opts: { limit?: number; cursor?: string | null } = {},
 ): Promise<{ events: ActivityEvent[]; nextCursor: string | null; error: boolean }> {
+  // This can run before the ownership check has turned a bad URL away.
+  if (!UUID.test(projectId)) return { events: [], nextCursor: null, error: true };
   const limit = Math.min(Math.max(opts.limit ?? ACTIVITY_PAGE, 1), 100);
   const supabase = await createClient();
   let q = supabase
     .from("project_activity")
     .select("id, event_type, description, created_at, actor_user_id, contractor_id")
     .eq("project_id", projectId)
+    .eq("company_id", companyId)
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
     .limit(limit + 1);
@@ -49,7 +54,7 @@ export async function loadProjectActivity(
     }
   }
 
-  const { data, error } = await q;
+  const [{ data, error }, directory] = await Promise.all([q, loadActorDirectory(supabase)]);
   if (error) {
     const missing = error.code === "42P01" || error.code === "PGRST205";
     if (!missing) console.error("loadProjectActivity failed", { code: error.code });
@@ -60,7 +65,6 @@ export async function loadProjectActivity(
   const rows = (data ?? []) as Row[];
   const page = rows.slice(0, limit);
   const me = (await getUser())?.id ?? null;
-  const directory = await loadActorDirectory(supabase);
   const events = page.map((r) => ({
     id: r.id,
     eventType: r.event_type,
@@ -82,15 +86,15 @@ async function loadActorDirectory(
   supabase: Awaited<ReturnType<typeof createClient>>,
 ): Promise<Map<string, ActorDirectoryEntry>> {
   const directory = new Map<string, ActorDirectoryEntry>();
-  const { data: members } = await supabase.from("company_members").select("user_id, role");
+  const [{ data: members }, listed] = await Promise.all([
+    supabase.from("company_members").select("user_id, role"),
+    canManage(await getRole()) ? supabase.rpc("list_company_members") : null,
+  ]);
   for (const m of (members ?? []) as { user_id: string; role: string }[]) {
     if (isTeamRole(m.role)) directory.set(m.user_id, { role: m.role });
   }
-  if (canManage(await getRole())) {
-    const { data: listed } = await supabase.rpc("list_company_members");
-    for (const m of (listed ?? []) as { user_id: string; email: string | null; role: string }[]) {
-      if (isTeamRole(m.role)) directory.set(m.user_id, { role: m.role, email: m.email });
-    }
+  for (const m of (listed?.data ?? []) as { user_id: string; email: string | null; role: string }[]) {
+    if (isTeamRole(m.role)) directory.set(m.user_id, { role: m.role, email: m.email });
   }
   return directory;
 }

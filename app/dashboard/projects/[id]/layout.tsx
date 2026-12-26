@@ -6,7 +6,7 @@ import { PageHeader } from "@/app/components/page-header";
 import { StatusBadge } from "@/app/components/status-badge";
 import { can, featureError } from "@/lib/billing/plans";
 import { publicMapboxToken, staticMapUrl } from "@/lib/mapbox/static-map";
-import { getProjectBasics } from "./_lib/workspace";
+import { getCompanyPlan, getProjectBasics, getProjectWorkspace } from "./_lib/workspace";
 import { loadProjectLocation } from "./_lib/location";
 import { EditProjectButton } from "./_components/edit-project-button";
 import { ProjectTabs } from "./_components/project-tabs";
@@ -26,16 +26,25 @@ function fmtDate(iso: string): string {
  */
 export default async function ProjectLayout({ children, params }: LayoutProps<"/dashboard/projects/[id]">) {
   const { id } = await params;
-  const basics = await getProjectBasics(id);
-  if (!basics) notFound();
-  const { project, plan, company } = basics;
+  const context = await getCompanyPlan();
+  if (!context) notFound();
+  const { plan, company } = context;
+
+  // Start the compliance figure's query now; <ComplianceFigure> below reuses
+  // it (React cache). Errors surface there, not here.
+  void getProjectWorkspace(id).catch(() => {});
 
   // The report's map is fetched by the browser with the public token (a
   // URL-restricted token can't be used server-side). Only looked up when
   // the plan has reports; shares the overview's cached location query.
   const reportLocked = featureError(plan, "pdfExport");
   const token = publicMapboxToken();
-  const location = !reportLocked && token ? await loadProjectLocation(project.id, company.id) : null;
+  const [basics, location] = await Promise.all([
+    getProjectBasics(id),
+    !reportLocked && token ? loadProjectLocation(id, company.id) : null,
+  ]);
+  if (!basics) notFound();
+  const { project } = basics;
   const reportMapUrl =
     location && token ? staticMapUrl({ lat: location.lat, lng: location.lng, token, width: 640, height: 360, zoom: 15 }) : null;
 

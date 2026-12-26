@@ -9,7 +9,12 @@ import { StatusBadge } from "@/app/components/status-badge";
 import { PageHeader } from "@/app/components/page-header";
 import { SectionCard } from "@/app/components/section-card";
 import { buildContractorActivity } from "@/lib/contractor-activity";
-import { groupFilesByDocument, type GroupedFile } from "@/lib/document-files-logic";
+import {
+  flattenDocumentFiles,
+  groupFilesByDocument,
+  type DocumentWithFiles,
+  type GroupedFile,
+} from "@/lib/document-files-logic";
 import { formatAbn, isMissingColumnError } from "@/lib/contractor-details-logic";
 import { formatPhone } from "@/lib/input/phone";
 import { describeExpiry, daysUntilExpiry } from "@/lib/reminders/expiry-logic";
@@ -28,6 +33,7 @@ import { ContractorDetailsPanel } from "./_components/contractor-details-panel";
 import { ResendRequestsPanel } from "./_components/resend-requests-panel";
 import { Alert } from "@/app/components/alert";
 import { ArchivedBanner } from "./_components/archived-banner";
+import { getSubscriptionRow } from "@/lib/billing/entitlements";
 import { isContractorPaused } from "@/lib/billing/contractor-pause-server";
 import { PAUSED_CONTRACTOR_MESSAGE } from "@/lib/billing/contractor-pause";
 import { DocumentHistory, type HistoryItem } from "./_components/document-history";
@@ -121,70 +127,110 @@ export default async function ContractorDetailPage(
     archived_at?: string | null;
   }
 
-  let { data: contractor, error: contractorError } = await supabase
-    .from("contractors")
-    .select("id, business_name, contact_name, email, phone, abn, trade, status, created_at, archived_at")
-    .eq("id", id)
-    .eq("company_id", company.id)
-    .maybeSingle<ContractorRow>();
-
-  // `abn` and `archived_at` arrived in later migrations. On a deploy that lands before that
-  // migration has run, selecting it is an error, which would otherwise read as
-  // "this contractor doesn't exist" for every contractor. Fall back to the
-  // columns that were always there so the page keeps working either way.
-  if (contractorError && isMissingColumnError(contractorError)) {
-    ({ data: contractor, error: contractorError } = await supabase
+  const loadContractor = async () => {
+    const full = await supabase
       .from("contractors")
-      .select("id, business_name, contact_name, email, phone, trade, status, created_at")
+      .select("id, business_name, contact_name, email, phone, abn, trade, status, created_at, archived_at")
       .eq("id", id)
       .eq("company_id", company.id)
-      .maybeSingle<ContractorRow>());
-  }
+      .maybeSingle<ContractorRow>();
 
-  if (contractorError) {
-    console.error("ContractorDetailPage: contractor query failed", contractorError);
-  }
-  if (!contractor) notFound();
+    // `abn` and `archived_at` arrived in later migrations. On a deploy that lands before that
+    // migration has run, selecting it is an error, which would otherwise read as
+    // "this contractor doesn't exist" for every contractor. Fall back to the
+    // columns that were always there so the page keeps working either way.
+    if (full.error && isMissingColumnError(full.error)) {
+      return supabase
+        .from("contractors")
+        .select("id, business_name, contact_name, email, phone, trade, status, created_at")
+        .eq("id", id)
+        .eq("company_id", company.id)
+        .maybeSingle<ContractorRow>();
+    }
+    return full;
+  };
 
-  // Files are fetched as a separate query rather than embedded in the
-  // contractor_documents select below. An embed failure poisons the whole
-  // query's result — with this contractor's actual document requirements
-  // one of the two things riding on it, that previously meant a files-table
-  // hiccup could make a contractor with a full document history render as
-  // "no documents were requested from this contractor" with nothing logged
-  // to say why. Kept separate, its own failure only costs filenames on
-  // already-uploaded documents, logged rather than swallowed.
+  // Everything is asked for at once, by the id in the URL, instead of waiting
+  // for the contractor row first. That row is still what decides whether this
+  // page exists: nothing else is looked at until it has come back as this
+  // company's. The rest carry the same company filter themselves, so another
+  // company's contractor id finds nothing in any of them.
+  //
+  // Files are fetched as a separate query rather than embedded in the live
+  // and archived contractor_documents selects below. An embed failure poisons
+  // the whole query's result — with this contractor's actual document
+  // requirements one of the two things riding on it, that previously meant a
+  // files-table hiccup could make a contractor with a full document history
+  // render as "no documents were requested from this contractor" with nothing
+  // logged to say why. Kept separate, its own failure only costs filenames on
+  // already-uploaded documents, logged rather than swallowed. It reads through
+  // contractor_documents because that starts from this contractor's few
+  // documents; joining from the files table scans every file there is.
   const [
+    { data: contractor, error: contractorError },
     { data: docsData, error: docsError },
     { data: archivedData, error: archivedError },
     { data: assignmentData },
     { count: notesCount },
+    fileResult,
+    noteResult,
+    paused,
   ] = await Promise.all([
+    loadContractor(),
     supabase
       .from("contractor_documents")
       .select(
-        "id, status, expiry_date, rejection_reason, archived_at, replaces_document_id, created_at, updated_at, document_types(name, default_duration_months)",
+        "id, status, expiry_date, rejection_reason, archived_at, replaces_document_id, created_at, updated_at, document_types(name, default_duration_months), contractors!inner(company_id)",
       )
-      .eq("contractor_id", contractor.id)
+      .eq("contractor_id", id)
+      .eq("contractors.company_id", company.id)
       .is("archived_at", null),
     supabase
       .from("contractor_documents")
-      .select("id, expiry_date, archived_at, document_types(name)")
-      .eq("contractor_id", contractor.id)
+      .select("id, expiry_date, archived_at, document_types(name), contractors!inner(company_id)")
+      .eq("contractor_id", id)
+      .eq("contractors.company_id", company.id)
       .not("archived_at", "is", null)
       .order("archived_at", { ascending: false }),
     supabase
       .from("project_contractors")
       .select(
-        "id, role_on_project, assigned_at, removed_at, projects(id, name, status)",
+        "id, role_on_project, assigned_at, removed_at, projects(id, name, status), contractors!inner(company_id)",
       )
-      .eq("contractor_id", contractor.id)
+      .eq("contractor_id", id)
+      .eq("contractors.company_id", company.id)
       .order("assigned_at", { ascending: false }),
     supabase
       .from("contractor_notes")
       .select("id", { count: "exact", head: true })
-      .eq("contractor_id", contractor.id),
+      .eq("contractor_id", id)
+      .eq("company_id", company.id),
+    // Only the tabs that list or count files ask for them.
+    tab === "documents" || tab === "details"
+      ? supabase
+          .from("contractor_documents")
+          // Archived ones too: the history section lists their files.
+          .select("id, archived_at, contractor_document_files(id, file_name), contractors!inner(company_id)")
+          .eq("contractor_id", id)
+          .eq("contractors.company_id", company.id)
+      : null,
+    // Only fetched on the tab that shows them.
+    tab === "notes"
+      ? supabase
+          .from("contractor_notes")
+          .select("id, body, created_at")
+          .eq("contractor_id", id)
+          .eq("company_id", company.id)
+          .order("created_at", { ascending: false })
+      : null,
+    // The plan is already in hand for this render (getCompanyContext).
+    getSubscriptionRow(company.id).then((sub) => isContractorPaused(company.id, id, sub?.plan ?? null)),
   ]);
+
+  if (contractorError) {
+    console.error("ContractorDetailPage: contractor query failed", contractorError);
+  }
+  if (!contractor) notFound();
 
   if (docsError) {
     console.error("ContractorDetailPage: documents query failed", docsError);
@@ -197,26 +243,21 @@ export default async function ContractorDetailPage(
   const archivedRows = (archivedData ?? []) as unknown as ArchivedRow[];
   const assignmentRows = (assignmentData ?? []) as unknown as AssignmentRow[];
 
-  // Live and archived documents' files come back in one query, split apart by
-  // document id below.
+  // Live and archived documents' files came back in one query, split apart by
+  // document id here.
   let filesByDoc = new Map<string, GroupedFile[]>();
   let totalFiles = 0;
   const allDocIds = [...docRows, ...archivedRows].map((d) => d.id);
-  if (allDocIds.length > 0) {
-    const { data: files, error: filesError } = await supabase
-      .from("contractor_document_files")
-      .select("id, file_name, contractor_document_id")
-      .in("contractor_document_id", allDocIds);
-
-    if (filesError) {
-      console.error(
-        "ContractorDetailPage: file list query failed, showing documents without filenames",
-        filesError,
-      );
-    } else {
-      filesByDoc = groupFilesByDocument(files ?? []);
-      totalFiles = (files ?? []).length;
-    }
+  if (fileResult?.error) {
+    console.error(
+      "ContractorDetailPage: file list query failed, showing documents without filenames",
+      fileResult.error,
+    );
+  } else {
+    filesByDoc = groupFilesByDocument(
+      flattenDocumentFiles((fileResult?.data ?? []) as unknown as DocumentWithFiles[]),
+    );
+    totalFiles = allDocIds.reduce((n, docId) => n + (filesByDoc.get(docId)?.length ?? 0), 0);
   }
 
   const now = complianceToday();
@@ -278,14 +319,9 @@ export default async function ContractorDetailPage(
     files: filesByDoc.get(d.id) ?? [],
   }));
 
-  // Only fetched on the tab that shows them.
   let notes: NoteView[] = [];
-  if (tab === "notes") {
-    const { data: noteRows, error: notesError } = await supabase
-      .from("contractor_notes")
-      .select("id, body, created_at")
-      .eq("contractor_id", contractor.id)
-      .order("created_at", { ascending: false });
+  if (noteResult) {
+    const { data: noteRows, error: notesError } = noteResult;
     if (notesError) {
       console.error("ContractorDetailPage: notes query failed", notesError);
     }
@@ -369,7 +405,7 @@ export default async function ContractorDetailPage(
         }
       />
 
-      {!archivedAt && (await isContractorPaused(company.id, contractor.id)) && (
+      {!archivedAt && paused && (
         <Alert tone="info">{PAUSED_CONTRACTOR_MESSAGE}</Alert>
       )}
 

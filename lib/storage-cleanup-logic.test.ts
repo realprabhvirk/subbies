@@ -148,3 +148,42 @@ test("orphanObjects: only unregistered files older than 24 hours", () => {
   ];
   assert.deepEqual(orphanObjects(objs, ["registered-old"], NOW).map((o) => o.path), ["orphan-old"]);
 });
+
+test("collectAllObjects: lists each folder once, a few at a time, in walk order", async () => {
+  const listed: string[] = [];
+  let now = 0;
+  let peak = 0;
+  const lister: StorageLister = {
+    list: async (prefix) => {
+      listed.push(prefix);
+      peak = Math.max(peak, ++now);
+      // Later folders answer first, so order can't come from timing.
+      await new Promise((r) => setTimeout(r, prefix.endsWith("0") ? 6 : 1));
+      now--;
+      const depth = prefix ? prefix.split("/").length : 0;
+      if (depth === 2) return { data: [{ name: "a.pdf", id: `${prefix}/a` }], error: null };
+      return {
+        data: [
+          ...Array.from({ length: depth ? 3 : 12 }, (_, i) => ({ name: `d${i}`, id: null })),
+          ...(depth ? [{ name: "z.pdf", id: `${prefix}/z` }] : []),
+        ],
+        error: null,
+      };
+    },
+  };
+  const expected = Array.from({ length: 12 }, (_, i) => [0, 1, 2].map((k) => `d${i}/d${k}/a.pdf`).concat(`d${i}/z.pdf`)).flat();
+  assert.deepEqual((await collectAllObjects(lister, "")).map((o) => o.path), expected);
+  assert.equal(new Set(listed).size, listed.length);
+  assert.equal(listed.length, 1 + 12 + 36);
+  assert.ok(peak > 1 && peak <= 8, `peak ${peak}`);
+});
+
+test("collectAllObjects: one failed listing from a strict lister fails the whole walk", async () => {
+  const lister: StorageLister = {
+    list: async (prefix) => {
+      if (prefix === "d3") throw new Error("list failed");
+      return { data: prefix ? [{ name: "a.pdf", id: "1" }] : Array.from({ length: 6 }, (_, i) => ({ name: `d${i}`, id: null })), error: null };
+    },
+  };
+  await assert.rejects(collectAllObjects(lister, ""), /list failed/);
+});

@@ -3,7 +3,9 @@ import Image from "next/image";
 
 import { Check } from "lucide-react";
 
+import { PreloadPhoto } from "@/app/components/preload-photo";
 import { Logo } from "@/app/components/logo";
+import { WarmSupabase } from "@/app/components/warm-supabase";
 
 const PERKS = ["Contractors upload from any phone", "Reminders before anything expires", "See who's cleared for every site"];
 
@@ -42,6 +44,8 @@ export function AuthShell({
             `min-h-screen lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] ${artwork ? "bg-canvas" : ""}`
       }
     >
+      {/* Every form in the narrow frame signs in, signs up or resets through Supabase. */}
+      {!wide && <WarmSupabase />}
       {wide ? (
         <div className="min-w-0">{children}</div>
       ) : (
@@ -95,20 +99,25 @@ export function AuthShell({
  * Phone-only (hidden from 1024px, where the side panel takes over): the site
  * photo bled edge to edge across the top, with the logo and tagline on it.
  * Lazy by default, so a desktop browser, where it's display:none, never
- * fetches it; fetchPriority lifts it on a phone, where it's the first thing
- * on screen.
+ * fetches it; on a phone, where it's the first thing on screen, it's preloaded.
  */
 function PhotoBand() {
+  const sizes = "(min-width: 1024px) 1px, 100vw";
   return (
     <div
       data-surface="sidebar"
       className="relative -mx-(--page-padding) h-[clamp(13rem,34dvh,20rem)] overflow-hidden bg-sidebar-bg sm:-mx-10 lg:hidden"
     >
+      <PreloadPhoto
+        src="/marketing/hero-construction.webp"
+        sizes={sizes}
+        media="(max-width: 1023.98px)"
+      />
       <Image
         src="/marketing/hero-construction.webp"
         alt=""
         fill
-        sizes="(min-width: 1024px) 1px, 100vw"
+        sizes={sizes}
         fetchPriority="high"
         className="object-cover object-[50%_62%]"
       />
@@ -133,6 +142,7 @@ function PhotoBand() {
 
 /** Decorative: an existing optimised photo under a dark wash, the logo, the tagline. */
 function PhotoPanel({ wide }: { wide: boolean }) {
+  const sizes = wide ? "(min-width: 1280px) 26rem, 1px" : "(min-width: 1024px) 52vw, 1px";
   return (
     <aside
       data-surface="sidebar"
@@ -143,11 +153,16 @@ function PhotoPanel({ wide }: { wide: boolean }) {
         wide ? "xl:sticky xl:top-0 xl:block xl:h-screen xl:self-start" : "lg:sticky lg:top-0 lg:block lg:h-screen lg:self-start"
       }`}
     >
+      <PreloadPhoto
+        src="/marketing/hero-construction.webp"
+        sizes={sizes}
+        media={wide ? "(min-width: 1280px)" : "(min-width: 1024px)"}
+      />
       <Image
         src="/marketing/hero-construction.webp"
         alt=""
         fill
-        sizes={wide ? "(min-width: 1280px) 26rem, 1px" : "(min-width: 1024px) 52vw, 1px"}
+        sizes={sizes}
         className="object-cover object-[65%_center]"
       />
       {/* Legibility wash, kept because it's measured as needed: without it

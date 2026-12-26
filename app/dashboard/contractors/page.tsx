@@ -2,8 +2,6 @@ import type { Metadata } from "next";
 import { Plus, Users } from "lucide-react";
 
 import { PageHeader } from "@/app/components/page-header";
-import { Avatar } from "@/app/components/avatar";
-import { ListRow } from "@/app/components/list-row";
 import { complianceTodayUtcMs } from "@/lib/time/compliance-today";
 import { bucketContractors } from "@/lib/dashboard-buckets";
 import { Segmented } from "@/app/components/segmented";
@@ -13,19 +11,16 @@ import { createClient } from "@/lib/supabase/server";
 import { getCompany } from "@/lib/supabase/dal";
 import { canAddContractor } from "@/lib/billing/entitlements";
 import { DAILY_LIMIT_MESSAGE } from "@/lib/email/send-cap";
-import { StatusBadge } from "@/app/components/status-badge";
 import { Alert } from "@/app/components/alert";
 import { EmptyState } from "@/app/components/empty-state";
 import { ButtonLink } from "@/app/components/button";
 import type { Contractor, DocumentStatus } from "@/lib/types";
-import { ResendButton } from "./_components/resend-button";
 import { UpgradePrompt } from "@/app/components/upgrade-prompt";
 import { LimitBanner } from "@/app/dashboard/_components/limit-banner";
 import { getSubscriptionRow } from "@/lib/billing/entitlements";
 import { contractorLimitFor, pausedContractorIds } from "@/lib/billing/contractor-pause";
 import { bannerName } from "@/lib/contractor-banner";
 import { ContractorSearchList } from "./_components/contractor-search";
-import { searchHaystack } from "@/lib/contractor-search";
 
 export const metadata: Metadata = { title: "Contractors" };
 
@@ -49,14 +44,23 @@ export default async function ContractorsPage(
   const filter = parseContractorFilter(searchParams.status);
 
   const supabase = await createClient();
-  // Independent of each other: the limit check never reads the list.
-  const [{ data, error }, limitCheck] = await Promise.all([
+  // Independent of each other: the limit check never reads the list, and the
+  // documents are found by company, not by the ids the list returns.
+  const [{ data, error }, limitCheck, { data: docs }] = await Promise.all([
     supabase
       .from("contractors")
       .select("id, business_name, contact_name, email, trade, status, created_at, archived_at")
       .eq("company_id", company.id)
       .order("created_at", { ascending: false }),
     canAddContractor(company.id),
+    supabase
+      .from("contractor_documents")
+      .select("contractor_id, status, expiry_date, contractors!inner(company_id)")
+      .eq("contractors.company_id", company.id)
+      // Live documents only, so "2/3 approved" isn't inflated by archived
+      // records or a replacement still waiting on the contractor.
+      .is("archived_at", null)
+      .is("replaces_document_id", null),
   ]);
 
   const everyone = (data ?? []) as ContractorRow[];
@@ -73,26 +77,17 @@ export default async function ContractorsPage(
   // Per-contractor document progress, plus the expiry dates the filter chips
   // need (the same buckets the dashboard tiles use).
   const progress = new Map<string, { approved: number; total: number }>();
-  let docRows: { contractor_id: string; status: DocumentStatus; expiry_date: string | null }[] = [];
-  if (everyone.length > 0) {
-    const { data: docs } = await supabase
-      .from("contractor_documents")
-      .select("contractor_id, status, expiry_date")
-      // Live documents only, so "2/3 approved" isn't inflated by archived
-      // records or a replacement still waiting on the contractor.
-      .is("archived_at", null)
-      .is("replaces_document_id", null)
-      .in(
-        "contractor_id",
-        everyone.map((c) => c.id),
-      );
-    docRows = (docs ?? []) as typeof docRows;
-    for (const doc of docRows) {
-      const entry = progress.get(doc.contractor_id) ?? { approved: 0, total: 0 };
-      entry.total += 1;
-      if (doc.status === "approved") entry.approved += 1;
-      progress.set(doc.contractor_id, entry);
-    }
+  // If the list itself failed to load, count nothing, as if it were empty.
+  const docRows = (everyone.length > 0 ? (docs ?? []) : []) as unknown as {
+    contractor_id: string;
+    status: DocumentStatus;
+    expiry_date: string | null;
+  }[];
+  for (const doc of docRows) {
+    const entry = progress.get(doc.contractor_id) ?? { approved: 0, total: 0 };
+    entry.total += 1;
+    if (doc.status === "approved") entry.approved += 1;
+    progress.set(doc.contractor_id, entry);
   }
 
   const buckets = bucketContractors({
@@ -247,72 +242,26 @@ export default async function ContractorsPage(
             />
           ) : (
             <ContractorSearchList
-              rows={visible.map((c) => {
-                  const p = progress.get(c.id);
-                  const isPaused = paused.has(c.id);
-                  const pausedTag = isPaused ? (
-                    <span className="whitespace-nowrap rounded-full bg-attention-bg px-2 py-0.5 text-xs font-semibold text-attention">
-                      Paused: over plan limit
-                    </span>
-                  ) : null;
-                  const canResend =
-                    !c.archived_at &&
-                    !isPaused &&
-                    (c.status === "pending" ||
+              rows={visible.map((c) => ({
+                id: c.id,
+                name: c.business_name,
+                contact: c.contact_name,
+                trade: c.trade,
+                email: c.email,
+                status: c.status,
+                added: c.archived_at
+                  ? `Archived ${dateFmt.format(new Date(c.archived_at))}`
+                  : `Added ${dateFmt.format(new Date(c.created_at))}`,
+                approved: progress.get(c.id)?.approved ?? 0,
+                total: progress.get(c.id)?.total ?? 0,
+                paused: paused.has(c.id),
+                canResend:
+                  !c.archived_at &&
+                  !paused.has(c.id) &&
+                  (c.status === "pending" ||
                     c.status === "awaiting_review" ||
-                    c.status === "attention_required");
-                  const docs =
-                    p && p.total > 0 ? (
-                      <div className="w-28">
-                        <p className="font-mono text-xs text-ink">
-                          {p.approved}/{p.total}
-                          <span className="font-sans text-ink-muted"> approved</span>
-                        </p>
-                        <div aria-hidden className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-line">
-                          <div
-                            className="h-full rounded-full bg-tile-approved-disc"
-                            style={{ width: `${Math.round((p.approved / p.total) * 100)}%` }}
-                          />
-                        </div>
-                      </div>
-                    ) : (
-                      <p className="w-28 text-xs text-ink-subtle">No documents</p>
-                    );
-                  const added = c.archived_at
-                    ? `Archived ${dateFmt.format(new Date(c.archived_at))}`
-                    : `Added ${dateFmt.format(new Date(c.created_at))}`;
-                  return {
-                    id: c.id,
-                    haystack: searchHaystack([c.business_name, c.contact_name, c.trade, c.email]),
-                    node: (
-                      <ListRow
-                        href={`/dashboard/contractors/${c.id}`}
-                        leading={<Avatar name={c.business_name} />}
-                        title={c.business_name}
-                        meta={[c.trade, c.email].filter(Boolean).join(" · ")}
-                        footer={
-                          <>
-                            <StatusBadge kind="contractor" status={c.status} size="sm" />
-                            {pausedTag}
-                            {docs}
-                            <span className="whitespace-nowrap font-mono text-xs text-ink-muted">{added}</span>
-                          </>
-                        }
-                        trailing={
-                          <>
-                            {docs}
-                            <span className="flex w-52 flex-wrap items-center justify-start gap-1.5">
-                              <StatusBadge kind="contractor" status={c.status} />
-                              {pausedTag}
-                            </span>
-                            <span className="hidden w-44 whitespace-nowrap font-mono text-xs text-ink-muted xl:block">{added}</span>
-                          </>
-                        }
-                        actions={canResend ? <ResendButton contractorId={c.id} /> : undefined}
-                      />
-                    ),
-                  };
-                })}
+                    c.status === "attention_required"),
+              }))}
             />
           )}
         </>

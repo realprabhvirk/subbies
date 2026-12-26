@@ -17,14 +17,13 @@ import { getSiteUrl } from "@/lib/site-url";
 */
 const sans = Mona_Sans({
   subsets: ["latin"],
-  axes: ["wdth"],
   variable: "--font-mona",
   display: "swap",
 });
 
 const display = Bricolage_Grotesque({
   subsets: ["latin"],
-  axes: ["opsz", "wdth"],
+  axes: ["opsz"],
   variable: "--font-bricolage",
   display: "swap",
 });

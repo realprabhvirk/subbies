@@ -4,17 +4,30 @@ import { createClient } from "@/lib/supabase/server";
 import { UpgradePrompt } from "@/app/components/upgrade-prompt";
 import { canAddDocumentType } from "@/lib/billing/entitlements";
 import { featureError } from "@/lib/billing/plans";
-import { getProjectWorkspace } from "../_lib/workspace";
+import { getCompanyPlan, getProjectWorkspace } from "../_lib/workspace";
 import { RequirementsManager, type RequirementView } from "../_components/requirements-manager";
 
 export const metadata: Metadata = { title: "Project requirements" };
 
 export default async function ProjectRequirementsPage(props: PageProps<"/dashboard/projects/[id]/requirements">) {
   const { id } = await props.params;
-  const ws = await getProjectWorkspace(id);
+  const context = await getCompanyPlan();
+  if (!context) return null;
+  const companyId = context.company.id;
+  const locked = featureError(context.plan, "requirements");
+
+  const supabase = await createClient();
+  const [ws, editor] = await Promise.all([
+    getProjectWorkspace(id),
+    locked
+      ? null
+      : Promise.all([
+          supabase.from("document_types").select("id, name").eq("company_id", companyId).order("name", { ascending: true }),
+          canAddDocumentType(companyId),
+        ]),
+  ]);
   if (!ws) return null;
 
-  const locked = featureError(ws.plan, "requirements");
   if (locked) {
     const kept = ws.inputs.requirements.length;
     return (
@@ -31,12 +44,8 @@ export default async function ProjectRequirementsPage(props: PageProps<"/dashboa
     );
   }
 
-  const supabase = await createClient();
-  const [{ data: types }, typeLimit] = await Promise.all([
-    supabase.from("document_types").select("id, name").eq("company_id", ws.company.id).order("name", { ascending: true }),
-    canAddDocumentType(ws.company.id),
-  ]);
-
+  if (!editor) return null;
+  const [{ data: types }, typeLimit] = editor;
   const requiredIds = new Set(ws.inputs.requirements.map((r) => r.documentTypeId));
   const requirements: RequirementView[] = ws.inputs.requirements.map((r) => ({
     id: r.id,
