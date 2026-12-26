@@ -1,0 +1,84 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "kerry-404-recovery",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "kerry",
+    "profile": "Office manager at a mid-size builder in Melbourne, 44, does the admin and chases subbie paperwork. Uses Microsoft Edge on the office PC (the brief asked for Firefox; Firefox could not be downloaded in this test environment, so this is a Chromium browser).",
+    "goal": "Check whether she can log in or reset a password on her own, try the Continue with Google and email options, and make typing mistakes on the way (wrong email format, empty password, back button mid-form).",
+    "locale": "en-AU",
+    "context": {
+      "device": "Desktop Edge"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/kerry/025.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "goto",
+        "path": "/this-page-does-not-exist"
+      },
+      "checkpoints": [
+        {
+          "id": "s2-title-1",
+          "check": {
+            "kind": "title",
+            "text": "Page not found · Subbies"
+          },
+          "observed": "failed"
+        },
+        {
+          "id": "s2-visible-2",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "This page isn't on the register."
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "runs/kerry/026.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Go home"
+        }
+      },
+      "checkpoints": [],
+      "intent": "get me back",
+      "evidence": {
+        "screen": "runs/kerry/027.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3000"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-23T11:59:23.790Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

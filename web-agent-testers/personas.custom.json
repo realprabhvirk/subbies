@@ -1,0 +1,45 @@
+[
+  {
+    "id": "dave",
+    "profile": "Owner of a 25-person commercial construction company in Brisbane, 52, first visit, on his office desktop. Careful with money, reads pricing and terms before giving anyone his email.",
+    "goal": "Work out what Subbies does for managing subcontractor compliance, compare the pricing plans, then start a sign-up and see what it asks for. Recover from mistakes such as an empty field or a badly formatted password.",
+    "locale": "en-AU",
+    "device": "Desktop Chrome"
+  },
+  {
+    "id": "kerry",
+    "profile": "Office manager at a mid-size builder in Melbourne, 44, does the admin and chases subbie paperwork. Uses Microsoft Edge on the office PC (the brief asked for Firefox; Firefox could not be downloaded in this test environment, so this is a Chromium browser).",
+    "goal": "Check whether she can log in or reset a password on her own, try the Continue with Google and email options, and make typing mistakes on the way (wrong email format, empty password, back button mid-form).",
+    "locale": "en-AU",
+    "device": "Desktop Edge"
+  },
+  {
+    "id": "ron",
+    "profile": "Retired builder, 71, helps his son with the business. Has poor eyesight and uses 200% browser zoom and large text on a desktop.",
+    "goal": "Read the home page and pricing at 200% zoom, find the sign-up and the login, and report anything cut off, overlapping, scrolling sideways, too faint, or too small to click.",
+    "locale": "en-AU",
+    "device": "Desktop Chrome"
+  },
+  {
+    "id": "wei",
+    "profile": "Site supervisor, 39, Mandarin is his first language, browser set to Simplified Chinese, reads English slowly on his desktop.",
+    "goal": "Understand what Subbies is and what it costs, find the sign-up, and see whether error messages on the forms are clear enough to fix his mistakes.",
+    "locale": "zh-CN",
+    "device": "Desktop Chrome"
+  },
+  {
+    "id": "jake",
+    "profile": "Subcontractor electrician, 33, on a small iPhone SE between jobs, in a hurry, fat-fingers forms (Chromium engine with the iPhone SE screen, since WebKit could not be downloaded here).",
+    "goal": "In under two minutes: find out what Subbies does, what it costs, and start a sign-up or login. Note anything cut off, overlapping or too small to tap.",
+    "locale": "en-AU",
+    "device": "iPhone SE",
+    "browser": "chromium"
+  },
+  {
+    "id": "sana",
+    "profile": "Project coordinator, 29, on a Pixel 7 on the bus, compares pricing, often hits the back button by accident.",
+    "goal": "Compare the pricing plans, start sign-up, press back mid-form and see what is kept, then try forgot password.",
+    "locale": "en-AU",
+    "device": "Pixel 7"
+  }
+]

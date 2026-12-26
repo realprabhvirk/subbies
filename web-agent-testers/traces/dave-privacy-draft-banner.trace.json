@@ -1,0 +1,62 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "dave-privacy-draft-banner",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "dave",
+    "profile": "Owner of a 25-person commercial construction company in Brisbane, 52, first visit, on his office desktop. Careful with money, reads pricing and terms before giving anyone his email.",
+    "goal": "Work out what Subbies does for managing subcontractor compliance, compare the pricing plans, then start a sign-up and see what it asks for. Recover from mistakes such as an empty field or a badly formatted password.",
+    "locale": "en-AU",
+    "context": {
+      "device": "Desktop Chrome"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/dave/054.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "goto",
+        "path": "/privacy"
+      },
+      "checkpoints": [
+        {
+          "id": "s2-notVisible-1",
+          "check": {
+            "kind": "notVisible",
+            "target": {
+              "text": "This privacy policy is not in use and is not valid."
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "evidence": {
+        "screen": "runs/dave/055.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3000"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-23T12:00:08.222Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

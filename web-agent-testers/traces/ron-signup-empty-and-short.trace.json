@@ -1,0 +1,178 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "ron-signup-empty-and-short",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "ron",
+    "profile": "Retired builder, 71, helps his son with the business. Has poor eyesight and uses 200% browser zoom and large text on a desktop.",
+    "goal": "Read the home page and pricing at 200% zoom, find the sign-up and the login, and report anything cut off, overlapping, scrolling sideways, too faint, or too small to click.",
+    "locale": "en-AU",
+    "context": {
+      "device": "Desktop Chrome"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/ron/029.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Start free trial"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s2-zoom-1",
+          "check": {
+            "kind": "zoom"
+          }
+        },
+        {
+          "id": "s2-targetSize-2",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "checkbox",
+              "name": "I’m 18 or over, I’m signing up on behalf of a business, and I agree to the Terms of Service and Privacy Policy."
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "I want to sign up",
+      "evidence": {
+        "screen": "runs/ron/035.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/ron/036.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Create account"
+        }
+      },
+      "checkpoints": [],
+      "intent": "see what happens with it empty",
+      "evidence": {
+        "screen": "runs/ron/037.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Company name"
+        },
+        "text": "Example Builders"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/ron/038.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email"
+        },
+        "text": "ron@example.com"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/ron/039.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "label": "Password"
+        },
+        "text": "abc"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/ron/040.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "check",
+        "target": {
+          "role": "checkbox",
+          "name": "I’m 18 or over, I’m signing up on behalf of a business, and I agree to the Terms of Service and Privacy Policy."
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/ron/041.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Create account"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s9-zoom-1",
+          "check": {
+            "kind": "zoom"
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "runs/ron/042.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3000"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-23T11:59:24.773Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}
