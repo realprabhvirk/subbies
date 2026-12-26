@@ -21,7 +21,7 @@ export function ProductPreview({ compact = false }: { compact?: boolean }) {
     <div className="overflow-hidden rounded-card border border-line bg-surface text-left shadow-lg">
       <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
         <p className="label-caps min-w-0 truncate text-ink-muted">Apex Build Group / Dashboard</p>
-        <span className="font-mono text-2xs text-ink-subtle">Example</span>
+        <span className="text-2xs text-ink-subtle">Example</span>
       </div>
 
       {!compact && (

@@ -40,9 +40,9 @@ function RequirementBar({ a }: { a: WorkspaceAssigned }) {
   const label = a.cells.map((c) => `${c.name}: ${requirementStateMeta[c.state].label}`).join(", ");
   return (
     <div className="w-40">
-      <p className="font-mono text-xs text-ink">
+      <p className="text-xs font-medium text-ink">
         {a.mandatoryMet} of {a.mandatoryTotal}
-        <span className="font-sans text-ink-muted"> required</span>
+        <span className="font-normal text-ink-muted"> required</span>
       </p>
       <div className="mt-1.5 flex gap-0.5" role="img" aria-label={label} title={label}>
         {a.cells.map((c, i) => (

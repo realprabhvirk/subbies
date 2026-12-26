@@ -55,8 +55,8 @@ export function UpgradePrompt({
         </ul>
         <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
           <ButtonLink href={BILLING_HREF}>Upgrade to {plan.name}</ButtonLink>
-          <span className="font-mono text-xs text-ink-muted">
-            A${plan.amount} / month
+          <span className="text-xs text-ink-muted">
+            <span className="font-mono text-ink">A${plan.amount}</span> / month
           </span>
           <Link
             href={COMPARE_HREF}

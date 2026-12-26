@@ -18,10 +18,11 @@
       shrink on phones through the :root overrides below
     - layout constants: 16.5rem rail, 4.5rem top bar, 80rem content width
 
-  Type: Bricolage Grotesque for headings, big numbers and the wordmark;
-  Mona Sans for everything you read, including reference data (dates,
-  counts, ABNs) with lining figures. Loaded via next/font in app/layout.tsx;
-  never @import a font here. The text floor is 14px; secondary text is 16px.
+  Type: Manrope for everything you read, aligned figures in tables and inputs;
+  Geist Mono for bare figures (dates, counts, ABNs, money) that have to line
+  up, never for words. Headings 700/800 at -0.02em, body 400/500, labels 600.
+  Loaded via next/font in app/layout.tsx; never @import a font here.
+  The text floor is 14px; secondary text is 16px.
 
   The whole app is written against the semantic utility names (bg-surface,
   text-ink, border-line, bg-brand, rounded-card, the status colours ...), so
@@ -31,14 +32,14 @@
 */
 
 @theme {
-  --font-sans: var(--font-mona), ui-sans-serif, system-ui, -apple-system,
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, -apple-system,
     "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --font-display: var(--font-bricolage), var(--font-mona), ui-sans-serif,
-    system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-  /* No monospace in the product any more: "mono" is Mona Sans with lining,
-     proportional figures, so dates and counts read as part of the sentence. */
-  --font-mono: var(--font-mona), ui-sans-serif, system-ui, -apple-system,
-    "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-display: var(--font-sans);
+  --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", Menlo,
+    Consolas, monospace;
+  /* Manrope draws lighter than most faces at the same weight; labels and row
+     names have to hold up on a phone in the sun. */
+  --font-weight-semibold: 650;
 
   /* Warm neutral ramp */
   --color-warm-0: oklch(99% 0.002 90);
@@ -179,7 +180,7 @@
   --text-nav--line-height: 1.5rem;
   --text-card-title: 1.75rem; /* 28px */
   --text-card-title--line-height: 2.1rem;
-  --text-page-title: 2.5rem; /* 40px, 30px on phones */
+  --text-page-title: 2.5rem; /* 40px, 28px on phones */
   --text-page-title--line-height: 1.1;
   --text-hero: 3.5rem; /* 56px, 36px on phones */
   --text-hero--line-height: 1.05;
@@ -248,17 +249,11 @@
   --header-height: 4.5rem;
   --content-max-width: 80rem;
   --page-padding: 1.25rem; /* 20px on phones, 32px from sm up */
-
-  /* Everything is set at normal width, and app/layout.tsx loads the fonts
-     without their width axis (it was half their download). Any value here
-     other than 100% does nothing until "wdth" is added back there. */
-  --font-stretch-display: 100%;
-  --font-stretch-wide: 100%;
 }
 
 @media (max-width: 39.99rem) {
   :root {
-    --text-page-title: 1.875rem;
+    --text-page-title: 1.75rem;
     --text-hero: 2.25rem;
     --text-stat: 2.75rem;
   }
@@ -302,34 +297,37 @@
   h3,
   h4 {
     font-family: var(--font-display);
-    font-optical-sizing: auto;
     color: var(--color-ink);
     line-height: 1.15;
     letter-spacing: -0.02em;
-    font-weight: 650;
+    font-weight: 700;
     text-wrap: balance;
   }
 
   h1 {
-    letter-spacing: -0.035em;
-    font-weight: 700;
+    font-weight: 800;
   }
 
   p {
     text-wrap: pretty;
   }
 
-  /* Tabular / technical values */
-  /* Reference values (dates, counts, ABNs): the body face with lining
-     figures, a touch heavier so they still scan as data. Not tabular:
-     Mona Sans' tabular zero is slashed. */
+  /* Figures that sit in columns or change in place line up. Prose, headings and
+     lone big numbers keep natural spacing: aligned, every 1 leaves a gap. */
+  table,
+  input,
+  [role="progressbar"] {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Bare figures: dates, counts, ABNs, money. */
   .font-mono,
   [data-mono] {
     font-family: var(--font-mono);
-    font-variant-numeric: lining-nums proportional-nums;
-    font-stretch: normal;
     font-weight: 500;
-    letter-spacing: 0;
+    letter-spacing: -0.02em;
+    /* A mono space is a full digit wide: "0412 345 678" falls apart. */
+    word-spacing: -0.22em;
   }
 
   /* Visible, on-brand focus ring for keyboard users */
@@ -364,27 +362,16 @@
 }
 
 @layer utilities {
-  /* Semi-expanded display setting — headings, figures, the wordmark. */
   .font-display {
     font-family: var(--font-display);
-    font-optical-sizing: auto;
-  }
-  .stretch-wide {
-    font-stretch: var(--font-stretch-wide);
-  }
-  .stretch-normal {
-    font-stretch: 100%;
+    letter-spacing: -0.02em;
   }
 
-  /* Big numbers: semi-expanded, tabular, tight. */
-  /* Not tabular: Mona Sans' tabular zero is slashed, which reads as "Ø"
-     in a lone figure. Columns of numbers use the mono face instead. */
+  /* Big numbers. */
   .figure {
     font-family: var(--font-display);
-    font-optical-sizing: auto;
-    font-variant-numeric: lining-nums;
-    font-weight: 700;
-    letter-spacing: -0.035em;
+    font-weight: 800;
+    letter-spacing: -0.02em;
     line-height: 1;
   }
 
@@ -459,7 +446,7 @@
 
   /* Size-specific tracking for display text (large type wants negative). */
   .tracking-display {
-    letter-spacing: -0.03em;
+    letter-spacing: -0.02em;
   }
 
   /* 13px caps label: section eyebrows, table heads. */
@@ -467,7 +454,7 @@
     font-size: var(--text-2xs);
     line-height: var(--text-2xs--line-height);
     font-weight: 650;
-    letter-spacing: 0.07em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
   }
 

@@ -66,7 +66,7 @@ export const ContractorRow = memo(function ContractorRow({ row }: { row: Contrac
           <StatusBadge kind="contractor" status={row.status} size="sm" />
           {pausedTag}
           {docs}
-          <span className="whitespace-nowrap font-mono text-xs text-ink-muted">{row.added}</span>
+          <span className="whitespace-nowrap text-xs text-ink-muted">{row.added}</span>
         </>
       }
       trailing={
@@ -76,7 +76,7 @@ export const ContractorRow = memo(function ContractorRow({ row }: { row: Contrac
             <StatusBadge kind="contractor" status={row.status} />
             {pausedTag}
           </span>
-          <span className="hidden w-44 whitespace-nowrap font-mono text-xs text-ink-muted xl:block">{row.added}</span>
+          <span className="hidden w-44 whitespace-nowrap text-xs text-ink-muted xl:block">{row.added}</span>
         </>
       }
       actions={row.canResend ? <ResendButton contractorId={row.id} /> : undefined}

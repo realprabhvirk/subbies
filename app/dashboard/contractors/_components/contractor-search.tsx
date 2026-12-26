@@ -77,7 +77,7 @@ export function ContractorSearchList({
           </div>
           {searching && (
             <p className="text-sm text-ink-muted" aria-live="polite">
-              <span className="font-mono text-ink">{visible.length}</span> of {rows.length}
+              <span className="font-medium text-ink">{visible.length}</span> of {rows.length}
             </p>
           )}
         </div>

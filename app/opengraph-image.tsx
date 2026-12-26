@@ -16,20 +16,20 @@ const INK = "#120e0e";
 const INK_MUTED = "#7a736f";
 const LINE = "#ebe7e3";
 
-// The site's own typeface, Mona Sans (SIL Open Font License; licence alongside
-// in app/_fonts). Bundled as static WOFF because the image renderer can't read
+// The site's own typeface, Manrope (SIL Open Font License; licence alongside
+// in app/_fonts). Bundled as static TTF because the image renderer can't read
 // the variable WOFF2 file next/font serves to browsers.
 async function loadAssets() {
   const dir = join(process.cwd(), "app/_fonts");
   const [bold, regular, icon] = await Promise.all([
-    readFile(join(dir, "MonaSans-Bold-latin.woff")),
-    readFile(join(dir, "MonaSans-Regular-latin.woff")),
+    readFile(join(dir, "manrope-latin-700-normal.ttf")),
+    readFile(join(dir, "manrope-latin-400-normal.ttf")),
     readFile(join(process.cwd(), "public/brand/subbies-icon.png")),
   ]);
   return {
     fonts: [
-      { name: "Mona Sans", data: bold, weight: 700 as const, style: "normal" as const },
-      { name: "Mona Sans", data: regular, weight: 400 as const, style: "normal" as const },
+      { name: "Manrope", data: bold, weight: 700 as const, style: "normal" as const },
+      { name: "Manrope", data: regular, weight: 400 as const, style: "normal" as const },
     ],
     iconSrc: `data:image/png;base64,${icon.toString("base64")}`,
   };
@@ -48,13 +48,13 @@ export default async function OpengraphImage() {
           justifyContent: "space-between",
           background: CANVAS,
           padding: "72px 80px",
-          fontFamily: "Mona Sans",
+          fontFamily: "Manrope",
         }}
       >
         {/* Brand lockup */}
         <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
           <img src={iconSrc} width={64} height={64} alt="" />
-          <div style={{ fontSize: 40, fontWeight: 700, color: INK, fontFamily: "Mona Sans" }}>
+          <div style={{ fontSize: 40, fontWeight: 700, color: INK, fontFamily: "Manrope" }}>
             Subbies
           </div>
         </div>
@@ -65,7 +65,7 @@ export default async function OpengraphImage() {
             style={{
               fontSize: 76,
               fontWeight: 700,
-              fontFamily: "Mona Sans",
+              fontFamily: "Manrope",
               color: INK,
               lineHeight: 1.05,
               letterSpacing: "-0.02em",

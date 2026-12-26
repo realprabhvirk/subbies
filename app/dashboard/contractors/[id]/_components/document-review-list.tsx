@@ -450,7 +450,7 @@ function DocumentRow({ doc }: { doc: ReviewDocument }) {
               ) : (
                 <FileText className="h-4 w-4 shrink-0 text-ink-subtle" strokeWidth={2} aria-hidden />
               )}
-              <span className="truncate font-mono text-xs text-ink">
+              <span className="truncate text-xs font-medium text-ink">
                 {file.fileName ?? (view.files.length > 1 ? `File ${i + 1}` : "View file")}
               </span>
             </button>

@@ -82,7 +82,7 @@ export function NotificationsBell({
               const body = (
                 <>
                   <p className="text-sm text-ink">{n.message}</p>
-                  <p className="mt-1 font-mono text-2xs text-ink-subtle">
+                  <p className="mt-1 text-2xs text-ink-subtle">
                     {relativeTime(n.created_at)}
                   </p>
                 </>

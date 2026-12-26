@@ -111,7 +111,7 @@ export function ResendRequestsPanel({
               />
               <Box state={allOn ? "on" : someOn ? "some" : "off"} />
               <span className="font-semibold">Select all</span>
-              <span className="ml-auto font-mono text-xs text-ink-muted">
+              <span className="ml-auto text-xs text-ink-muted">
                 {live.length}/{documents.length} selected
               </span>
             </label>

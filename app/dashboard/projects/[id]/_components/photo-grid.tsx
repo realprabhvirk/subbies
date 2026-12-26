@@ -125,7 +125,7 @@ export function PhotoGrid({ projectId, photos, editable = true }: { projectId: s
           );
         })}
       </ul>
-      <p className="mt-2 font-mono text-xs text-ink-muted">{filled} of {SLOTS} photos</p>
+      <p className="mt-2 text-xs text-ink-muted">{filled} of {SLOTS} photos</p>
       {error && <p role="alert" className="mt-2 text-sm text-expired">{error}</p>}
 
       {confirmDelete && (
@@ -163,7 +163,7 @@ function Progress({ value }: { value: number }) {
       <span className="h-1.5 w-full overflow-hidden rounded-full bg-line">
         <span className="progress-layer block h-full rounded-full bg-brand" style={{ transform: `translateX(${pct - 100}%)` }} />
       </span>
-      <span className="font-mono text-2xs text-ink-muted">{pct < 100 ? `${pct}%` : "Processing"}</span>
+      <span className="text-2xs text-ink-muted">{pct < 100 ? `${pct}%` : "Processing"}</span>
     </span>
   );
 }
@@ -216,7 +216,7 @@ function Lightbox({ photos, start, onClose }: { photos: PhotoView[]; start: numb
           </>
         )}
       </div>
-      <p className="px-4 py-2 text-center font-mono text-xs text-white/70">{i + 1} of {photos.length}</p>
+      <p className="px-4 py-2 text-center text-xs text-white/70">{i + 1} of {photos.length}</p>
     </dialog>
   );
 }

@@ -13,7 +13,7 @@ const progress = (
   </div>
 );
 const added = (
-  <span className="whitespace-nowrap font-mono text-xs">
+  <span className="whitespace-nowrap text-xs">
     <SkeletonText>Added 1 Jan 2026</SkeletonText>
   </span>
 );

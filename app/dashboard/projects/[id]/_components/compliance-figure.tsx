@@ -24,7 +24,7 @@ export async function ComplianceFigure({ projectId }: { projectId: string }) {
       <div aria-hidden className="mt-2">
         <FillBar percent={percent} color="bg-brand" />
       </div>
-      <p className="mt-1.5 font-mono text-xs text-ink-muted">
+      <p className="mt-1.5 text-xs text-ink-muted">
         {clearedCount} of {assignedCount} cleared
       </p>
     </div>
@@ -44,7 +44,7 @@ export function ComplianceFigureSkeleton() {
         </span>
       </div>
       <div className="mt-2 h-2 rounded-full bg-line" />
-      <p className="mt-1.5 font-mono text-xs">
+      <p className="mt-1.5 text-xs">
         <SkeletonText>3 of 6 cleared</SkeletonText>
       </p>
     </div>

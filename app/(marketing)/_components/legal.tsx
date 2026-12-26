@@ -96,7 +96,7 @@ export function LegalPage({
       <Band tone="deep" className="border-b border-line" innerClassName="py-12 sm:py-16">
         <Eyebrow>Legal</Eyebrow>
         <h1 className={`mt-4 ${H1}`}>{title}</h1>
-        <p className="mt-4 font-mono text-sm text-ink-muted">{updated}</p>
+        <p className="mt-4 text-sm text-ink-muted">{updated}</p>
       </Band>
 
       <Band tone="canvas" innerClassName="py-12 sm:py-16 lg:py-20">

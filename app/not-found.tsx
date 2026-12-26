@@ -28,7 +28,7 @@ export default function NotFound() {
       <a href="/" aria-label="Subbies home" className="flex w-fit items-center gap-2.5 rounded-md">
         {/* eslint-disable-next-line @next/next/no-img-element -- see the note above */}
         <img src="/brand/subbies-icon.png" alt="" width={36} height={36} loading="lazy" className="h-8 w-8 sm:h-9 sm:w-9" />
-        <span className="font-display text-xl font-semibold tracking-[-0.02em] stretch-wide sm:text-[22px]">Subbies</span>
+        <span className="font-display text-xl font-semibold tracking-[-0.02em] sm:text-[22px]">Subbies</span>
       </a>
       <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center py-16">
         <p className="rise figure text-8xl text-line-strong sm:text-9xl">404</p>

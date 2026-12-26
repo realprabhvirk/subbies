@@ -60,7 +60,12 @@ export default async function ProjectOverviewPage(props: PageProps<"/dashboard/p
           tone="approved"
           icon={Users}
           label="Contractors cleared"
-          value={`${c.clearedCount} of ${c.assignedCount}`}
+          value={
+            <span className="whitespace-nowrap">
+              {c.clearedCount}
+              <span className="text-xl font-bold text-ink-muted"> of {c.assignedCount}</span>
+            </span>
+          }
           caption="Cleared for site"
         />
         <StatTile

@@ -1,31 +1,28 @@
 import type { Metadata } from "next";
-import { Bricolage_Grotesque, Mona_Sans } from "next/font/google";
+import { Geist_Mono, Manrope } from "next/font/google";
 import "./globals.css";
 
 import { getSiteUrl } from "@/lib/site-url";
 
 /*
-  Two faces:
-  - Mona Sans (variable) for everything you read: body, UI, tables, figures
-    in rows. Normal width.
-  - Bricolage Grotesque (variable, optical size axis) for headings, big
-    numbers and the wordmark. It gives the product its personality; the
-    optical size axis keeps it tight at hero sizes and open at card titles.
-  Only the latin subset is preloaded. Reference data (dates, ABNs, counts)
-  used to be set in JetBrains Mono; it read like a terminal, so it's now
-  Mona Sans with lining figures (see .font-mono in globals.css).
+  Two faces, both variable and served from our own domain by next/font:
+  - Manrope for everything you read: headings 700/800, body 400/500, labels 600.
+  - Geist Mono for bare figures only (dates, counts, ABNs, money), where digits
+    have to line up. Never for words.
+  Only Manrope is preloaded: the figures appear in the fallback for a moment
+  rather than hold up the page.
 */
-const sans = Mona_Sans({
+const sans = Manrope({
   subsets: ["latin"],
-  variable: "--font-mona",
+  variable: "--font-manrope",
   display: "swap",
 });
 
-const display = Bricolage_Grotesque({
+const mono = Geist_Mono({
   subsets: ["latin"],
-  axes: ["opsz"],
-  variable: "--font-bricolage",
+  variable: "--font-geist-mono",
   display: "swap",
+  preload: false,
 });
 
 const siteUrl = getSiteUrl();
@@ -60,7 +57,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${sans.variable} ${display.variable} h-full`}
+      className={`${sans.variable} ${mono.variable} h-full`}
       data-scroll-behavior="smooth"
     >
       <body className="min-h-full antialiased">{children}</body>

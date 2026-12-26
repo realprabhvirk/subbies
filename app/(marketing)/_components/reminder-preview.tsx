@@ -18,7 +18,7 @@ export function ReminderPreview() {
           <BellRing className="h-3.5 w-3.5" strokeWidth={2.25} aria-hidden />
           Expiring in the next 30 days
         </p>
-        <span className="font-mono text-2xs text-ink-subtle">Example</span>
+        <span className="text-2xs text-ink-subtle">Example</span>
       </div>
       <ul className="divide-y divide-line">
         {ROWS.map((r) => (

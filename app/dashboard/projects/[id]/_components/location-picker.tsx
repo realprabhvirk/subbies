@@ -396,8 +396,8 @@ export default function LocationPicker({
           </p>
         )}
         {pin && (
-          <p className="mt-2 font-mono text-2xs text-ink-muted">
-            {pin.lat.toFixed(5)}, {pin.lng.toFixed(5)}{manual ? " · placed by hand" : " · from search"}
+          <p className="mt-2 text-2xs text-ink-muted">
+            <span className="font-mono">{pin.lat.toFixed(5)}, {pin.lng.toFixed(5)}</span>{manual ? " · placed by hand" : " · from search"}
           </p>
         )}
       </div>

@@ -70,7 +70,7 @@ export function Logo({
         {!iconOnly && (
           <span className="flex flex-col justify-center leading-none">
             <span
-              className={`font-display text-xl font-semibold tracking-[-0.02em] stretch-wide sm:text-[22px] ${
+              className={`font-display text-xl font-semibold tracking-[-0.02em] sm:text-[22px] ${
                 tone === "inverse" ? "text-sidebar-ink" : "text-ink"
               }`}
             >
@@ -98,7 +98,7 @@ export function Logo({
       {mark}
       <span className="flex flex-col justify-center leading-none">
         <span
-          className={`font-display font-bold tracking-[-0.02em] stretch-wide ${
+          className={`font-display font-bold tracking-[-0.02em] ${
             tone === "inverse" ? "text-sidebar-ink" : "text-ink"
           }`}
           style={{ fontSize: Math.round(height * 0.6) }}

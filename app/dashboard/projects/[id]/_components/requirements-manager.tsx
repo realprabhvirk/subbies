@@ -70,7 +70,7 @@ function Row({ projectId, r }: { projectId: string; r: RequirementView }) {
     <li className="flex flex-col gap-3 px-card py-4 sm:px-6 lg:flex-row lg:items-center">
       <div className="min-w-0 flex-1">
         <p className="break-words text-sm font-semibold text-ink">{r.documentTypeName}</p>
-        <p className="mt-0.5 font-mono text-xs text-ink-muted">
+        <p className="mt-0.5 text-xs text-ink-muted">
           {r.assigned === 0 ? "No contractors assigned" : `${r.covered} of ${r.assigned} contractors valid`}
         </p>
       </div>

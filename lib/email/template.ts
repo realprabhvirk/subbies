@@ -9,7 +9,7 @@ import "server-only";
  * browser one. So this sticks to the subset that's actually reliable:
  * table-based layout, inline styles only, real hex colors (no oklch — no
  * email client parses CSS Color 4), and a system-font stack instead of the
- * app's webfonts (Mona Sans / JetBrains Mono), which most clients strip.
+ * app's webfonts (Manrope / Geist Mono), which most clients strip.
  *
  * Colors below are hex renders of the tokens in app/globals.css (oklch ->
  * sRGB), not eyeballed — see the "Subbies Design System (v3)" tokens there.
@@ -32,7 +32,7 @@ export const EMAIL_COLORS = {
   expiredBg: "#ffe0dc", // --color-expired-bg
 } as const;
 
-/** A system stack: most clients strip web fonts, so the app's Mona Sans is not attempted. */
+/** A system stack: most clients strip web fonts, so the app's Manrope is not attempted. */
 const FONT_STACK =
   "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 
