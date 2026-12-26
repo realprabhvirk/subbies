@@ -248,9 +248,9 @@
   --content-max-width: 80rem;
   --page-padding: 1.25rem; /* 20px on phones, 32px from sm up */
 
-  /* Width-axis settings for Mona Sans. Headings and figures are set
-     semi-expanded — the sturdy, signage-like proportion that is the
-     typographic signature of the product. Body text stays at 100%. */
+  /* Everything is set at normal width, and app/layout.tsx loads the fonts
+     without their width axis (it was half their download). Any value here
+     other than 100% does nothing until "wdth" is added back there. */
   --font-stretch-display: 100%;
   --font-stretch-wide: 100%;
 }
