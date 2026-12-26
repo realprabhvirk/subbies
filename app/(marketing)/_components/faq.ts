@@ -10,7 +10,7 @@ export const FAQ = [
   },
   {
     q: "Where are the documents stored?",
-    a: "In private, encrypted storage in Sydney. Files are only ever accessed through short-lived signed links. They're never publicly reachable.",
+    a: "In private, encrypted storage on Australian servers. Files are only ever accessed through short-lived signed links. They're never publicly reachable.",
   },
   {
     q: "Can I customise which documents I ask for?",

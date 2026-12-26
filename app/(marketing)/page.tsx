@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import {
   BellRing,
   CalendarClock,
@@ -7,7 +8,6 @@ import {
   FileDown,
   FolderLock,
   Link2,
-  MapPin,
   Quote,
   type LucideIcon,
 } from "lucide-react";
@@ -21,6 +21,7 @@ import type { RequirementState } from "@/lib/compliance/project";
 import contractorScreen from "@/public/marketing/app-contractor.webp";
 import dashboardScreen from "@/public/marketing/app-dashboard.webp";
 import uploadScreen from "@/public/marketing/app-upload.webp";
+import { AustraliaIcon } from "./_components/australia-icon";
 import { FAQ } from "./_components/faq";
 import { CountUp, InView, PauseOffscreen, Tilt } from "./_components/motion";
 import { Phone } from "./_components/phone";
@@ -85,9 +86,9 @@ const STEPS = [
   { title: "Approve and move on", body: "Set the expiry once. Reminders take it from there." },
 ];
 
-const TRUST: { icon: LucideIcon; title: string; body: string }[] = [
-  { icon: MapPin, title: "Made for Australian sites", body: "ABNs, white cards, SWMS and workers comp, not generic paperwork. Prices in Australian dollars." },
-  { icon: FolderLock, title: "Your documents stay in Sydney", body: "Files and records are held in Sydney, in private storage. They only open through short-lived links." },
+const TRUST: { icon: React.ComponentType<{ className?: string; strokeWidth?: number }>; title: string; body: string; note?: boolean }[] = [
+  { icon: AustraliaIcon, title: "Built for Australian sites", body: "ABNs, white cards, SWMS and workers comp, not generic paperwork. Prices in Australian dollars." },
+  { icon: FolderLock, title: "Stored on Australian servers", body: "Your documents sit in private storage and only open through short-lived links.", note: true },
   { icon: CircleCheck, title: "Leave whenever you like", body: `${TRIAL_DAYS} days free, then month to month. Cancel yourself from billing settings.` },
 ];
 
@@ -510,7 +511,7 @@ function Trust() {
         <h2 className={`mt-4 ${H2}`}>No fuss, no lock-in.</h2>
       </InView>
       <InView anim="stagger" className="mt-14 grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-2 xl:grid-cols-[minmax(0,1.35fr)_repeat(3,minmax(0,1fr))]">
-        <figure className="flex flex-col rounded-[20px] bg-surface-muted p-7 sm:p-8 md:min-h-[18rem] xl:min-h-[23rem]">
+        <figure className="flex flex-col rounded-[20px] bg-surface-muted p-7 sm:p-8">
           <Quote aria-hidden className="h-16 w-16 fill-[#bfe2f5] text-[#bfe2f5] md:h-20 md:w-20" strokeWidth={1} />
           <blockquote className="mt-6 text-xl font-medium leading-snug tracking-[-0.02em]">
             &ldquo;Built by someone who&apos;s spent real afternoons chasing subcontractors for the same insurance certificate twice.&rdquo;
@@ -518,17 +519,29 @@ function Trust() {
           <figcaption className="mt-auto pt-8 text-xs text-ink-muted">From the founder of Subbies</figcaption>
         </figure>
         {TRUST.map((t) => (
-          <div key={t.title} className="flex flex-col rounded-[20px] bg-surface-muted p-7 sm:p-8 md:min-h-[18rem] xl:min-h-[23rem]">
-            <span aria-hidden className="grid h-16 w-16 place-items-center rounded-[20px] bg-white text-spark shadow-sm md:h-20 md:w-20 md:rounded-3xl">
-              <t.icon className="h-8 w-8 md:h-10 md:w-10" strokeWidth={1.5} />
-            </span>
-            <div className="mt-auto pt-7 md:pt-10">
-              <h3 className="text-lg">{t.title}</h3>
+          <div key={t.title} className="flex flex-col overflow-hidden rounded-[20px] bg-surface-muted">
+            {/* The picture is the top half of the card, edge to edge. */}
+            <div aria-hidden className="sky-panel grid h-48 place-items-center md:h-56">
+              {/* The folder is an open line, so filling it would cut across the corner. */}
+              <t.icon className={`h-36 w-36 text-spark md:h-40 md:w-40 ${t.icon === FolderLock ? "" : "fill-white/70"}`} strokeWidth={0.7} />
+            </div>
+            <div className="p-7 sm:p-8">
+              <h3 className="text-lg">
+                {t.title}
+                {t.note && <span aria-hidden>*</span>}
+              </h3>
               <p className="mt-2 text-sm text-ink-muted">{t.body}</p>
             </div>
           </div>
         ))}
       </InView>
+      <p className="mt-5 text-2xs text-ink-muted">
+        * Where your data is held is set out in our{" "}
+        <Link href="/privacy#data-location" className="font-medium text-ink underline underline-offset-2 hover:text-spark">
+          Privacy Policy
+        </Link>
+        .
+      </p>
     </section>
   );
 }

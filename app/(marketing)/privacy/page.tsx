@@ -246,10 +246,14 @@ export default function PrivacyPage() {
               account that requested the document and, where applicable, the
               subcontractor who uploaded it via their unique secure link.
             </P>
+            {/* Linked from the landing page's "Australian servers" footnote. */}
+            <div id="data-location" className="scroll-mt-24" />
             <P>
               <strong className="text-ink">Where your data is held:</strong>{" "}
               our database and uploaded documents are hosted with Supabase in{" "}
-              {DATA_REGION_SUPABASE}. Transactional email is delivered from{" "}
+              {DATA_REGION_SUPABASE}. We may need to use another location in
+              future, inside or outside Australia. If that happens, we&apos;ll
+              update this policy. Transactional email is delivered from{" "}
               {DATA_REGION_EMAIL}. Payment data is held by Stripe. Some
               providers may process limited data in other regions to run their
               service.
