@@ -407,31 +407,6 @@
     transition: opacity 200ms var(--ease-glide);
   }
 
-  /* A button that fills up as its work gets done (progress-button.tsx). */
-  .progress-layer {
-    transition: transform 200ms linear;
-  }
-  /* Press and hold: the finger may drift, and a long press must not select
-     text or open the browser's own menu. */
-  .hold-target {
-    touch-action: none;
-    user-select: none;
-    -webkit-user-select: none;
-    -webkit-touch-callout: none;
-  }
-
-  /* Skeleton text: the real type at the real size, painted as a bar, so a
-     placeholder line is exactly as tall and wraps exactly like the text. */
-  .skeleton-text {
-    color: transparent;
-    background-color: color-mix(in oklab, var(--color-line) 70%, transparent);
-    border-radius: 0.5rem;
-    -webkit-box-decoration-break: clone;
-    box-decoration-break: clone;
-    user-select: none;
-    -webkit-user-select: none;
-  }
-
   /* Glass. Blur is reserved for bars, popovers and thumbs: never on every
      card, so phones stay smooth. */
   .glass-bar {
@@ -571,119 +546,6 @@
   }
   .donut-in {
     animation: subbies-donut-in 300ms var(--ease-glide) both;
-  }
-  /* A compliance bar fills from empty to its value. The number beside it is
-     there from the first frame. */
-  @keyframes subbies-fill-in {
-    from {
-      transform: translateX(-100%);
-    }
-  }
-  .fill-in {
-    animation: subbies-fill-in 300ms var(--ease-glide) backwards;
-  }
-
-  /*
-    Menus grow out of the button that opened them (popover.tsx sets the
-    origin to its centre) and leave faster than they arrive. Transitions, not
-    keyframes: reopening one halfway through closing carries on from there.
-  */
-  .pop-panel {
-    transform-origin: var(--pop-origin, 100% 0);
-    transition:
-      opacity 160ms ease-out,
-      transform 160ms ease-out;
-  }
-  .pop-panel[data-closing] {
-    opacity: 0;
-    transform: scale(0.94);
-    transition-duration: 120ms;
-  }
-  /* Small things that arrive: a clear button, a success tick. */
-  .pop-in {
-    transition:
-      opacity 140ms ease-out,
-      scale 140ms ease-out,
-      background-color var(--duration-fast),
-      color var(--duration-fast);
-  }
-  /* Search results that come back into the list: the first eight, 20ms
-     apart. Later rows are just there (a long register would be 150 layers),
-     and rows already on screen never move. */
-  .rows-live > li:nth-child(-n + 8) {
-    transition:
-      background-color var(--duration-fast),
-      opacity 140ms ease-out var(--row-delay, 0ms),
-      translate 140ms ease-out var(--row-delay, 0ms);
-  }
-  .rows-live > li:nth-child(2) {
-    --row-delay: 20ms;
-  }
-  .rows-live > li:nth-child(3) {
-    --row-delay: 40ms;
-  }
-  .rows-live > li:nth-child(4) {
-    --row-delay: 60ms;
-  }
-  .rows-live > li:nth-child(5) {
-    --row-delay: 80ms;
-  }
-  .rows-live > li:nth-child(6) {
-    --row-delay: 100ms;
-  }
-  .rows-live > li:nth-child(7) {
-    --row-delay: 120ms;
-  }
-  .rows-live > li:nth-child(8) {
-    --row-delay: 140ms;
-  }
-  @starting-style {
-    .pop-panel {
-      opacity: 0;
-      transform: scale(0.9);
-    }
-    .pop-in {
-      opacity: 0;
-      scale: 0.6;
-    }
-    .rows-live > li:nth-child(-n + 8) {
-      opacity: 0;
-      translate: 0 6px;
-    }
-  }
-}
-
-/* The loading placeholder fading off the page that replaced it (skeleton.tsx).
-   A plain fade, so it stays under reduced motion too, only shorter. */
-@keyframes subbies-fade-out {
-  to {
-    opacity: 0;
-  }
-}
-.skeleton-ghost {
-  position: fixed;
-  z-index: 10;
-  margin: 0;
-  pointer-events: none;
-  animation: subbies-fade-out 180ms ease-out forwards;
-}
-.skeleton-ghost .animate-pulse {
-  animation-delay: var(--pulse, 0ms);
-}
-@media (prefers-reduced-motion: reduce) {
-  .skeleton-ghost {
-    animation-duration: 90ms;
-  }
-  .pop-panel {
-    transition: opacity 90ms linear;
-  }
-  .pop-panel[data-closing] {
-    opacity: 0;
-  }
-  @starting-style {
-    .pop-panel {
-      opacity: 0;
-    }
   }
 }
 
@@ -837,8 +699,7 @@
 
 /* Reduced motion: keep press feedback as colour only, no movement. */
 @media (prefers-reduced-motion: reduce) {
-  .glide,
-  .progress-layer {
+  .glide {
     transition: none;
   }
   .pressable:active:not(:disabled) {

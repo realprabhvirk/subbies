@@ -45,7 +45,7 @@ export function ProgressButton({
     </>
   ) : (
     <>
-      <Check className="pop-in h-5 w-5" strokeWidth={2.5} aria-hidden />
+      <Check className="arrive h-5 w-5" strokeWidth={2.5} aria-hidden />
       {done}
     </>
   );

@@ -69,7 +69,7 @@ export function ContractorSearchList({
                 type="button"
                 onClick={() => setQuery("")}
                 aria-label="Clear search"
-                className="pop-in absolute inset-y-0 right-0 flex min-w-11 items-center justify-center text-ink-muted hover:text-ink"
+                className="arrive absolute inset-y-0 right-0 flex min-w-11 items-center justify-center text-ink-muted hover:text-ink"
               >
                 <X className="h-4 w-4" strokeWidth={2.25} aria-hidden />
               </button>

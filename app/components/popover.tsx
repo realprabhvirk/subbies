@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
-/** Matches the closing transition of .pop-panel in globals.css. */
+/** Matches the closing transition of .pop-panel in app-motion.css. */
 const CLOSE_MS = 120;
 /** Least space kept between the panel and the left edge of the screen. */
 const EDGE = 12;

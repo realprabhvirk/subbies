@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 
+import "../app-motion.css";
 import { DashboardGate } from "./_components/dashboard-gate";
 import { DashboardShellSkeleton } from "./_components/dashboard-shell-skeleton";
 
