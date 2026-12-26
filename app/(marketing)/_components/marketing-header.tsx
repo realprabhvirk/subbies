@@ -3,11 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowRight, Menu, X } from "lucide-react";
 
 import { Logo } from "@/app/components/logo";
 import { GlideThumb, useGlide } from "@/app/components/glide";
 import { buttonClasses } from "@/app/components/button-styles";
+import { MobileMenu } from "./mobile-menu";
 import { CONTAINER } from "./ui";
 
 const LINKS = [
@@ -17,6 +17,9 @@ const LINKS = [
   { href: "/#faq", label: "FAQ" },
 ];
 
+/** The full-screen menu has room for one more. */
+const MENU_LINKS = [...LINKS, { href: "/contact", label: "Contact" }];
+
 /**
  * The marketing nav. At the top of a page it has no background of its own, so
  * the landing hero's sky runs up behind it; once the page scrolls it turns to
@@ -25,7 +28,6 @@ const LINKS = [
  */
 export function MarketingHeader() {
   const pathname = usePathname();
-  const [open, setOpen] = useState(false);
   const [top, setTop] = useState(true);
   const sentinel = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -44,7 +46,7 @@ export function MarketingHeader() {
       {/* Its own layer, so only opacity changes and the blur isn't animated. */}
       <div
         aria-hidden
-        className={`absolute inset-0 -z-10 border-b border-line bg-white/85 backdrop-blur-lg transition-opacity duration-200 ${top && !open ? "opacity-0" : "opacity-100"}`}
+        className={`absolute inset-0 -z-10 border-b border-line bg-white/85 backdrop-blur-lg transition-opacity duration-200 ${top ? "opacity-0" : "opacity-100"}`}
       />
       <div className={`${CONTAINER} flex h-16 items-center justify-between gap-6 lg:h-[72px]`}>
         <Link href="/" aria-label="Subbies home" className="rounded-md">
@@ -87,44 +89,8 @@ export function MarketingHeader() {
           </Link>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setOpen((o) => !o)}
-          className="-mr-2 flex h-12 w-12 items-center justify-center rounded-md text-ink hover:bg-white/60 lg:hidden"
-          aria-label={open ? "Close menu" : "Open menu"}
-          aria-expanded={open}
-          aria-controls="mobile-nav"
-        >
-          {open ? <X className="h-6 w-6" strokeWidth={2} /> : <Menu className="h-6 w-6" strokeWidth={2} />}
-        </button>
+        <MobileMenu links={MENU_LINKS} />
       </div>
-
-      {open && (
-        <div id="mobile-nav" className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-line bg-white lg:hidden">
-          <nav aria-label="Main" className={`${CONTAINER} flex flex-col pb-6 pt-2`}>
-            {LINKS.map((l) => (
-              <Link
-                key={l.href}
-                href={l.href}
-                onClick={() => setOpen(false)}
-                aria-current={pathname === l.href ? "page" : undefined}
-                className={`flex min-h-14 items-center justify-between border-b border-line text-lg font-semibold ${pathname === l.href ? "text-brand" : "text-ink"}`}
-              >
-                {l.label}
-                <ArrowRight className="h-5 w-5 text-brand" strokeWidth={2.25} aria-hidden />
-              </Link>
-            ))}
-            <div className="mt-6 grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
-              <Link href="/login" onClick={() => setOpen(false)} className={buttonClasses("provider", "lg", "rounded-full!")}>
-                Log in
-              </Link>
-              <Link href="/signup" onClick={() => setOpen(false)} className={buttonClasses("primary", "lg", "rounded-full!")}>
-                Start free trial
-              </Link>
-            </div>
-          </nav>
-        </div>
-      )}
     </header>
     </>
   );
