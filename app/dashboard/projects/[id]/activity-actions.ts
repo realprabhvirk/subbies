@@ -20,7 +20,7 @@ export async function loadMoreActivity(
   const supabase = await createClient();
   const { data: project } = await supabase.from("projects").select("id").eq("id", projectId).eq("company_id", company.id).maybeSingle();
   if (!project) return { ok: false, error: "Couldn't find that project." };
-  const page = await loadProjectActivity(projectId, { cursor });
+  const page = await loadProjectActivity(projectId, company.id, { cursor });
   if (page.error) return { ok: false, error: "Couldn't load more activity. Try again." };
   return { ok: true, events: page.events, nextCursor: page.nextCursor };
 }

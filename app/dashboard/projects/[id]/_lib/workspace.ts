@@ -25,24 +25,33 @@ export interface ProjectBasics {
 }
 
 /**
+ * The signed-in company and its plan. Both come from the per-request company
+ * lookup, so this costs no query, and queries that carry the company id can
+ * start alongside the project's ownership check instead of after it.
+ */
+export const getCompanyPlan = cache(async (): Promise<Pick<ProjectBasics, "company" | "plan"> | null> => {
+  const company = await getCompany();
+  if (!company) return null;
+  const sub = await getSubscriptionRow(company.id);
+  return { company: { id: company.id, name: company.name }, plan: isPlanId(sub?.plan) ? sub!.plan : null };
+});
+
+/**
  * The project row and the company's plan: one light query, shared by the
  * layout header and every tab in the same request (React cache).
  */
 export const getProjectBasics = cache(async (id: string): Promise<ProjectBasics | null> => {
-  const company = await getCompany();
-  if (!company) return null;
+  const context = await getCompanyPlan();
+  if (!context) return null;
   const supabase = await createClient();
-  const [{ data: project }, sub] = await Promise.all([
-    supabase
-      .from("projects")
-      .select("id, name, address, status, start_date, end_date")
-      .eq("id", id)
-      .eq("company_id", company.id)
-      .maybeSingle<ProjectBasics["project"]>(),
-    getSubscriptionRow(company.id),
-  ]);
+  const { data: project } = await supabase
+    .from("projects")
+    .select("id, name, address, status, start_date, end_date")
+    .eq("id", id)
+    .eq("company_id", context.company.id)
+    .maybeSingle<ProjectBasics["project"]>();
   if (!project) return null;
-  return { company: { id: company.id, name: company.name }, plan: isPlanId(sub?.plan) ? sub!.plan : null, project };
+  return { ...context, project };
 });
 
 export interface ProjectWorkspace extends ProjectBasics {
@@ -55,12 +64,19 @@ export interface ProjectWorkspace extends ProjectBasics {
  * Everything the compliance figures need, computed once per request by the
  * one engine. Requirements only count on plans that include them; a
  * downgraded company keeps its requirements (D7) and sees basic mode.
+ *
+ * The inputs load alongside the ownership check, filtered by the same company
+ * id, and are thrown away if the project isn't this company's.
  */
 export const getProjectWorkspace = cache(async (id: string): Promise<ProjectWorkspace | null> => {
-  const basics = await getProjectBasics(id);
-  if (!basics) return null;
+  const context = await getCompanyPlan();
+  if (!context) return null;
   const supabase = await createClient();
-  const { byProject, error } = await loadComplianceInputs(supabase, [id]);
+  const [basics, { byProject, error }] = await Promise.all([
+    getProjectBasics(id),
+    loadComplianceInputs(supabase, [id], { companyId: context.company.id }),
+  ]);
+  if (!basics) return null;
   const inputs = byProject.get(id)!;
   const compliance = computeProjectCompliance({
     requirements: inputs.requirements,

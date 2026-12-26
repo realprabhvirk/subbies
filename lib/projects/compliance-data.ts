@@ -9,7 +9,9 @@
  * Works with either the signed-in client (RLS scopes it to the company) or
  * the service-role client (the daily job), which is why every query is also
  * filtered by project id: the caller passes ids it already resolved for the
- * right company.
+ * right company. A caller that starts this alongside its own ownership check
+ * passes `companyId`, and the first two queries are filtered by it as well (the
+ * third only ever sees contractors the first one returned).
  */
 import type {
   EngineContractor,
@@ -28,7 +30,6 @@ export interface AssignedRow {
   contractorId: string;
   roleOnProject: string | null;
   assignedAt: string;
-  email: string | null;
 }
 
 export interface ProjectComplianceInputs {
@@ -40,13 +41,14 @@ export interface ProjectComplianceInputs {
   archivedAssigned: number;
 }
 
-function isMissingTable(error: { code?: string; message?: string } | null): boolean {
+export function isMissingTable(error: { code?: string; message?: string } | null): boolean {
   return Boolean(error && (error.code === "42P01" || error.code === "PGRST205" || /does not exist|could not find the table/i.test(error.message ?? "")));
 }
 
 export async function loadComplianceInputs(
   db: Db,
   projectIds: string[],
+  opts: { companyId?: string } = {},
 ): Promise<{ byProject: Map<string, ProjectComplianceInputs>; error: string | null }> {
   const byProject = new Map<string, ProjectComplianceInputs>();
   for (const id of projectIds) {
@@ -54,18 +56,26 @@ export async function loadComplianceInputs(
   }
   if (projectIds.length === 0) return { byProject, error: null };
 
+  const { companyId } = opts;
+  let assignQuery = db
+    .from("project_contractors")
+    .select("id, project_id, contractor_id, role_on_project, assigned_at, contractors(id, business_name, trade, status, archived_at)")
+    .in("project_id", projectIds)
+    .is("removed_at", null);
+  let reqQuery = db
+    .from("project_requirements")
+    .select("id, project_id, document_type_id, is_mandatory, min_days_valid, document_types(name)")
+    .in("project_id", projectIds);
+  if (companyId) {
+    // Filters the embedded contractor, and a row without one is skipped below.
+    // An inner join would do too, but can reorder contractors that were
+    // assigned in the same moment.
+    assignQuery = assignQuery.eq("contractors.company_id", companyId);
+    reqQuery = reqQuery.eq("company_id", companyId);
+  }
   const [assignRes, reqRes] = await Promise.all([
-    db
-      .from("project_contractors")
-      .select("id, project_id, contractor_id, role_on_project, assigned_at, contractors(id, business_name, trade, status, email, archived_at)")
-      .in("project_id", projectIds)
-      .is("removed_at", null)
-      .order("assigned_at", { ascending: true }),
-    db
-      .from("project_requirements")
-      .select("id, project_id, document_type_id, is_mandatory, min_days_valid, created_at, document_types(name)")
-      .in("project_id", projectIds)
-      .order("created_at", { ascending: true }),
+    assignQuery.order("assigned_at", { ascending: true }),
+    reqQuery.order("created_at", { ascending: true }),
   ]);
 
   if (assignRes.error) return { byProject, error: "assignments" };
@@ -74,7 +84,7 @@ export async function loadComplianceInputs(
 
   type A = {
     id: string; project_id: string; contractor_id: string; role_on_project: string | null; assigned_at: string;
-    contractors: { id: string; business_name: string; trade: string | null; status: ContractorStatus; email: string | null; archived_at?: string | null } | null;
+    contractors: { id: string; business_name: string; trade: string | null; status: ContractorStatus; archived_at?: string | null } | null;
   };
   const contractorIds = new Set<string>();
   for (const a of (assignRes.data ?? []) as A[]) {
@@ -92,7 +102,6 @@ export async function loadComplianceInputs(
       contractorId: a.contractor_id,
       roleOnProject: a.role_on_project,
       assignedAt: a.assigned_at,
-      email: a.contractors.email,
     });
     slot.contractors.push({
       id: a.contractors.id,

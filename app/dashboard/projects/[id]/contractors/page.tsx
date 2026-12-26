@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { createClient } from "@/lib/supabase/server";
-import { getProjectWorkspace } from "../_lib/workspace";
+import { getCompanyPlan, getProjectWorkspace } from "../_lib/workspace";
 import { ProjectContractorsPanel, type AvailableContractor, type WorkspaceAssigned } from "../_components/project-contractors-panel";
 import type { ContractorStatus } from "@/lib/types";
 
@@ -9,16 +9,20 @@ export const metadata: Metadata = { title: "Project contractors" };
 
 export default async function ProjectContractorsPage(props: PageProps<"/dashboard/projects/[id]/contractors">) {
   const { id } = await props.params;
-  const ws = await getProjectWorkspace(id);
-  if (!ws) return null;
+  const context = await getCompanyPlan();
+  if (!context) return null;
 
   const supabase = await createClient();
-  const { data: all } = await supabase
-    .from("contractors")
-    .select("id, business_name, trade, status")
-    .eq("company_id", ws.company.id)
-    .is("archived_at", null)
-    .order("business_name", { ascending: true });
+  const [ws, { data: all }] = await Promise.all([
+    getProjectWorkspace(id),
+    supabase
+      .from("contractors")
+      .select("id, business_name, trade, status")
+      .eq("company_id", context.company.id)
+      .is("archived_at", null)
+      .order("business_name", { ascending: true }),
+  ]);
+  if (!ws) return null;
 
   const byId = new Map(ws.compliance.contractors.map((c) => [c.contractorId, c]));
   const contractorById = new Map(ws.inputs.contractors.map((c) => [c.id, c]));

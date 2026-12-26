@@ -5,7 +5,7 @@ import { UpgradePrompt } from "@/app/components/upgrade-prompt";
 import { SectionCard } from "@/app/components/section-card";
 import { Alert } from "@/app/components/alert";
 import { featureError } from "@/lib/billing/plans";
-import { getProjectBasics } from "../_lib/workspace";
+import { getCompanyPlan, getProjectBasics } from "../_lib/workspace";
 import { loadProjectActivity } from "../_lib/activity";
 import { ActivityFeed } from "../_components/activity-feed";
 
@@ -13,10 +13,15 @@ export const metadata: Metadata = { title: "Project activity" };
 
 export default async function ProjectActivityPage(props: PageProps<"/dashboard/projects/[id]/activity">) {
   const { id } = await props.params;
-  const basics = await getProjectBasics(id);
+  const context = await getCompanyPlan();
+  if (!context) return null;
+  const locked = featureError(context.plan, "activityView");
+  const [basics, page] = await Promise.all([
+    getProjectBasics(id),
+    locked ? null : loadProjectActivity(id, context.company.id),
+  ]);
   if (!basics) return null;
 
-  const locked = featureError(basics.plan, "activityView");
   if (locked) {
     return (
       <div className="space-y-4">
@@ -29,7 +34,7 @@ export default async function ProjectActivityPage(props: PageProps<"/dashboard/p
     );
   }
 
-  const page = await loadProjectActivity(id);
+  if (!page) return null;
   return (
     <SectionCard id="activity" icon={History} tone="neutral" title="Activity">
       {page.error && <Alert tone="error">Couldn&apos;t load the activity. Refresh to try again.</Alert>}

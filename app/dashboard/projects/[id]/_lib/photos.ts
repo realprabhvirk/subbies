@@ -18,12 +18,13 @@ const SIGNED_URL_SECONDS = 3600;
  * batch call with the signed-in user's client, so Storage policies apply.
  * Returns [] before migration 0023.
  */
-export async function loadProjectPhotos(projectId: string): Promise<PhotoView[]> {
+export async function loadProjectPhotos(projectId: string, companyId: string): Promise<PhotoView[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("project_photos")
     .select("id, position, storage_path, thumb_path, original_filename")
     .eq("project_id", projectId)
+    .eq("company_id", companyId)
     .order("position", { ascending: true });
   if (error || !data || data.length === 0) return [];
 
