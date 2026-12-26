@@ -1,31 +1,35 @@
 "use client";
 
-import { Fragment, useDeferredValue, useId, useState } from "react";
+import { useDeferredValue, useId, useMemo, useState } from "react";
 import { Search, X } from "lucide-react";
 
 import { RowList } from "@/app/components/list-row";
 import { fieldClasses } from "@/app/components/input";
-import { matchesSearch } from "@/lib/contractor-search";
+import { matchesSearch, searchHaystack } from "@/lib/contractor-search";
+import { ContractorRow, type ContractorRowData } from "./contractor-row";
 
 /**
  * Recognition over recall: type any part of a business name, contact, trade
  * or email and the list narrows as you type, so nobody has to remember how a
- * contractor's business name is spelled. Filters rows the server already
- * rendered (passed in as nodes), so there's no extra request and nothing to
- * wait for.
+ * contractor's business name is spelled. Filters rows the page already has,
+ * so there's no extra request and nothing to wait for.
  */
 export function ContractorSearchList({
   rows,
   minRowsForSearch = 5,
 }: {
-  rows: { id: string; haystack: string; node: React.ReactNode }[];
+  rows: ContractorRowData[];
   minRowsForSearch?: number;
 }) {
   const [query, setQuery] = useState("");
   const deferred = useDeferredValue(query);
   const inputId = useId();
   const showSearch = rows.length >= minRowsForSearch;
-  const visible = showSearch ? rows.filter((r) => matchesSearch(r.haystack, deferred)) : rows;
+  const haystacks = useMemo(
+    () => new Map(rows.map((r) => [r.id, searchHaystack([r.name, r.contact, r.trade, r.email])])),
+    [rows],
+  );
+  const visible = showSearch ? rows.filter((r) => matchesSearch(haystacks.get(r.id) ?? "", deferred)) : rows;
   const searching = deferred.trim() !== "";
 
   return (
@@ -85,7 +89,7 @@ export function ContractorSearchList({
         <div className="overflow-hidden rounded-card border border-line bg-surface shadow-sm">
           <RowList className="border-t-0">
             {visible.map((r) => (
-              <Fragment key={r.id}>{r.node}</Fragment>
+              <ContractorRow key={r.id} row={r} />
             ))}
           </RowList>
         </div>

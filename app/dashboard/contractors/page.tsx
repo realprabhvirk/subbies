@@ -2,8 +2,6 @@ import type { Metadata } from "next";
 import { Plus, Users } from "lucide-react";
 
 import { PageHeader } from "@/app/components/page-header";
-import { Avatar } from "@/app/components/avatar";
-import { ListRow } from "@/app/components/list-row";
 import { complianceTodayUtcMs } from "@/lib/time/compliance-today";
 import { bucketContractors } from "@/lib/dashboard-buckets";
 import { Segmented } from "@/app/components/segmented";
@@ -13,19 +11,16 @@ import { createClient } from "@/lib/supabase/server";
 import { getCompany } from "@/lib/supabase/dal";
 import { canAddContractor } from "@/lib/billing/entitlements";
 import { DAILY_LIMIT_MESSAGE } from "@/lib/email/send-cap";
-import { StatusBadge } from "@/app/components/status-badge";
 import { Alert } from "@/app/components/alert";
 import { EmptyState } from "@/app/components/empty-state";
 import { ButtonLink } from "@/app/components/button";
 import type { Contractor, DocumentStatus } from "@/lib/types";
-import { ResendButton } from "./_components/resend-button";
 import { UpgradePrompt } from "@/app/components/upgrade-prompt";
 import { LimitBanner } from "@/app/dashboard/_components/limit-banner";
 import { getSubscriptionRow } from "@/lib/billing/entitlements";
 import { contractorLimitFor, pausedContractorIds } from "@/lib/billing/contractor-pause";
 import { bannerName } from "@/lib/contractor-banner";
 import { ContractorSearchList } from "./_components/contractor-search";
-import { searchHaystack } from "@/lib/contractor-search";
 
 export const metadata: Metadata = { title: "Contractors" };
 
@@ -247,72 +242,26 @@ export default async function ContractorsPage(
             />
           ) : (
             <ContractorSearchList
-              rows={visible.map((c) => {
-                  const p = progress.get(c.id);
-                  const isPaused = paused.has(c.id);
-                  const pausedTag = isPaused ? (
-                    <span className="whitespace-nowrap rounded-full bg-attention-bg px-2 py-0.5 text-xs font-semibold text-attention">
-                      Paused: over plan limit
-                    </span>
-                  ) : null;
-                  const canResend =
-                    !c.archived_at &&
-                    !isPaused &&
-                    (c.status === "pending" ||
+              rows={visible.map((c) => ({
+                id: c.id,
+                name: c.business_name,
+                contact: c.contact_name,
+                trade: c.trade,
+                email: c.email,
+                status: c.status,
+                added: c.archived_at
+                  ? `Archived ${dateFmt.format(new Date(c.archived_at))}`
+                  : `Added ${dateFmt.format(new Date(c.created_at))}`,
+                approved: progress.get(c.id)?.approved ?? 0,
+                total: progress.get(c.id)?.total ?? 0,
+                paused: paused.has(c.id),
+                canResend:
+                  !c.archived_at &&
+                  !paused.has(c.id) &&
+                  (c.status === "pending" ||
                     c.status === "awaiting_review" ||
-                    c.status === "attention_required");
-                  const docs =
-                    p && p.total > 0 ? (
-                      <div className="w-28">
-                        <p className="font-mono text-xs text-ink">
-                          {p.approved}/{p.total}
-                          <span className="font-sans text-ink-muted"> approved</span>
-                        </p>
-                        <div aria-hidden className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-line">
-                          <div
-                            className="h-full rounded-full bg-tile-approved-disc"
-                            style={{ width: `${Math.round((p.approved / p.total) * 100)}%` }}
-                          />
-                        </div>
-                      </div>
-                    ) : (
-                      <p className="w-28 text-xs text-ink-subtle">No documents</p>
-                    );
-                  const added = c.archived_at
-                    ? `Archived ${dateFmt.format(new Date(c.archived_at))}`
-                    : `Added ${dateFmt.format(new Date(c.created_at))}`;
-                  return {
-                    id: c.id,
-                    haystack: searchHaystack([c.business_name, c.contact_name, c.trade, c.email]),
-                    node: (
-                      <ListRow
-                        href={`/dashboard/contractors/${c.id}`}
-                        leading={<Avatar name={c.business_name} />}
-                        title={c.business_name}
-                        meta={[c.trade, c.email].filter(Boolean).join(" · ")}
-                        footer={
-                          <>
-                            <StatusBadge kind="contractor" status={c.status} size="sm" />
-                            {pausedTag}
-                            {docs}
-                            <span className="whitespace-nowrap font-mono text-xs text-ink-muted">{added}</span>
-                          </>
-                        }
-                        trailing={
-                          <>
-                            {docs}
-                            <span className="flex w-52 flex-wrap items-center justify-start gap-1.5">
-                              <StatusBadge kind="contractor" status={c.status} />
-                              {pausedTag}
-                            </span>
-                            <span className="hidden w-44 whitespace-nowrap font-mono text-xs text-ink-muted xl:block">{added}</span>
-                          </>
-                        }
-                        actions={canResend ? <ResendButton contractorId={c.id} /> : undefined}
-                      />
-                    ),
-                  };
-                })}
+                    c.status === "attention_required"),
+              }))}
             />
           )}
         </>
