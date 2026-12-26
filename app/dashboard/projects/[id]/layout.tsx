@@ -27,7 +27,8 @@ function fmtDate(iso: string): string {
 export default async function ProjectLayout({ children, params }: LayoutProps<"/dashboard/projects/[id]">) {
   const { id } = await params;
   const context = await getCompanyPlan();
-  if (!context) notFound();
+  // No live access: the dashboard layout shows the lock screen instead.
+  if (!context) return null;
   const { plan, company } = context;
 
   // Start the compliance figure's query now; <ComplianceFigure> below reuses

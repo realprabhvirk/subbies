@@ -38,6 +38,8 @@ export default async function TeamPage() {
   }
 
   const entitlement = await getEntitlement(company.id);
+  // The lock screen covers this page, but doesn't stop it being sent (see page-access.ts).
+  if (!entitlement.hasAccess || entitlement.needsOnboarding) return null;
   const plan = entitlement.plan;
   const included = can(plan, "team");
   const limit = limitFor(plan, "seats") ?? 1;

@@ -68,6 +68,10 @@ export default async function SettingsPage(
     // Seats only show on Billing, which is the owner's alone.
     role === "owner" ? loadSeatRows(company.id) : Promise.resolve(null),
   ]);
+  // The lock screen covers this page, but doesn't stop it being sent (see
+  // page-access.ts). After the Stripe check above, which has to run even for a
+  // lapsed company: it's what picks up the plan they just paid for.
+  if (!entitlement.hasAccess || entitlement.needsOnboarding) return null;
   const seats = seatRows
     ? seatUsage(seatRows.members, seatRows.invites, Math.max(1, limitFor(entitlement.plan, "seats") ?? 1))
     : null;

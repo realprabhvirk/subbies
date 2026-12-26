@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { FileText, Lock } from "lucide-react";
 
 import { createClient } from "@/lib/supabase/server";
-import { getCompany } from "@/lib/supabase/dal";
+import { getDashboardCompany } from "@/lib/billing/page-access";
 import { canAddContractor } from "@/lib/billing/entitlements";
 import type { DocumentType } from "@/lib/types";
 import { ButtonLink } from "@/app/components/button";
@@ -14,7 +14,7 @@ import { NewContractorForm } from "./_components/new-contractor-form";
 export const metadata: Metadata = { title: "Add contractor" };
 
 export default async function NewContractorPage() {
-  const company = await getCompany();
+  const company = await getDashboardCompany();
   if (!company) return null;
 
   const supabase = await createClient();

@@ -3,7 +3,7 @@ import "server-only";
 import { cache } from "react";
 
 import { createClient } from "@/lib/supabase/server";
-import { getCompany } from "@/lib/supabase/dal";
+import { getDashboardCompany } from "@/lib/billing/page-access";
 import { getSubscriptionRow } from "@/lib/billing/entitlements";
 import { can, isPlanId, type PlanId } from "@/lib/billing/plans";
 import { computeProjectCompliance, type ProjectCompliance } from "@/lib/compliance/project";
@@ -30,7 +30,7 @@ export interface ProjectBasics {
  * start alongside the project's ownership check instead of after it.
  */
 export const getCompanyPlan = cache(async (): Promise<Pick<ProjectBasics, "company" | "plan"> | null> => {
-  const company = await getCompany();
+  const company = await getDashboardCompany();
   if (!company) return null;
   const sub = await getSubscriptionRow(company.id);
   return { company: { id: company.id, name: company.name }, plan: isPlanId(sub?.plan) ? sub!.plan : null };

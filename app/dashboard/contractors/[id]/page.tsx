@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Mail, Phone, Briefcase, Hash, FileCheck, History } from "lucide-react";
 
 import { createClient } from "@/lib/supabase/server";
-import { getCompany } from "@/lib/supabase/dal";
+import { getDashboardCompany } from "@/lib/billing/page-access";
 import { StatusBadge } from "@/app/components/status-badge";
 import { PageHeader } from "@/app/components/page-header";
 import { SectionCard } from "@/app/components/section-card";
@@ -103,7 +103,7 @@ export default async function ContractorDetailPage(
   props: PageProps<"/dashboard/contractors/[id]">,
 ) {
   const { id } = await props.params;
-  const company = await getCompany();
+  const company = await getDashboardCompany();
   if (!company) return null;
 
   const sp = await props.searchParams;

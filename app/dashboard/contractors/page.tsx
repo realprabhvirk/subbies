@@ -8,7 +8,7 @@ import { Segmented } from "@/app/components/segmented";
 import { CONTRACTOR_FILTERS, parseContractorFilter, type ContractorFilter } from "@/lib/contractor-filter";
 
 import { createClient } from "@/lib/supabase/server";
-import { getCompany } from "@/lib/supabase/dal";
+import { getDashboardCompany } from "@/lib/billing/page-access";
 import { canAddContractor } from "@/lib/billing/entitlements";
 import { DAILY_LIMIT_MESSAGE } from "@/lib/email/send-cap";
 import { Alert } from "@/app/components/alert";
@@ -32,7 +32,7 @@ type ContractorRow = Pick<
 export default async function ContractorsPage(
   props: PageProps<"/dashboard/contractors">,
 ) {
-  const company = await getCompany();
+  const company = await getDashboardCompany();
   if (!company) return null;
 
   const searchParams = await props.searchParams;
