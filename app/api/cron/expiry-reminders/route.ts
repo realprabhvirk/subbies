@@ -143,7 +143,12 @@ export async function GET(req: NextRequest) {
   // Contractors over their company's plan limit after a downgrade are paused:
   // no reminders and no escalations about them (contractor-pause.ts).
   const planByCompany = new Map(subs.map((s) => [s.company_id, s.plan ?? null]));
-  const liveByCompany = Map.groupBy(allLive, (c) => c.company_id);
+  const liveByCompany = new Map<string, typeof allLive>();
+  for (const c of allLive) {
+    const live = liveByCompany.get(c.company_id);
+    if (live) live.push(c);
+    else liveByCompany.set(c.company_id, [c]);
+  }
   const paused = new Set<string>();
   for (const [companyId, live] of liveByCompany) {
     const limit = contractorLimitFor(planByCompany.get(companyId));
