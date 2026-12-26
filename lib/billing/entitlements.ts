@@ -80,8 +80,9 @@ export const getSubscriptionRow = cache(
 );
 
 export const getEntitlement = cache(
-  async (companyId: string): Promise<Entitlement> => {
-    const sub = await getSubscriptionRow(companyId);
+  /** `row`: this company's subscription, when the caller has already read it. */
+  async (companyId: string, row?: Subscription | null): Promise<Entitlement> => {
+    const sub = row !== undefined ? row : await getSubscriptionRow(companyId);
     const status: SubscriptionStatus = sub?.status ?? "none";
     const plan = sub?.plan ?? null;
 
