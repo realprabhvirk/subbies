@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { createClient } from "@/lib/supabase/server";
-import { getCompany, getUser } from "@/lib/supabase/dal";
+import { getUser } from "@/lib/supabase/dal";
 import { requireActiveCompany } from "@/lib/billing/require-active";
 import { getAppUrl } from "@/lib/app-url";
 import { recomputeContractorStatus } from "@/lib/contractor-status";
@@ -443,8 +443,9 @@ export async function updateApprovedDocumentExpiry(
 export async function getDocumentFileUrl(
   fileId: string,
 ): Promise<{ ok: boolean; url?: string; error?: string }> {
-  const company = await getCompany();
-  if (!company) return { ok: false, error: "Your session has expired." };
+  const access = await requireActiveCompany();
+  if (!access.ok) return { ok: false, error: access.error };
+  const company = access.company;
 
   const supabase = await createClient();
   const { data: file } = await supabase

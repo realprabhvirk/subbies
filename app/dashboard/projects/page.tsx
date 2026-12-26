@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { createClient } from "@/lib/supabase/server";
-import { getCompany } from "@/lib/supabase/dal";
+import { getDashboardCompany } from "@/lib/billing/page-access";
 import { canAddProject, getSubscriptionRow } from "@/lib/billing/entitlements";
 import { can, isPlanId } from "@/lib/billing/plans";
 import { loadApprovedDocs, loadProjectRollup } from "@/lib/projects/rollup";
@@ -20,7 +20,7 @@ const STATUS_ORDER: Record<ProjectStatus, number> = {
 };
 
 export default async function ProjectsPage() {
-  const company = await getCompany();
+  const company = await getDashboardCompany();
   if (!company) return null;
 
   const supabase = await createClient();

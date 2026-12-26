@@ -2,7 +2,7 @@ import { cache } from "react";
 import { Bell } from "lucide-react";
 
 import { createClient } from "@/lib/supabase/server";
-import { getCompany } from "@/lib/supabase/dal";
+import { getDashboardCompany } from "@/lib/billing/page-access";
 import type { AppNotification } from "@/lib/types";
 import { NotificationsBell } from "./notifications-bell";
 
@@ -19,7 +19,7 @@ import { NotificationsBell } from "./notifications-bell";
  */
 export const loadNotifications = cache(
   async (): Promise<{ notifications: AppNotification[]; unreadCount: number }> => {
-    const company = await getCompany();
+    const company = await getDashboardCompany();
     if (!company) return { notifications: [], unreadCount: 0 };
 
     const supabase = await createClient();

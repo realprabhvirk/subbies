@@ -1,8 +1,7 @@
 "use server";
 
-import { getSubscriptionRow } from "@/lib/billing/entitlements";
+import { requireActiveCompany } from "@/lib/billing/require-active";
 import { can, isPlanId } from "@/lib/billing/plans";
-import { getCompany } from "@/lib/supabase/dal";
 import { createClient } from "@/lib/supabase/server";
 import { loadProjectActivity, type ActivityEvent } from "./_lib/activity";
 
@@ -11,10 +10,10 @@ export async function loadMoreActivity(
   projectId: string,
   cursor: string,
 ): Promise<{ ok: true; events: ActivityEvent[]; nextCursor: string | null } | { ok: false; error: string }> {
-  const company = await getCompany();
-  if (!company) return { ok: false, error: "Your session has expired. Reload and try again." };
-  const sub = await getSubscriptionRow(company.id);
-  if (!can(isPlanId(sub?.plan) ? sub!.plan : null, "activityView")) {
+  const access = await requireActiveCompany();
+  if (!access.ok) return { ok: false, error: access.error };
+  const { company, subscription } = access;
+  if (!can(isPlanId(subscription?.plan) ? subscription!.plan : null, "activityView")) {
     return { ok: false, error: "Activity history isn't included in your plan." };
   }
   const supabase = await createClient();

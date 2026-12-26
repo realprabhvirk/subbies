@@ -22,7 +22,8 @@ import {
 } from "lucide-react";
 
 import { createClient } from "@/lib/supabase/server";
-import { getCompany, getRole } from "@/lib/supabase/dal";
+import { getRole } from "@/lib/supabase/dal";
+import { getDashboardCompany } from "@/lib/billing/page-access";
 import { canManage } from "@/lib/team/roles";
 import { complianceTodayUtcMs } from "@/lib/time/compliance-today";
 import { bucketContractors, EXPIRING_WINDOW_DAYS } from "@/lib/dashboard-buckets";
@@ -57,7 +58,7 @@ interface ContractorRow {
 }
 
 export default async function DashboardPage() {
-  const [company, role] = await Promise.all([getCompany(), getRole()]);
+  const [company, role] = await Promise.all([getDashboardCompany(), getRole()]);
   if (!company) return null;
   // Members can't edit document types (Phase 5), so don't point them there.
   const manager = canManage(role);

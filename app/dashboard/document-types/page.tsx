@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 
 import { createClient } from "@/lib/supabase/server";
-import { getCompany, getRole } from "@/lib/supabase/dal";
+import { getRole } from "@/lib/supabase/dal";
+import { getDashboardCompany } from "@/lib/billing/page-access";
 import { redirect } from "next/navigation";
 import { PageHeader } from "@/app/components/page-header";
 import { canAddDocumentType } from "@/lib/billing/entitlements";
@@ -13,7 +14,7 @@ export const metadata: Metadata = { title: "Document types" };
 export default async function DocumentTypesPage() {
   // Members can't change document types (Phase 5), so the page is for owners and managers.
   if ((await getRole()) === "member") redirect("/dashboard");
-  const company = await getCompany();
+  const company = await getDashboardCompany();
   if (!company) return null;
 
   const supabase = await createClient();

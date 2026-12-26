@@ -4,6 +4,7 @@ import { requireUser, getCompanyContext } from "@/lib/supabase/dal";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getStripe } from "@/lib/billing/stripe";
 import { getEntitlement } from "@/lib/billing/entitlements";
+import { endNow, resumeRenewal, stopRenewal, type Renewal } from "@/lib/billing/closing-subscription";
 import { hasUsedTrial, recordUsedTrial, isTrialLedgerReachable } from "@/lib/billing/trial-eligibility";
 import { deleteAllCompanyDocuments, deleteAllCompanyPhotos } from "@/lib/storage";
 import {
@@ -103,13 +104,13 @@ export interface ConfirmDeletionState {
  * must never be true is "the account got deleted without a correct code."
  *
  * Ordering from here is deliberate and matters:
- *   1. Stripe cancellation — has to actually succeed (or already be gone)
- *      before anything else moves. The one step that can't be undone from
- *      our side if it's skipped.
- *   2. Record the trial ledger, then 3. delete the auth user: kept adjacent
- *      and paired with a rollback, since these are the two steps closest to
- *      "point of no return."
- *   4. Wipe stored documents last (L7), so a failed delete never leaves a
+ *   1. Stop the subscription renewing. Has to succeed (or already be ended)
+ *      before anything else moves, and can be undone.
+ *   2. Record the trial ledger. Can be undone.
+ *   3. Delete the auth user, and the company with it. The point of no return:
+ *      if it fails, 1 and 2 are undone and the account is as it was.
+ *   4. Cancel the subscription for good, only now that the account is gone.
+ *   5. Wipe stored documents last (L7), so a failed delete never leaves a
  *      live account with its files already gone.
  */
 export async function confirmAccountDeletion(
@@ -151,12 +152,9 @@ export async function confirmAccountDeletion(
     return { ok: true };
   }
 
-  // 0. Preflight (owner, or an account with no company). Step 3 below writes the trial ledger, and step 1 cancels
-  //    billing irreversibly — so if the ledger is unreachable (most likely a
-  //    migration never run), find that out now, while nothing has been
-  //    touched, instead of after the subscription is already cancelled. That
-  //    ordering is what stops a broken ledger from leaving someone cancelled
-  //    but not deleted.
+  // 0. Preflight (owner, or an account with no company). Step 2 below writes
+  //    the trial ledger, so if it's unreachable (most likely a migration never
+  //    run), find that out now, while nothing has been touched.
   if (!(await isTrialLedgerReachable())) {
     console.error(
       "confirmAccountDeletion: aborting before any irreversible step — trial ledger unreachable",
@@ -170,13 +168,19 @@ export async function confirmAccountDeletion(
 
   const company = context?.company ?? null;
   const admin = createAdminClient();
+  const normalizedEmail = normalizeEmail(user.email);
+  // Remembered so the undo below never removes a ledger row that was already
+  // there from an earlier deletion (that would hand the email a fresh trial).
+  const alreadyInLedger = await hasUsedTrial(normalizedEmail);
 
-  // 1. Cancel billing immediately (not cancel-at-period-end) and confirm it
-  //    actually happened before touching anything else.
+  // 1. Stop the subscription renewing, and confirm it before touching
+  //    anything else. Not cancelled yet: that can't be undone, so it waits
+  //    until the account is really gone (step 4).
+  const stripe = getStripe();
+  let renewal: Renewal = { state: "none" };
   if (company) {
     const entitlement = await getEntitlement(company.id);
     if (entitlement.stripeSubscriptionId) {
-      const stripe = getStripe();
       if (!stripe) {
         return {
           ok: false,
@@ -184,37 +188,36 @@ export async function confirmAccountDeletion(
         };
       }
       try {
-        await stripe.subscriptions.cancel(entitlement.stripeSubscriptionId);
+        renewal = await stopRenewal(stripe, entitlement.stripeSubscriptionId);
       } catch (err) {
-        const stripeErr = err as { code?: string };
-        if (stripeErr.code !== "resource_missing") {
-          console.error("confirmAccountDeletion: Stripe cancellation failed", err);
-          return {
-            ok: false,
-            error:
-              "Couldn't cancel your subscription, so nothing was deleted. Try again, or contact support if this keeps happening.",
-          };
-        }
-        // resource_missing: Stripe already has no subscription to cancel
-        // (e.g. cancelled some other way already) — nothing left to do here.
+        console.error("confirmAccountDeletion: Stripe couldn't stop the renewal", err);
+        return {
+          ok: false,
+          error:
+            "Couldn't cancel your subscription, so nothing was deleted. Try again, or contact support if this keeps happening.",
+        };
       }
     }
   }
 
-  // 2. Record the trial ledger before touching the auth user. If step 4
-  //    fails, this one insert is rolled back below (best-effort) — there is
-  //    no way to roll back step 1's Stripe cancellation, which is exactly
-  //    why that one runs first and is allowed to hard-stop the whole flow
-  //    while this one doesn't.
-  const normalizedEmail = normalizeEmail(user.email);
-  // Remembered so the undo below never removes a ledger row that was already
-  // there from an earlier deletion (that would hand the email a fresh trial).
-  const alreadyInLedger = await hasUsedTrial(normalizedEmail);
+  // Puts billing back and says so, for the steps below that can still fail.
+  const giveUp = async (reason: string): Promise<ConfirmDeletionState> => {
+    const restored = !stripe || (await resumeRenewal(stripe, renewal));
+    return {
+      ok: false,
+      error: restored
+        ? `${reason} Your subscription hasn't changed. Try again, or contact support if this keeps happening.`
+        : `${reason} Your subscription is set to end with the current billing period. You can turn it back on under Settings, Billing.`,
+    };
+  };
+
+  // 2. Record the trial ledger before touching the auth user. Undone below
+  //    (best-effort) if step 3 fails.
   try {
     await recordUsedTrial(normalizedEmail);
   } catch (err) {
     console.error("confirmAccountDeletion: failed to record trial ledger", err);
-    return { ok: false, error: "Something went wrong. Try again, or contact support." };
+    return giveUp("Something went wrong, so nothing was deleted.");
   }
 
   // 3. Delete the auth user. This cascades (0008 + 0010 migrations) to the
@@ -223,49 +226,87 @@ export async function confirmAccountDeletion(
   //    — and to auth.sessions, which is what actually invalidates every
   //    session on every device. There is no separate revoke-all-sessions
   //    call; the cascade delete of the sessions table is what does it.
-  const { error: deleteError } = await admin.auth.admin.deleteUser(user.id);
+  const deleteError = await deleteOwner(admin, user.id, company?.id ?? null);
   if (deleteError) {
     console.error("confirmAccountDeletion: deleteUser failed", deleteError);
     // Best-effort undo of step 2 so this email isn't wrongly flagged as
     // trial-used for an account that, from the user's side, still exists.
-    // Billing is already cancelled at this point and that part doesn't get
-    // undone — the safe direction on failure is "not billed, not deleted"
-    // rather than "billed and deleted" or "deleted and still billed."
     if (!alreadyInLedger) {
       await admin.from("used_trial_emails").delete().eq("email", trialLedgerKey(normalizedEmail));
     }
-    return {
-      ok: false,
-      error:
-        "Your subscription was cancelled but we couldn't finish deleting your account. Contact support. You won't be charged again.",
-    };
+    return giveUp("We couldn't delete your account.");
   }
 
-  // 4. Wipe stored documents, only now that the account is really gone (L7).
+  // 4. The account is gone, so end the billing for good.
+  if (stripe && !(await endNow(stripe, renewal))) {
+    console.error(
+      "confirmAccountDeletion: account deleted, but Stripe wouldn't cancel. It won't renew; cancel it by hand in Stripe.",
+      renewal,
+    );
+  }
+
+  // 5. Wipe stored documents, only now that the account is really gone (L7).
   //    This used to run before the auth user was deleted, so a failed
   //    deleteUser left a live account whose files had already been
   //    destroyed. Nothing in Postgres cascades Storage objects (storage has
   //    no FK to public.companies), so this has to happen in code. Best-effort:
   //    anything left behind is logged, and is unregistered once the rows
   //    have cascaded away, so the orphan upload sweep removes it.
-  if (company) {
+  if (company) await wipeStoredFiles(company.id);
+
+  return { ok: true };
+}
+
+type AdminClient = ReturnType<typeof createAdminClient>;
+
+/**
+ * Deletes the owner's login, and through it the company and everything in it.
+ *
+ * One statement does it all, unless the company has contractor documents. The
+ * database then removes the document types while documents still point at
+ * them, and refuses the whole delete, changing nothing. So on a refusal the
+ * contractors (and their documents) are removed first and the delete is run
+ * again. Any other failure, such as the auth server being down, is returned
+ * without touching the contractors.
+ */
+async function deleteOwner(
+  admin: AdminClient,
+  userId: string,
+  companyId: string | null,
+): Promise<{ message: string } | null> {
+  const { error } = await admin.auth.admin.deleteUser(userId);
+  if (!error) return null;
+  if (!companyId || !/database error/i.test(error.message)) return error;
+
+  const { error: contractorsError } = await admin.from("contractors").delete().eq("company_id", companyId);
+  if (contractorsError) return contractorsError;
+  const { error: retryError } = await admin.auth.admin.deleteUser(userId);
+  return retryError;
+}
+
+/** Never throws: the account is already gone, so the person must still get their confirmation. */
+async function wipeStoredFiles(companyId: string): Promise<void> {
+  try {
     // Jobsite photos too, straight away (they used to wait for the nightly
     // orphan sweep, so lingered up to a day). Best-effort, like documents.
-    const photoResult = await deleteAllCompanyPhotos(company.id);
+    const photoResult = await deleteAllCompanyPhotos(companyId);
     if (photoResult.failedPaths.length > 0) {
       console.error("confirmAccountDeletion: some jobsite photos were not removed, the nightly sweep will catch them", {
-        companyId: company.id,
+        companyId,
         failed: photoResult.failedPaths.length,
       });
     }
-    const storageResult = await deleteAllCompanyDocuments(company.id);
+    const storageResult = await deleteAllCompanyDocuments(companyId);
     if (storageResult.failedPaths.length > 0) {
       console.error(
         "confirmAccountDeletion: some stored documents were not removed, the orphan sweep will catch them",
-        { companyId: company.id, failed: storageResult.failedPaths.length },
+        { companyId, failed: storageResult.failedPaths.length },
       );
     }
+  } catch (err) {
+    console.error("confirmAccountDeletion: removing stored files failed, the nightly sweep will catch them", {
+      companyId,
+      err: String(err),
+    });
   }
-
-  return { ok: true };
 }
