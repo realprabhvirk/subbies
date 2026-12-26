@@ -49,14 +49,23 @@ export default async function ContractorsPage(
   const filter = parseContractorFilter(searchParams.status);
 
   const supabase = await createClient();
-  // Independent of each other: the limit check never reads the list.
-  const [{ data, error }, limitCheck] = await Promise.all([
+  // Independent of each other: the limit check never reads the list, and the
+  // documents are found by company, not by the ids the list returns.
+  const [{ data, error }, limitCheck, { data: docs }] = await Promise.all([
     supabase
       .from("contractors")
       .select("id, business_name, contact_name, email, trade, status, created_at, archived_at")
       .eq("company_id", company.id)
       .order("created_at", { ascending: false }),
     canAddContractor(company.id),
+    supabase
+      .from("contractor_documents")
+      .select("contractor_id, status, expiry_date, contractors!inner(company_id)")
+      .eq("contractors.company_id", company.id)
+      // Live documents only, so "2/3 approved" isn't inflated by archived
+      // records or a replacement still waiting on the contractor.
+      .is("archived_at", null)
+      .is("replaces_document_id", null),
   ]);
 
   const everyone = (data ?? []) as ContractorRow[];
@@ -73,26 +82,17 @@ export default async function ContractorsPage(
   // Per-contractor document progress, plus the expiry dates the filter chips
   // need (the same buckets the dashboard tiles use).
   const progress = new Map<string, { approved: number; total: number }>();
-  let docRows: { contractor_id: string; status: DocumentStatus; expiry_date: string | null }[] = [];
-  if (everyone.length > 0) {
-    const { data: docs } = await supabase
-      .from("contractor_documents")
-      .select("contractor_id, status, expiry_date")
-      // Live documents only, so "2/3 approved" isn't inflated by archived
-      // records or a replacement still waiting on the contractor.
-      .is("archived_at", null)
-      .is("replaces_document_id", null)
-      .in(
-        "contractor_id",
-        everyone.map((c) => c.id),
-      );
-    docRows = (docs ?? []) as typeof docRows;
-    for (const doc of docRows) {
-      const entry = progress.get(doc.contractor_id) ?? { approved: 0, total: 0 };
-      entry.total += 1;
-      if (doc.status === "approved") entry.approved += 1;
-      progress.set(doc.contractor_id, entry);
-    }
+  // If the list itself failed to load, count nothing, as if it were empty.
+  const docRows = (everyone.length > 0 ? (docs ?? []) : []) as unknown as {
+    contractor_id: string;
+    status: DocumentStatus;
+    expiry_date: string | null;
+  }[];
+  for (const doc of docRows) {
+    const entry = progress.get(doc.contractor_id) ?? { approved: 0, total: 0 };
+    entry.total += 1;
+    if (doc.status === "approved") entry.approved += 1;
+    progress.set(doc.contractor_id, entry);
   }
 
   const buckets = bucketContractors({

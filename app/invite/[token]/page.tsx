@@ -36,12 +36,15 @@ export default async function InvitePage(props: PageProps<"/invite/[token]">) {
     return <Problem title="This invite link isn't valid">Check you copied the whole link, or ask for a new invite.</Problem>;
   }
 
-  const [invite, user] = await Promise.all([loadInviteByToken(token), getUser()]);
+  const loadViewer = async () => {
+    const user = await getUser();
+    return { user, context: user ? await getCompanyContext() : null };
+  };
+  const [invite, { user, context }] = await Promise.all([loadInviteByToken(token), loadViewer()]);
   if (!invite) {
     return <Problem title="This invite link isn't valid">It may have been replaced by a newer invite. Ask for a new one.</Problem>;
   }
 
-  const context = user ? await getCompanyContext() : null;
   if (invite.state === "accepted") {
     if (context?.company.id === invite.companyId) redirect("/dashboard");
     return <Problem title="This invite has already been used">If it was meant for you, log in with the invited email address.</Problem>;
