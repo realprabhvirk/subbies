@@ -6,7 +6,8 @@ import { buttonClasses } from "@/app/components/button-styles";
   Plain <img> logo and plain anchors (not next/image or next/link): the root
   not-found sits in every page's tree, so their client runtime here would be
   added to every route's JavaScript. A full page load out of a 404 is fine.
-  buttonClasses is a plain string helper, no runtime.
+  buttonClasses is a plain string helper, no runtime. The logo is lazy for the
+  same reason: an eager <img> here gets preloaded on every route, at full size.
 
   No `metadata` export here on purpose: Next adds noindex to 404 responses on
   its own, and a metadata export from the root not-found has broken the
@@ -26,7 +27,7 @@ export default function NotFound() {
       {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- plain anchor on purpose, see the note above */}
       <a href="/" aria-label="Subbies home" className="flex w-fit items-center gap-2.5 rounded-md">
         {/* eslint-disable-next-line @next/next/no-img-element -- see the note above */}
-        <img src="/brand/subbies-icon.png" alt="" width={36} height={36} className="h-8 w-8 sm:h-9 sm:w-9" />
+        <img src="/brand/subbies-icon.png" alt="" width={36} height={36} loading="lazy" className="h-8 w-8 sm:h-9 sm:w-9" />
         <span className="font-display text-xl font-semibold tracking-[-0.02em] stretch-wide sm:text-[22px]">Subbies</span>
       </a>
       <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center py-16">
