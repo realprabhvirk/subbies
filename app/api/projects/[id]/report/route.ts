@@ -1,6 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
 import { requireActiveCompany } from "@/lib/billing/require-active";
-import { getSubscriptionRow } from "@/lib/billing/entitlements";
 import { can, isPlanId } from "@/lib/billing/plans";
 import { checkRateLimit, RATE_LIMITS, TOO_MANY_REQUESTS_MESSAGE } from "@/lib/rate-limit";
 import { computeProjectCompliance } from "@/lib/compliance/project";
@@ -78,25 +77,50 @@ async function report(ctx: RouteContext<"/api/projects/[id]/report">, clientMap:
   if (!access.ok) return json(403, access.error);
   const company = access.company;
 
-  const sub = await getSubscriptionRow(company.id);
-  const plan = isPlanId(sub?.plan) ? sub!.plan : null;
+  const plan = isPlanId(access.subscription?.plan) ? access.subscription!.plan : null;
   if (!can(plan, "pdfExport")) return json(403, "PDF reports are on the Business plan.");
 
-  if (!(await checkRateLimit(RATE_LIMITS.pdfReport, company.id))) return json(429, TOO_MANY_REQUESTS_MESSAGE);
-
+  // The limiter and the ownership read run together; both must pass before
+  // anything else is loaded.
   const supabase = await createClient();
-  const { data: project } = await supabase
-    .from("projects")
-    .select("id, name, address, status, start_date, end_date")
-    .eq("id", projectId)
-    .eq("company_id", company.id)
-    .maybeSingle<{ id: string; name: string; address: string | null; status: string; start_date: string | null; end_date: string | null }>();
+  const [allowed, { data: project }] = await Promise.all([
+    checkRateLimit(RATE_LIMITS.pdfReport, company.id),
+    supabase
+      .from("projects")
+      .select("id, name, address, status, start_date, end_date")
+      .eq("id", projectId)
+      .eq("company_id", company.id)
+      .maybeSingle<{ id: string; name: string; address: string | null; status: string; start_date: string | null; end_date: string | null }>(),
+  ]);
+  if (!allowed) return json(429, TOO_MANY_REQUESTS_MESSAGE);
   if (!project) return json(404, "Couldn't find that project.");
 
-  const [{ byProject, error }, location, photoRows] = await Promise.all([
+  // Map and photos are fetched while the compliance rows load; any failure
+  // there just leaves the image out.
+  const bucket = supabase.storage.from(PROJECT_PHOTOS_BUCKET);
+  const loadMap = async () => {
+    const location = await loadProjectLocation(projectId, company.id);
+    // The browser's map (public token) first; the server fetch is the fallback.
+    const map = location ? (clientMap ?? (await fetchMap(location.lat, location.lng))) : null;
+    return { location, map };
+  };
+  const loadPhotos = async () => {
+    const { data } = await supabase.from("project_photos").select("storage_path").eq("project_id", projectId).order("position", { ascending: true });
+    return Promise.all(
+      ((data ?? []) as { storage_path: string }[]).slice(0, 3).map(async (r) => {
+        try {
+          const { data: file } = await bucket.download(r.storage_path);
+          return file ? Buffer.from(await file.arrayBuffer()) : null;
+        } catch {
+          return null;
+        }
+      }),
+    );
+  };
+  const [{ byProject, error }, { location, map }, photos] = await Promise.all([
     loadComplianceInputs(supabase, [projectId]),
-    loadProjectLocation(projectId, company.id),
-    supabase.from("project_photos").select("storage_path").eq("project_id", projectId).order("position", { ascending: true }),
+    loadMap(),
+    loadPhotos(),
   ]);
   if (error) return json(500, "Couldn't load the project's compliance. Try again.");
   const inputs = byProject.get(projectId)!;
@@ -108,21 +132,6 @@ async function report(ctx: RouteContext<"/api/projects/[id]/report">, clientMap:
     now,
     mode: can(plan, "requirements") ? "requirements" : "basic",
   });
-
-  // Map and photos are fetched independently; any failure just leaves it out.
-  const bucket = supabase.storage.from(PROJECT_PHOTOS_BUCKET);
-  const [map, ...photos] = await Promise.all([
-    // The browser's map (public token) first; the server fetch is the fallback.
-    location ? (clientMap ? Promise.resolve(clientMap) : fetchMap(location.lat, location.lng)) : Promise.resolve(null),
-    ...((photoRows.data ?? []) as { storage_path: string }[]).slice(0, 3).map(async (r) => {
-      try {
-        const { data } = await bucket.download(r.storage_path);
-        return data ? Buffer.from(await data.arrayBuffer()) : null;
-      } catch {
-        return null;
-      }
-    }),
-  ]);
 
   const model = buildReportModel({
     companyName: company.name,

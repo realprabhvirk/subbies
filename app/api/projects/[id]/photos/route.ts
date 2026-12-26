@@ -34,17 +34,14 @@ export async function POST(req: Request, ctx: RouteContext<"/api/projects/[id]/p
   if (!access.ok) return json(403, { ok: false, error: access.error });
   const company = access.company;
 
-  if (!(await checkRateLimit(RATE_LIMITS.photoUpload, company.id))) {
-    return json(429, { ok: false, error: TOO_MANY_REQUESTS_MESSAGE });
-  }
-
+  // The limiter and the ownership read run together; both must pass before
+  // the body is read.
   const supabase = await createClient();
-  const { data: project } = await supabase
-    .from("projects")
-    .select("id")
-    .eq("id", projectId)
-    .eq("company_id", company.id)
-    .maybeSingle();
+  const [allowed, { data: project }] = await Promise.all([
+    checkRateLimit(RATE_LIMITS.photoUpload, company.id),
+    supabase.from("projects").select("id").eq("id", projectId).eq("company_id", company.id).maybeSingle(),
+  ]);
+  if (!allowed) return json(429, { ok: false, error: TOO_MANY_REQUESTS_MESSAGE });
   if (!project) return json(404, { ok: false, error: "Couldn't find that project." });
 
   // Refuse obviously oversized bodies before reading them.
