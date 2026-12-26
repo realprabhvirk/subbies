@@ -3,11 +3,10 @@
 import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Upload, FileText, X, UploadCloud } from "lucide-react";
+import { Upload, FileText, X } from "lucide-react";
 
 import { createClient } from "@/lib/supabase/client";
 import { StatusBadge } from "@/app/components/status-badge";
-import { Button } from "@/app/components/button";
 import { Spinner } from "@/app/components/spinner";
 import {
   CONTRACTOR_DOCS_BUCKET,
@@ -22,6 +21,7 @@ import {
   submitStagedDocuments,
   getSubmittedFileUrl,
 } from "../actions";
+import { UploadButton } from "./upload-button";
 
 type ItemState =
   | { phase: "idle" }
@@ -310,23 +310,14 @@ export function OnboardChecklist({
                     onPick={(files) => addFiles(item.id, files)}
                   />
 
-                  {stagedFiles.length > 0 && (
-                    <Button
-                      type="button"
-                      size="lg"
-                      fullWidth
-                      onClick={() => submit(item.id)}
-                      disabled={!agreed}
-                      pending={submitting}
-                    >
-                      {!submitting && (
-                        <UploadCloud className="h-5 w-5" strokeWidth={2} aria-hidden />
-                      )}
-                      {state.phase === "submitting"
-                        ? `Uploading ${Math.min(state.doneCount + 1, state.total)} of ${state.total}…`
-                        : `Submit ${stagedFiles.length === 1 ? "file" : `${stagedFiles.length} files`}`}
-                    </Button>
-                  )}
+                  <UploadButton
+                    documentId={item.id}
+                    files={stagedFiles}
+                    doneCount={state.phase === "submitting" ? state.doneCount : null}
+                    submitted={justSubmitted[item.id] ?? null}
+                    disabled={!agreed}
+                    onClick={() => submit(item.id)}
+                  />
 
                   {state.phase === "error" && (
                     <p role="alert" className="text-sm font-medium text-expired">

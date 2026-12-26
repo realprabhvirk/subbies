@@ -22,6 +22,8 @@ export function ContractorSearchList({
   minRowsForSearch?: number;
 }) {
   const [query, setQuery] = useState("");
+  /** From the first keystroke on, rows that come back into the list fade in. */
+  const [live, setLive] = useState(false);
   const deferred = useDeferredValue(query);
   const inputId = useId();
   const showSearch = rows.length >= minRowsForSearch;
@@ -53,7 +55,10 @@ export function ContractorSearchList({
               inputMode="search"
               enterKeyHint="search"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setLive(true);
+              }}
               placeholder="Search by name, contact, trade or email"
               autoComplete="off"
               spellCheck={false}
@@ -64,7 +69,7 @@ export function ContractorSearchList({
                 type="button"
                 onClick={() => setQuery("")}
                 aria-label="Clear search"
-                className="pressable absolute inset-y-0 right-0 flex min-w-11 items-center justify-center text-ink-muted hover:text-ink"
+                className="pop-in absolute inset-y-0 right-0 flex min-w-11 items-center justify-center text-ink-muted hover:text-ink"
               >
                 <X className="h-4 w-4" strokeWidth={2.25} aria-hidden />
               </button>
@@ -87,7 +92,7 @@ export function ContractorSearchList({
         </div>
       ) : (
         <div className="overflow-hidden rounded-card border border-line bg-surface shadow-sm">
-          <RowList className="border-t-0">
+          <RowList className={`border-t-0 ${live ? "rows-live" : ""}`}>
             {visible.map((r) => (
               <ContractorRow key={r.id} row={r} />
             ))}

@@ -146,6 +146,7 @@ function HistoryRow({ item }: { item: HistoryItem }) {
         <ConfirmDialog
           title={`Delete ${item.documentName}?`}
           confirmLabel="Delete permanently"
+          hold
           pendingLabel="Deleting…"
           pending={pending}
           error={confirmError}

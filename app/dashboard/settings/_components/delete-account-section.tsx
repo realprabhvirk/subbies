@@ -6,6 +6,7 @@ import { TriangleAlert } from "lucide-react";
 
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/app/components/button";
+import { HoldButton } from "@/app/components/hold-button";
 import { fieldClasses } from "@/app/components/input";
 import type { TeamRole } from "@/lib/team/roles";
 import {
@@ -205,15 +206,13 @@ export function DeleteAccountSection({
           </label>
 
           <div className="flex flex-wrap items-center gap-3">
-            <Button
-              type="button"
-              variant="danger"
-              onClick={finalizeDeletion}
+            <HoldButton
+              label="delete my account"
+              pendingLabel="Deleting…"
+              onConfirm={finalizeDeletion}
               disabled={!consentChecked}
               pending={pending}
-            >
-              Delete My Account
-            </Button>
+            />
             <Button
               type="button"
               variant="ghost"

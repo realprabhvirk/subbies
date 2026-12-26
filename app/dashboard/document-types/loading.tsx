@@ -1,11 +1,16 @@
 import { Skeleton } from "@/app/components/skeleton";
+import { SkeletonFrame } from "@/app/components/skeleton-frame";
 import { HeaderSkeleton } from "../_skeleton-parts";
 
 /** Header, then one card of rows. */
 export default function Loading() {
   return (
-    <div className="space-y-6" aria-busy="true" aria-label="Loading">
-      <HeaderSkeleton />
+    <SkeletonFrame className="space-y-6">
+      <HeaderSkeleton
+        title="Document types"
+        description="The compliance documents you collect from contractors. You'll pick from this list when onboarding each contractor."
+        action="w-48"
+      />
       <div className="overflow-hidden rounded-card border border-line bg-surface shadow-sm">
         <Skeleton className="hidden h-12 rounded-none xl:block" />
         {Array.from({ length: 4 }).map((_, i) => (
@@ -16,6 +21,6 @@ export default function Loading() {
           </div>
         ))}
       </div>
-    </div>
+    </SkeletonFrame>
   );
 }

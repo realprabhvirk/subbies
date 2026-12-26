@@ -487,6 +487,7 @@ function DeleteDialog({
     <ConfirmDialog
       title={`Delete ${name}?`}
       confirmLabel="Delete contractor"
+      hold
       pendingLabel="Deleting…"
       pending={pending}
       error={error}

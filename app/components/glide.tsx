@@ -3,8 +3,12 @@
 /*
   Glide: the one sliding-selection behaviour used across Subbies (marketing
   nav, sidebar, tab strips, filter bars, switches). A thumb sits under the
-  selected item and glides to the next one with the same easing everywhere
-  (--ease-glide / --duration-glide in globals.css).
+  selected item and glides to the next one: its leading edge sets off first and
+  the trailing edge catches up, so it stretches on the way and settles.
+
+  Transform only. The thumb takes its final size at once and is scaled back to
+  where it was, so nothing is laid out per frame. A new tap mid-glide carries on
+  from wherever the thumb is. Reduced motion: it simply appears there.
 
   Usage:
     const glide = useGlide(activeKey);
@@ -22,9 +26,14 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
+import { glideFrames, GLIDE_MS, type Box } from "@/lib/motion/glide-frames";
+import { prefersReducedMotion } from "@/lib/motion/reduced";
+
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 export interface GlideRect {
+  /** The item this is the box of. */
+  key: string;
   x: number;
   y: number;
   w: number;
@@ -35,8 +44,6 @@ export interface Glide {
   /** The key the thumb is on: a pending click wins over `active` until `active` changes. */
   selected: string | null;
   rect: GlideRect | null;
-  /** False until the first placement, so the thumb doesn't slide in from the corner. */
-  ready: boolean;
   ref: (key: string) => (el: HTMLElement | null) => void;
   /** Move the thumb straight away (e.g. on a link click, before the route changes). */
   select: (key: string) => void;
@@ -47,11 +54,10 @@ export function useGlide(active: string | null): Glide {
   const [clicked, setClicked] = useState<{ key: string; from: string | null } | null>(null);
   const selected = clicked && clicked.from === active ? clicked.key : active;
   const [rect, setRect] = useState<GlideRect | null>(null);
-  const [ready, setReady] = useState(false);
 
   const measure = useCallback(() => {
     const el = selected ? items.current[selected] : null;
-    setRect(el ? { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight } : null);
+    setRect(el && selected ? { key: selected, x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight } : null);
   }, [selected]);
 
   useIsoLayoutEffect(() => {
@@ -59,14 +65,12 @@ export function useGlide(active: string | null): Glide {
   }, [measure]);
 
   useEffect(() => {
-    const frame = requestAnimationFrame(() => setReady(true));
     const el = selected ? items.current[selected] : null;
     const ro = typeof ResizeObserver !== "undefined" && el?.parentElement ? new ResizeObserver(measure) : null;
     if (ro && el?.parentElement) ro.observe(el.parentElement);
     window.addEventListener("resize", measure);
     document.fonts?.ready.then(measure).catch(() => {});
     return () => {
-      cancelAnimationFrame(frame);
       ro?.disconnect();
       window.removeEventListener("resize", measure);
     };
@@ -81,7 +85,7 @@ export function useGlide(active: string | null): Glide {
 
   const select = useCallback((key: string) => setClicked({ key, from: active }), [active]);
 
-  return { selected, rect, ready, ref, select };
+  return { selected, rect, ref, select };
 }
 
 const VARIANT = {
@@ -95,6 +99,9 @@ const VARIANT = {
   underline: "rounded-full bg-brand",
 } as const;
 
+/** Height of the bar under a selected tab. */
+const UNDERLINE = 3;
+
 export function GlideThumb({
   glide,
   variant = "glass",
@@ -104,18 +111,54 @@ export function GlideThumb({
   variant?: keyof typeof VARIANT;
   className?: string;
 }) {
-  const r = glide.rect;
-  const underline = variant === "underline";
+  const { rect } = glide;
+  const key = rect?.key ?? null;
+  const x = rect?.x ?? 0;
+  const y = rect ? (variant === "underline" ? rect.y + rect.h - UNDERLINE : rect.y) : 0;
+  const w = rect?.w ?? 0;
+  const h = variant === "underline" ? UNDERLINE : (rect?.h ?? 0);
+
+  const thumb = useRef<HTMLSpanElement>(null);
+  /** Where the thumb was last put, and for which item. */
+  const last = useRef<{ key: string | null; box: Box } | null>(null);
+  const running = useRef<{ animation: Animation; start: Box } | null>(null);
+
+  useIsoLayoutEffect(() => {
+    const el = thumb.current;
+    if (!el || !w) {
+      last.current = null;
+      return;
+    }
+    const to = { x, y, w, h };
+    const from = last.current;
+    last.current = { key, box: to };
+    if (!from || prefersReducedMotion()) return;
+    const run = running.current?.animation.playState === "running" ? running.current : null;
+
+    // Same item, new size (a resize, or the label turning bold): just be there,
+    // and if still on the way, head for the new box.
+    if (from.key === key) {
+      if (run) (run.animation.effect as KeyframeEffect).setKeyframes(glideFrames(run.start, to));
+      return;
+    }
+
+    // Mid-glide, the running animation says where the thumb really is. Its
+    // scale is relative to the size it had before this render.
+    let start = from.box;
+    if (run) {
+      const m = new DOMMatrixReadOnly(getComputedStyle(el).transform);
+      start = { x: m.m41, y: m.m42, w: from.box.w * m.a, h: from.box.h * m.d };
+      run.animation.cancel();
+    }
+    running.current = { animation: el.animate(glideFrames(start, to), { duration: GLIDE_MS, easing: "linear" }), start };
+  }, [key, x, y, w, h]);
+
   return (
     <span
+      ref={thumb}
       aria-hidden
-      className={`pointer-events-none absolute left-0 top-0 ${VARIANT[variant]} ${glide.ready ? "glide" : ""} ${className}`}
-      style={{
-        width: r?.w ?? 0,
-        height: underline ? 3 : (r?.h ?? 0),
-        transform: `translate(${r?.x ?? 0}px, ${underline ? (r ? r.y + r.h - 3 : 0) : (r?.y ?? 0)}px)`,
-        opacity: r ? 1 : 0,
-      }}
+      className={`glide pointer-events-none absolute left-0 top-0 ${VARIANT[variant]} ${className}`}
+      style={{ width: w, height: h, transform: `translate(${x}px, ${y}px)`, opacity: rect ? 1 : 0 }}
     />
   );
 }

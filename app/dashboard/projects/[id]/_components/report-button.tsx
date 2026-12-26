@@ -1,12 +1,14 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { FileDown, Lock } from "lucide-react";
 
 import { Button } from "@/app/components/button";
 import { DialogFrame } from "@/app/components/dialog";
+import { ProgressButton } from "@/app/components/progress-button";
 import { UpgradePrompt } from "@/app/components/upgrade-prompt";
 import type { PlanError } from "@/lib/billing/plans";
+import { reportPercent } from "@/lib/motion/progress-logic";
 
 /**
  * "Download PDF". On plans without reports it shows a lock and opens the
@@ -16,6 +18,10 @@ import type { PlanError } from "@/lib/billing/plans";
  * fetched first, in the browser, and posted with the request (see
  * lib/pdf/client-map.ts).
  */
+const STEP_LABEL = { map: "Adding site map…", build: "Building report…", download: "Downloading…" } as const;
+/** How long the tick stays before the button is a button again. */
+const DONE_MS = 1600;
+
 /** The map image for the report, fetched here so the public token works. */
 async function fetchMapImage(url: string): Promise<Blob | null> {
   try {
@@ -39,9 +45,12 @@ export function ReportButton({
   mapUrl?: string | null;
 }) {
   // Labor illusion, honestly: each label is a real step this function is in
-  // the middle of, in order. No made-up counter, no fake percentage.
+  // the middle of, in order, and the bar only moves when one of them starts.
+  // No made-up counter, no percentage written down.
   const [step, setStep] = useState<null | "map" | "build" | "download">(null);
-  const pending = step !== null;
+  const [done, setDone] = useState(false);
+  const doneTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(doneTimer.current), []);
   const [error, setError] = useState<string | null>(null);
   const [showPrompt, setShowPrompt] = useState(false);
   const titleId = useId();
@@ -64,6 +73,8 @@ export function ReportButton({
 
   const download = async () => {
     setError(null);
+    clearTimeout(doneTimer.current);
+    setDone(false);
     try {
       const form = new FormData();
       if (mapUrl) setStep("map");
@@ -87,6 +98,8 @@ export function ReportButton({
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      setDone(true);
+      doneTimer.current = setTimeout(() => setDone(false), DONE_MS);
     } catch {
       setError("Couldn't create the report. Check your connection and try again.");
     } finally {
@@ -96,18 +109,18 @@ export function ReportButton({
 
   return (
     <span className="inline-flex flex-col items-end gap-1">
-      <Button type="button" variant="secondary" onClick={download} pending={pending}>
-        {!pending && <FileDown className="h-4 w-4" strokeWidth={2.25} aria-hidden />}
-        <span aria-live="polite">
-          {step === "map"
-            ? "Adding site map…"
-            : step === "build"
-              ? "Building report…"
-              : step === "download"
-                ? "Downloading…"
-                : "Download PDF"}
-        </span>
-      </Button>
+      <ProgressButton
+        type="button"
+        variant="secondary"
+        // One width for every label, so the header doesn't shuffle.
+        className="min-w-48"
+        onClick={download}
+        progress={step && { percent: reportPercent(step, Boolean(mapUrl)), label: STEP_LABEL[step] }}
+        done={done ? "Downloaded" : null}
+      >
+        <FileDown className="h-4 w-4" strokeWidth={2.25} aria-hidden />
+        Download PDF
+      </ProgressButton>
       {error && <span role="alert" className="max-w-64 text-right text-xs text-expired">{error}</span>}
     </span>
   );

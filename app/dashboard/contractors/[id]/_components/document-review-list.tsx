@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   FileText,
@@ -20,6 +20,7 @@ import { Button } from "@/app/components/button";
 import { IconButton } from "@/app/components/icon-button";
 import { Spinner } from "@/app/components/spinner";
 import { ConfirmDialog } from "@/app/components/confirm-dialog";
+import { Popover } from "@/app/components/popover";
 import { fieldClasses } from "@/app/components/input";
 import { DateField } from "@/app/components/smart-fields";
 import type { DocumentStatus } from "@/lib/types";
@@ -133,16 +134,7 @@ function ActionsMenu({
   disabled: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const onClick = (e: MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", onClick);
-    return () => document.removeEventListener("mousedown", onClick);
-  }, [open]);
+  const close = useCallback(() => setOpen(false), []);
 
   const revocable = canRevoke(doc.status);
   const resendable = canResendRequest(doc.status);
@@ -173,55 +165,54 @@ function ActionsMenu({
   );
 
   return (
-    <div ref={ref} className="relative">
+    <div className="relative">
       <IconButton
         onClick={() => setOpen((o) => !o)}
         aria-label={`Actions for ${doc.documentName}`}
+        aria-expanded={open}
         disabled={disabled}
       >
         <MoreVertical className="h-4 w-4" strokeWidth={2} />
       </IconButton>
 
-      {open && (
-        <div className="glass-pop pop-panel absolute right-0 z-20 mt-1 w-56 origin-top-right overflow-hidden rounded-card p-1">
-          {resendable &&
-            item(
-              // An approved copy stays valid; what's being asked for is a fresh one.
-              doc.status === "approved" ? "Request updated copy" : "Send new request",
-              <Send className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden />,
-              onResend,
-            )}
-          {editableExpiry &&
-            item(
-              "Edit expiry date",
-              <Pencil className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden />,
-              onEditExpiry,
-            )}
-          {revocable &&
-            item(
-              "Revoke request",
-              <Ban className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden />,
-              onRevoke,
-              true,
-            )}
-          {removable && (
-            <div className="-mx-1 my-1 border-t border-line" role="separator" />
+      <Popover open={open} onClose={close} triggerSize={44} gap={4} className="z-20 w-56 p-1">
+        {resendable &&
+          item(
+            // An approved copy stays valid; what's being asked for is a fresh one.
+            doc.status === "approved" ? "Request updated copy" : "Send new request",
+            <Send className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden />,
+            onResend,
           )}
-          {removable &&
-            item(
-              "Archive",
-              <Archive className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden />,
-              onArchive,
-            )}
-          {removable && canDelete &&
-            item(
-              "Delete permanently",
-              <Trash2 className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden />,
-              onDelete,
-              true,
-            )}
-        </div>
-      )}
+        {editableExpiry &&
+          item(
+            "Edit expiry date",
+            <Pencil className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden />,
+            onEditExpiry,
+          )}
+        {revocable &&
+          item(
+            "Revoke request",
+            <Ban className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden />,
+            onRevoke,
+            true,
+          )}
+        {removable && (
+          <div className="-mx-1 my-1 border-t border-line" role="separator" />
+        )}
+        {removable &&
+          item(
+            "Archive",
+            <Archive className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden />,
+            onArchive,
+          )}
+        {removable && canDelete &&
+          item(
+            "Delete permanently",
+            <Trash2 className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden />,
+            onDelete,
+            true,
+          )}
+      </Popover>
     </div>
   );
 }
@@ -608,6 +599,7 @@ function DocumentRow({ doc }: { doc: ReviewDocument }) {
         <ConfirmDialog
           title={`Delete ${view.documentName}?`}
           confirmLabel="Delete permanently"
+          hold
           pendingLabel="Deleting…"
           pending={pending}
           error={confirmError}

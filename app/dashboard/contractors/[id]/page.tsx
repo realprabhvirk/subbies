@@ -452,6 +452,8 @@ export default async function ContractorDetailPage(
             title="Documents"
             subtitle="Review each submitted document, set its expiry date, and approve or reject it."
             flush
+            // The last rows' menus hang below the card; don't cut them off.
+            className="overflow-visible!"
           >
             <DocumentReviewList documents={documents} />
           </SectionCard>

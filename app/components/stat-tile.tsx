@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, type LucideIcon } from "lucide-react";
 
+import { FillBar } from "./fill-bar";
 import { IconDisc } from "./icon-disc";
 
 /**
@@ -46,7 +47,7 @@ export function StatTile({
   tone: StatTileTone;
   icon: LucideIcon;
   label: string;
-  value: number | string;
+  value: React.ReactNode;
   caption?: React.ReactNode;
   progress?: number;
   progressLabel?: string;
@@ -72,12 +73,8 @@ export function StatTile({
       <p className="figure mt-5 text-stat text-ink">{value}</p>
       {caption && <p className="mt-2 text-xs text-ink-muted">{caption}</p>}
       {share !== undefined && (
-        <div
-          className="mt-4 h-2 overflow-hidden rounded-full bg-white/70"
-          role="img"
-          aria-label={progressLabel ?? `${Math.round(share * 100)}%`}
-        >
-          <div className={`h-full rounded-full ${BAR[tone]}`} style={{ width: `${Math.round(share * 100)}%` }} />
+        <div className="mt-4" role="img" aria-label={progressLabel ?? `${Math.round(share * 100)}%`}>
+          <FillBar percent={Math.round(share * 100)} color={BAR[tone]} track="bg-white/70" />
         </div>
       )}
     </>

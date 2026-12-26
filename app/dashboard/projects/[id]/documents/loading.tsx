@@ -1,9 +1,10 @@
 import { Skeleton } from "@/app/components/skeleton";
+import { SkeletonFrame } from "@/app/components/skeleton-frame";
 
 /** Filter chips, then the register table. */
 export default function Loading() {
   return (
-    <div className="space-y-5" aria-busy="true" aria-label="Loading">
+    <SkeletonFrame className="space-y-5">
       <div className="flex flex-wrap gap-2">
         {Array.from({ length: 7 }).map((_, i) => (
           <Skeleton key={i} className="h-11 w-28 rounded-full" />
@@ -20,6 +21,6 @@ export default function Loading() {
           </div>
         ))}
       </div>
-    </div>
+    </SkeletonFrame>
   );
 }
