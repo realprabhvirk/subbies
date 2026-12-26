@@ -15,11 +15,14 @@ export default function Loading() {
         description={<SkeletonText>Contact name</SkeletonText>}
         meta={
           <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-            {["Trade name", "name@example.com", "0400 000 000"].map((t) => (
+            {["Trade name", "name@example.com"].map((t) => (
               <span key={t} className="inline-flex items-center">
                 <SkeletonText>{t}</SkeletonText>
               </span>
             ))}
+            <span className="inline-flex items-center font-mono text-xs">
+              <SkeletonText>0400 000 000</SkeletonText>
+            </span>
           </div>
         }
         action="h-8! w-44 rounded-full"

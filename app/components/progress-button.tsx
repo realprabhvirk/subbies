@@ -52,6 +52,21 @@ export function ProgressButton({
 
   return (
     <>
+      {/* Before the button, so spacing between siblings still sees it as last. */}
+      {progress && (
+        <span
+          role="progressbar"
+          className="sr-only"
+          aria-label={progress.label}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          {...(showPercent ? { "aria-valuenow": Math.round(percent) } : { "aria-valuetext": progress.label })}
+        />
+      )}
+      {/* Says each stage and the result once; never every percent. */}
+      <span className="sr-only" aria-live="polite">
+        {progress?.label ?? done}
+      </span>
       <button
         {...props}
         disabled={disabled || progress !== null}
@@ -79,20 +94,6 @@ export function ProgressButton({
           </span>
         )}
       </button>
-      {progress && (
-        <span
-          role="progressbar"
-          className="sr-only"
-          aria-label={progress.label}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          {...(showPercent ? { "aria-valuenow": Math.round(percent) } : { "aria-valuetext": progress.label })}
-        />
-      )}
-      {/* Says each stage and the result once; never every percent. */}
-      <span className="sr-only" aria-live="polite">
-        {progress?.label ?? done}
-      </span>
     </>
   );
 }
