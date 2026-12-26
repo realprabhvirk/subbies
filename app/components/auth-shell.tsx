@@ -4,6 +4,7 @@ import Image from "next/image";
 import { Check } from "lucide-react";
 
 import { Logo } from "@/app/components/logo";
+import { WarmSupabase } from "@/app/components/warm-supabase";
 
 const PERKS = ["Contractors upload from any phone", "Reminders before anything expires", "See who's cleared for every site"];
 
@@ -42,6 +43,8 @@ export function AuthShell({
             `min-h-screen lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] ${artwork ? "bg-canvas" : ""}`
       }
     >
+      {/* Every form in the narrow frame signs in, signs up or resets through Supabase. */}
+      {!wide && <WarmSupabase />}
       {wide ? (
         <div className="min-w-0">{children}</div>
       ) : (

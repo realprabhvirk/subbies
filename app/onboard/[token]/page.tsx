@@ -5,6 +5,7 @@ import { Lock, CircleCheck } from "lucide-react";
 
 import { Logo } from "@/app/components/logo";
 import { IconDisc } from "@/app/components/icon-disc";
+import { WarmSupabase } from "@/app/components/warm-supabase";
 import { getOnboardingContext } from "@/lib/onboarding";
 import { OnboardChecklist } from "./_components/onboard-checklist";
 import { LinkInactive } from "./_components/link-inactive";
@@ -96,6 +97,7 @@ export default async function OnboardPage(props: PageProps<"/onboard/[token]">) 
         </p>
       )}
 
+      <WarmSupabase />
       <OnboardChecklist token={token} items={items} />
 
       <footer className="mt-10 border-t border-line pt-6 text-center text-xs text-ink-muted">
