@@ -95,7 +95,8 @@ const FAQ = [
   },
 ];
 
-const CELL = "h-16 px-5 py-3 align-middle";
+const HEAD =
+  "border-b border-line-strong bg-surface-muted py-3 lg:sticky lg:top-[72px] lg:z-10 lg:py-4";
 
 function Yes() {
   return (
@@ -203,61 +204,51 @@ export default function PricingPage() {
           the nav while the rows scroll past. */}
       <Band tone="surface" bordered innerClassName="py-section">
         <SectionHead label="Compare plans" title="Side by side." />
-        <div className="surface-raised relative mt-10 w-full min-w-0 max-w-full overflow-x-auto rounded-card border border-line bg-surface lg:overflow-visible">
-          <table className="w-full min-w-[640px] border-separate border-spacing-0 text-sm">
-            <thead>
-              <tr>
+        {/* Never scrolls sideways. Below lg each row becomes its label with the
+            three plans side by side under it, and the plan names stay pinned
+            under the nav. Changing display drops a table's built-in roles in
+            some browsers, so they are spelled out. */}
+        <table
+          role="table"
+          className="surface-raised mt-10 w-full border-separate border-spacing-0 rounded-card border border-line bg-surface text-sm max-lg:block"
+        >
+          <thead role="rowgroup" className="max-lg:sticky max-lg:top-16 max-lg:z-10 max-lg:block max-lg:bg-surface">
+            <tr role="row" className="max-lg:grid max-lg:grid-cols-3">
+              <th
+                scope="col"
+                role="columnheader"
+                className={`${HEAD} label-caps text-left text-ink-muted max-lg:sr-only lg:px-5 lg:rounded-tl-card`}
+              >
+                Plan
+              </th>
+              {TIERS.map((t, i) => (
                 <th
+                  key={t.id}
                   scope="col"
-                  className={`${CELL} label-caps border-b border-line-strong bg-surface-muted text-left text-ink-muted lg:sticky lg:top-[72px] lg:z-10 lg:rounded-tl-card`}
+                  role="columnheader"
+                  className={`${HEAD} text-base font-semibold max-lg:px-1 max-lg:text-center lg:px-5 lg:text-left lg:text-xl ${i === 0 ? "max-lg:rounded-tl-card" : ""} ${
+                    i === TIERS.length - 1 ? "rounded-tr-card" : ""
+                  }`}
                 >
-                  Plan
+                  {t.name}
+                  <span className="block text-2xs font-medium text-ink-muted lg:ml-2 lg:inline lg:text-xs">A${t.amount}/mo</span>
                 </th>
-                {TIERS.map((t, i) => (
-                  <th
-                    key={t.id}
-                    scope="col"
-                    className={`${CELL} border-b border-line-strong bg-surface-muted text-left font-display text-xl font-bold lg:sticky lg:top-[72px] lg:z-10 ${
-                      t.featured ? "text-brand" : ""
-                    } ${i === TIERS.length - 1 ? "lg:rounded-tr-card" : ""}`}
-                  >
-                    {t.name}
-                    <span className="ml-2 font-sans text-xs font-medium text-ink-muted">A${t.amount}/mo</span>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="[&_td]:border-b [&_td]:border-line [&_th]:border-b [&_th]:border-line [&_tr:last-child>*]:border-b-0">
-              {LIMIT_ROWS.map((row) => (
-                <tr key={row.label}>
-                  <th scope="row" className={`${CELL} text-left font-medium text-ink-muted`}>
-                    {row.label}
-                  </th>
-                  {TIERS.map((t) => (
-                    <td
-                      key={t.id}
-                      className={`${CELL} ${/^\d+$/.test(row.value(t)) ? "figure text-2xl" : row.value(t) === "Unlimited" ? "font-display text-lg font-bold" : "font-semibold"} ${t.featured ? "bg-brand-tint/30" : ""}`}
-                    >
-                      {row.notIncluded?.(t) ? <No /> : row.value(t)}
-                    </td>
-                  ))}
-                </tr>
               ))}
-              {FEATURE_ROWS.map((row) => (
-                <tr key={row.label}>
-                  <th scope="row" className={`${CELL} text-left font-medium text-ink-muted`}>
-                    {row.label}
-                  </th>
-                  {TIERS.map((t) => (
-                    <td key={t.id} className={`${CELL} ${t.featured ? "bg-brand-tint/30" : ""}`}>
-                      {row.features.every((f) => can(t.id, f)) ? <Yes /> : <No />}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+            </tr>
+          </thead>
+          <tbody role="rowgroup" className="max-lg:block">
+            {LIMIT_ROWS.map((row) => (
+              <CompareRow key={row.label} label={row.label}>
+                {(t) => (row.notIncluded?.(t) ? <No /> : <span className="font-semibold">{row.value(t)}</span>)}
+              </CompareRow>
+            ))}
+            {FEATURE_ROWS.map((row) => (
+              <CompareRow key={row.label} label={row.label}>
+                {(t) => (row.features.every((f) => can(t.id, f)) ? <Yes /> : <No />)}
+              </CompareRow>
+            ))}
+          </tbody>
+        </table>
         <div className="mt-8 grid gap-4 text-sm text-ink-muted sm:grid-cols-2">
           <p className="rounded-lg border border-line bg-canvas p-5">
             <span className="mb-1 block font-display text-lg font-bold text-ink">Every plan</span> {EVERY_PLAN}
@@ -281,6 +272,32 @@ export default function PricingPage() {
         sub="Change plan any time. Everything you set up carries over."
       />
     </>
+  );
+}
+
+/** One feature: its name, then what each plan gives you. */
+function CompareRow({ label, children }: { label: string; children: (tier: Tier) => React.ReactNode }) {
+  return (
+    <tr role="row" className="group max-lg:grid max-lg:grid-cols-3">
+      <th
+        scope="row"
+        role="rowheader"
+        className="text-left font-medium text-ink-muted max-lg:col-span-3 max-lg:px-4 max-lg:pb-1 max-lg:pt-4 max-lg:text-center max-lg:text-xs lg:border-b lg:border-line lg:px-5 lg:py-4 lg:group-last:border-b-0"
+      >
+        {label}
+      </th>
+      {TIERS.map((t) => (
+        <td
+          key={t.id}
+          role="cell"
+          className={`border-b border-line group-last:border-b-0 max-lg:flex max-lg:items-center max-lg:justify-center max-lg:px-1 max-lg:pb-4 max-lg:pt-1.5 max-lg:text-center lg:px-5 lg:py-4 lg:text-base ${
+            t.featured ? "lg:bg-brand-tint/40" : ""
+          }`}
+        >
+          {children(t)}
+        </td>
+      ))}
+    </tr>
   );
 }
 

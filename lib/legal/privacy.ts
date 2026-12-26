@@ -25,10 +25,10 @@ export const PRIVACY_POLICY_IN_FORCE = false;
  * (contractor_documents.agreed_privacy_version), next to the terms version in
  * lib/legal/terms.ts.
  */
-export const PRIVACY_VERSION = "2026-11-09.2";
+export const PRIVACY_VERSION = "2026-12-27.1";
 
 /** Human-readable form of the same date, shown on the Privacy Policy page. */
-export const PRIVACY_LAST_UPDATED = "9 November 2026";
+export const PRIVACY_LAST_UPDATED = "27 December 2026";
 
 /**
  * The entity that is the data controller. Placeholders until the owning legal
@@ -52,5 +52,5 @@ export const PRIVACY_EMAIL: string | null = null; // TODO: set to e.g. "privacy@
  * audit. The Supabase project runs in ap-southeast-2 (checked 2026-12-26);
  * update this if it is ever moved.
  */
-export const DATA_REGION_SUPABASE = "Sydney, Australia";
+export const DATA_REGION_SUPABASE = "Australia, currently in its Sydney region";
 export const DATA_REGION_EMAIL = "Asia Pacific (Tokyo), via Resend / Amazon SES";
