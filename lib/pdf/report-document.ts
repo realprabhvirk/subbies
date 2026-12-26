@@ -25,9 +25,11 @@ export function registerPdfAssets() {
   // Plain TTF, not WOFF: the renderer unpacked WOFF tables in JavaScript again
   // for every report, about a fifth of the render time.
   Font.register({
-    family: "Mona Sans",
-    fonts: [400, 500, 600, 700].map((w) => ({ src: path.join(ASSETS, `mona-sans-latin-${w}-normal.ttf`), fontWeight: w })),
+    family: "Manrope",
+    fonts: [400, 500, 600, 700].map((w) => ({ src: path.join(ASSETS, `manrope-latin-${w}-normal.ttf`), fontWeight: w })),
   });
+  // Expiry dates only, so they line up down the column.
+  Font.register({ family: "Geist Mono", src: path.join(ASSETS, "geist-mono-latin-500-normal.ttf"), fontWeight: 500 });
   // Names and document types read better unbroken than hyphenated.
   Font.registerHyphenationCallback((word) => [word]);
   fontsReady = true;
@@ -62,7 +64,7 @@ const CONTRACTOR_COLOUR: Record<ProjectContractorStatus, { fg: string; bg: strin
 };
 
 const s = StyleSheet.create({
-  page: { fontFamily: "Mona Sans", fontSize: 9.5, color: INK, paddingTop: 18 * MM + 34, paddingBottom: 18 * MM + 20, paddingHorizontal: 18 * MM },
+  page: { fontFamily: "Manrope", fontSize: 9.5, color: INK, paddingTop: 18 * MM + 34, paddingBottom: 18 * MM + 20, paddingHorizontal: 18 * MM },
   band: { position: "absolute", top: 0, left: 0, right: 0, height: 18 * MM + 22, backgroundColor: NAVY, paddingHorizontal: 18 * MM, flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", paddingBottom: 12 },
   logo: { height: 24, width: 90 },
   bandTitle: { color: "#ffffff", fontSize: 11, fontWeight: 600 },
@@ -233,7 +235,7 @@ function Contractors({ m }: { m: ReportModel }) {
                       colour: !r.mandatory && r.status === "missing" ? NEUTRAL : STATE_COLOUR[r.status],
                     }),
                   ),
-                  h(Text, { style: col.expiry }, r.expiry),
+                  h(Text, { style: [col.expiry, { fontFamily: "Geist Mono", fontWeight: 500, fontSize: 8.5, marginTop: 2 }] }, r.expiry),
                   h(Text, { style: [col.note, { color: MUTED }] }, r.note),
                 ),
               ),

@@ -49,9 +49,8 @@ export const PRIVACY_EMAIL: string | null = null; // TODO: set to e.g. "privacy@
  * Where customer data physically lives, for the "data location" line. The app
  * can't read a provider's region at runtime, so these are stated here.
  * Resend/SES mail was observed routing via ap-northeast-1 (Tokyo) in the
- * audit. The Supabase project region isn't in the repo — confirm it in the
- * Supabase dashboard (Project Settings → General → Region) and replace the
- * placeholder before the policy goes live.
+ * audit. The Supabase project runs in ap-southeast-2 (checked 2026-12-26);
+ * update this if it is ever moved.
  */
-export const DATA_REGION_SUPABASE = "[CONFIRM: Supabase project region]";
+export const DATA_REGION_SUPABASE = "Sydney, Australia";
 export const DATA_REGION_EMAIL = "Asia Pacific (Tokyo), via Resend / Amazon SES";

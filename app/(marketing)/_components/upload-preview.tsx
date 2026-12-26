@@ -19,7 +19,7 @@ export function UploadPreview() {
     <div className="mx-auto w-full max-w-[19rem] rounded-[2rem] border border-line-strong bg-warm-900 p-2 shadow-xl">
       <div className="overflow-hidden rounded-[1.6rem] bg-canvas text-left">
         <div className="flex items-center justify-between px-4 pb-1 pt-4">
-          <span className="font-display text-xs font-bold stretch-wide">Subbies</span>
+          <span className="font-display text-xs font-bold">Subbies</span>
           <span className="flex items-center gap-1 text-2xs text-ink-muted">
             <Lock className="h-3 w-3" strokeWidth={2.25} aria-hidden />
             Secure link

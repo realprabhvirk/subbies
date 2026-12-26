@@ -1,58 +1,60 @@
-import { Skeleton } from "@/app/components/skeleton";
+import { CalendarClock, ChartPie, CircleCheck, CircleDashed, CircleX } from "lucide-react";
+
+import { PageHeader } from "@/app/components/page-header";
+import { SectionCard } from "@/app/components/section-card";
+import { Skeleton, SkeletonText } from "@/app/components/skeleton";
+import { SkeletonFrame } from "@/app/components/skeleton-frame";
+import { EXPIRING_WINDOW_DAYS } from "@/lib/dashboard-buckets";
+import { CardRowsSkeleton, TileSkeleton } from "./_skeleton-parts";
+
+const LEGEND = ["Approved, not expiring", "Pending onboarding", "Expiring soon", "Expired"];
 
 /**
- * Mirrors the v4 dashboard: hero header (date, greeting, company line,
- * subline, button), the four stat tiles, then the two-column body (Needs you +
- * quick actions on the left, overview + expiring on the right). Same grid and
- * gaps as page.tsx so nothing moves when the real page arrives.
+ * The dashboard with grey bars for the data: greeting, the four stat tiles,
+ * then "Needs you" and the compliance overview.
  */
 export default function Loading() {
   return (
-    <div className="space-y-8" aria-busy="true" aria-label="Loading">
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-5">
-        <div className="space-y-3">
-          <Skeleton className="h-4 w-40" />
-          <Skeleton className="h-14 w-80 max-w-full" />
-          <Skeleton className="h-7 w-64 max-w-full" />
-          <Skeleton className="h-5 w-72 max-w-full" />
-        </div>
-        <Skeleton className="h-12 w-48" />
-      </div>
+    <SkeletonFrame className="space-y-8">
+      <PageHeader
+        size="hero"
+        eyebrow={<SkeletonText>Wednesday, 30 Dec 2026</SkeletonText>}
+        title={
+          <>
+            <SkeletonText>Good morning</SkeletonText>
+            <span className="mt-2 block text-card-title font-semibold">
+              <SkeletonText>Company name</SkeletonText>
+            </span>
+          </>
+        }
+        description={<SkeletonText>14 contractors on the register · 9 need you</SkeletonText>}
+        actions={<Skeleton className="h-12 w-46" />}
+      />
 
-      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <Skeleton key={i} className="h-60 rounded-card sm:h-56" />
-        ))}
+      <div className="relative z-10 grid grid-cols-2 gap-4 xl:grid-cols-4">
+        <TileSkeleton tone="approved" icon={CircleCheck} label="Approved" caption="of 14 contractors" progress />
+        <TileSkeleton tone="pending" icon={CircleDashed} label="Pending onboarding" caption="Still collecting documents" captionReady />
+        <TileSkeleton tone="expiring" icon={CalendarClock} label="Expiring soon" caption={`Within ${EXPIRING_WINDOW_DAYS} days`} captionReady />
+        <TileSkeleton tone="expired" icon={CircleX} label="Expired" caption="Not cleared for site" captionReady />
       </div>
 
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <div className="space-y-6">
-          <div className="overflow-hidden rounded-card border border-line bg-surface shadow-sm">
-            <div className="flex items-center gap-3.5 px-card pb-4 pt-card sm:px-6 sm:pt-6">
-              <Skeleton className="h-12 w-12 rounded-full" />
-              <div className="space-y-2">
-                <Skeleton className="h-7 w-40" />
-                <Skeleton className="h-4 w-32" />
-              </div>
-            </div>
-            {Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="flex min-h-16 items-center gap-3.5 border-t border-line px-card py-3 sm:px-6">
-                <Skeleton className="h-10 w-10 rounded-full" />
-                <div className="flex-1 space-y-2">
-                  <Skeleton className="h-4 w-48 max-w-full" />
-                  <Skeleton className="h-3.5 w-64 max-w-full" />
-                </div>
-                <Skeleton className="hidden h-8 w-28 rounded-full sm:block" />
-              </div>
-            ))}
+        <CardRowsSkeleton rows={5} title="Needs you" subtitle="Most urgent first." />
+        <SectionCard icon={ChartPie} tone="brand" title="Compliance overview">
+          <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-6">
+            <Skeleton className="h-48 w-48 shrink-0 rounded-full" />
+            <ul className="min-w-56 flex-1 space-y-3.5">
+              {LEGEND.map((label) => (
+                <li key={label} className="flex items-center gap-3 text-sm">
+                  <Skeleton className="h-3 w-3 shrink-0 rounded-full" />
+                  <span className="min-w-0 flex-1 text-ink">{label}</span>
+                  <Skeleton className="h-6 w-16 rounded-full" />
+                </li>
+              ))}
+            </ul>
           </div>
-          <Skeleton className="h-60 rounded-card" />
-        </div>
-        <div className="space-y-6">
-          <Skeleton className="h-96 rounded-card" />
-          <Skeleton className="h-72 rounded-card" />
-        </div>
+        </SectionCard>
       </div>
-    </div>
+    </SkeletonFrame>
   );
 }

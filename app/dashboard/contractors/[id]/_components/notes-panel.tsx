@@ -143,7 +143,7 @@ export function NotesPanel({
               <li key={note.id} className="flex items-start justify-between gap-3 px-card py-4 sm:px-6">
                 <div className="min-w-0">
                   <p className="whitespace-pre-wrap break-words text-sm">{note.body}</p>
-                  <p className="mt-1.5 font-mono text-2xs text-ink-subtle">{note.createdLabel}</p>
+                  <p className="mt-1.5 text-2xs text-ink-subtle">{note.createdLabel}</p>
                 </div>
                 <IconButton
                   tone="danger"

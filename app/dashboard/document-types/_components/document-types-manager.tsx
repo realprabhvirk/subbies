@@ -120,7 +120,7 @@ export function DocumentTypesManager({
                 <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 @3xl:grid-cols-[minmax(0,1fr)_9rem_minmax(0,14rem)_5.5rem] @3xl:gap-x-6">
                   <div className="flex min-w-0 items-center gap-3.5">
                     <IconDisc icon={FileText} tone="brand" size="sm" />
-                    <h2 className="truncate font-sans text-sm font-semibold stretch-normal">
+                    <h2 className="truncate font-sans text-sm font-semibold">
                       {type.name}
                     </h2>
                   </div>

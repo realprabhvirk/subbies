@@ -162,10 +162,10 @@ export default async function ProjectDocumentsPage(props: PageProps<"/dashboard/
                   </div>
                   <StatusBadge kind="requirement" status={r.state} size="sm" />
                 </div>
-                <p className="mt-3 font-mono text-xs text-ink">
+                <p className="mt-3 text-xs font-medium text-ink">
                   {expiryText(r)}
                   {r.daysLeft !== null && (r.state === "expired" || r.state === "expiring") && (
-                    <span className="font-sans text-ink-muted"> · {describeDays(r.daysLeft)}</span>
+                    <span className="font-normal text-ink-muted"> · {describeDays(r.daysLeft)}</span>
                   )}
                 </p>
                 <div className="mt-3">
@@ -177,7 +177,7 @@ export default async function ProjectDocumentsPage(props: PageProps<"/dashboard/
 
           {view.pages > 1 && (
             <nav aria-label="Pages" className="flex flex-wrap items-center justify-between gap-3 text-sm">
-              <span className="font-mono text-xs text-ink-muted">
+              <span className="text-xs text-ink-muted">
                 Page {view.page} of {view.pages} · {view.total} rows
               </span>
               <div className="flex gap-2">

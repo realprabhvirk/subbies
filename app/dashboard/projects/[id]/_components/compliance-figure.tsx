@@ -1,3 +1,5 @@
+import { FillBar } from "@/app/components/fill-bar";
+import { SkeletonText } from "@/app/components/skeleton";
 import { getProjectWorkspace } from "../_lib/workspace";
 
 /**
@@ -19,21 +21,32 @@ export async function ComplianceFigure({ projectId }: { projectId: string }) {
         <span className="figure text-5xl text-ink">{percent}%</span>
         <span className="text-sm text-ink-muted">compliant</span>
       </div>
-      <div aria-hidden className="mt-2 h-2 overflow-hidden rounded-full bg-line">
-        <div className="h-full rounded-full bg-brand" style={{ width: `${percent}%` }} />
+      <div aria-hidden className="mt-2">
+        <FillBar percent={percent} color="bg-brand" />
       </div>
-      <p className="mt-1.5 font-mono text-xs text-ink-muted">
+      <p className="mt-1.5 text-xs text-ink-muted">
         {clearedCount} of {assignedCount} cleared
       </p>
     </div>
   );
 }
 
+/** The same three lines, so the tabs below don't move when the number lands. */
 export function ComplianceFigureSkeleton() {
   return (
-    <div className="w-56 space-y-2" aria-hidden>
-      <div className="h-12 w-28 animate-pulse rounded-md bg-surface-muted" />
-      <div className="h-2 w-full animate-pulse rounded-full bg-surface-muted" />
+    <div className="w-full max-w-64" aria-hidden>
+      <div className="flex items-baseline gap-2">
+        <span className="figure text-5xl">
+          <SkeletonText>50%</SkeletonText>
+        </span>
+        <span className="text-sm">
+          <SkeletonText>compliant</SkeletonText>
+        </span>
+      </div>
+      <div className="mt-2 h-2 rounded-full bg-line" />
+      <p className="mt-1.5 text-xs">
+        <SkeletonText>3 of 6 cleared</SkeletonText>
+      </p>
     </div>
   );
 }

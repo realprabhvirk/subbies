@@ -1,5 +1,7 @@
 import { createBrowserClient } from "@supabase/ssr";
 
+import { fetchWithUploadProgress } from "./upload-progress";
+
 /**
  * The real Supabase browser client. About 66 KB on the wire, so import it
  * through ./client, which loads it on first use. Only the reset-password
@@ -12,6 +14,8 @@ export function createClient() {
     {
       // Secure in production; off on http://localhost for local dev.
       cookieOptions: { secure: process.env.NODE_ENV === "production" },
+      // Plain fetch, except that a file upload can report how far along it is.
+      global: { fetch: fetchWithUploadProgress },
     }
   );
 }

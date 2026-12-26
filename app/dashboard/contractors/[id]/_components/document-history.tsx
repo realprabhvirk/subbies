@@ -125,7 +125,7 @@ function HistoryRow({ item }: { item: HistoryItem }) {
               type="button"
               onClick={() => view(file.id)}
               disabled={pending}
-              className="pressable inline-flex min-h-11 max-w-full items-center gap-2 rounded-md border border-line-strong bg-surface px-3.5 text-left font-mono text-xs text-ink hover:border-field-line hover:bg-surface-muted disabled:opacity-60"
+              className="pressable inline-flex min-h-11 max-w-full items-center gap-2 rounded-md border border-line-strong bg-surface px-3.5 text-left text-xs font-medium text-ink hover:border-field-line hover:bg-surface-muted disabled:opacity-60"
             >
               {openingId === file.id ? (
                 <Spinner className="h-4 w-4" />
@@ -146,6 +146,7 @@ function HistoryRow({ item }: { item: HistoryItem }) {
         <ConfirmDialog
           title={`Delete ${item.documentName}?`}
           confirmLabel="Delete permanently"
+          hold
           pendingLabel="Deleting…"
           pending={pending}
           error={confirmError}

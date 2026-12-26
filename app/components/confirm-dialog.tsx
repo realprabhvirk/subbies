@@ -4,6 +4,7 @@ import { useEffect } from "react";
 
 import { Button } from "@/app/components/button";
 import { DialogFrame } from "@/app/components/dialog";
+import { HoldButton } from "@/app/components/hold-button";
 
 /**
  * The one confirmation dialog for anything that can't be casually undone.
@@ -16,6 +17,9 @@ import { DialogFrame } from "@/app/components/dialog";
  *
  * `children` is the body — the caller says exactly what will happen, because a
  * generic "are you sure?" is how people delete things they didn't mean to.
+ *
+ * `hold` is for deleting a contractor or a document for good: the confirm
+ * button has to be pressed and held.
  */
 export function ConfirmDialog({
   title,
@@ -23,6 +27,7 @@ export function ConfirmDialog({
   confirmLabel,
   pendingLabel,
   tone = "danger",
+  hold = false,
   pending,
   error,
   onConfirm,
@@ -33,6 +38,7 @@ export function ConfirmDialog({
   confirmLabel: string;
   pendingLabel: string;
   tone?: "danger" | "primary";
+  hold?: boolean;
   pending: boolean;
   error: string | null;
   onConfirm: () => void;
@@ -65,7 +71,7 @@ export function ConfirmDialog({
         </p>
       )}
 
-      <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
         <Button
           type="button"
           variant="secondary"
@@ -75,14 +81,23 @@ export function ConfirmDialog({
         >
           Cancel
         </Button>
-        <Button
-          type="button"
-          variant={tone === "danger" ? "danger" : "primary"}
-          onClick={onConfirm}
-          pending={pending}
-        >
-          {pending ? pendingLabel : confirmLabel}
-        </Button>
+        {hold ? (
+          <HoldButton
+            label={confirmLabel.charAt(0).toLowerCase() + confirmLabel.slice(1)}
+            pendingLabel={pendingLabel}
+            pending={pending}
+            onConfirm={onConfirm}
+          />
+        ) : (
+          <Button
+            type="button"
+            variant={tone === "danger" ? "danger" : "primary"}
+            onClick={onConfirm}
+            pending={pending}
+          >
+            {pending ? pendingLabel : confirmLabel}
+          </Button>
+        )}
       </div>
     </DialogFrame>
   );

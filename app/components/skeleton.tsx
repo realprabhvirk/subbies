@@ -1,3 +1,5 @@
+import { SkeletonFrame } from "./skeleton-frame";
+
 export function Skeleton({ className = "" }: { className?: string }) {
   // A caller that passes its own radius (rounded-full, rounded-card) wins;
   // otherwise bars get the standard 14px.
@@ -7,6 +9,19 @@ export function Skeleton({ className = "" }: { className?: string }) {
       className={`animate-pulse bg-line/70 motion-reduce:animate-none ${radius} ${className}`}
       aria-hidden
     />
+  );
+}
+
+/**
+ * A placeholder for a piece of text: write something about as long as the real
+ * thing inside whatever element will hold it. The bar takes the real font size
+ * and line height, so the line is exactly as tall and wraps the same way.
+ */
+export function SkeletonText({ children }: { children: string }) {
+  return (
+    <span aria-hidden className="skeleton-text animate-pulse motion-reduce:animate-none">
+      {children}
+    </span>
   );
 }
 
@@ -23,7 +38,7 @@ export function DashboardPageSkeleton({
   withStats?: boolean;
 }) {
   return (
-    <div className="space-y-8" aria-busy="true" aria-label="Loading">
+    <SkeletonFrame className="space-y-8">
       <div className="space-y-3">
         <Skeleton className="h-4 w-32" />
         <Skeleton className="h-11 w-72 max-w-full" />
@@ -55,6 +70,6 @@ export function DashboardPageSkeleton({
           </div>
         ))}
       </div>
-    </div>
+    </SkeletonFrame>
   );
 }

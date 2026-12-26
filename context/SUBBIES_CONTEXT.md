@@ -320,7 +320,7 @@ The founder's standing rules: **must not look like generic AI/SaaS-template outp
 | 2026-10-17 | **Design overhaul v3** (PR #13, fast-forwarded to `main`): see below |
 
 ### v3 (current, on `main`)
-- **Fonts:** Mona Sans (variable, width axis) for UI/display; JetBrains Mono for reference data (timestamps, numbers, ABN, reminder-day chips). Space Grotesk, Hanken Grotesk, IBM Plex Mono removed. *The earlier font choices no longer bind; the founder explicitly allowed fonts to change.*
+- **Fonts (2026-12-26):** Manrope (variable) for all UI and headings, tabular figures on; Geist Mono for bare figures only (dates, counts, ABN, money). Replaced Bricolage Grotesque / Mona Sans / JetBrains Mono. Space Grotesk, Hanken Grotesk, IBM Plex Mono removed. *The earlier font choices no longer bind; the founder explicitly allowed fonts to change.*
 - **Palette locked and unchanged** (steel blue accent, dark navy sidebar `oklch(17% 0.025 258)`, warm neutral canvas, status colours: approved green, review blue, attention amber, expired red). Muted/subtle ink re-pointed at existing greys for WCAG AA.
 - **Language of the UI:** hairline structure, "register" tables, radius scale 4/6/8/12, elevation only for floating UI, press feedback instead of hover lifts, shorter motion tokens, honest reduced-motion support.
 - **Status stamp:** squared, bordered, icon + word; "expired" is the one solid fill.

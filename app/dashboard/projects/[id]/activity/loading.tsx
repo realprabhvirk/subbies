@@ -1,9 +1,10 @@
 import { Skeleton } from "@/app/components/skeleton";
+import { SkeletonFrame } from "@/app/components/skeleton-frame";
 
 /** Day heading, then timeline rows. */
 export default function Loading() {
   return (
-    <div className="rounded-card border border-line bg-surface p-card shadow-sm sm:p-6" aria-busy="true" aria-label="Loading">
+    <SkeletonFrame className="rounded-card border border-line bg-surface p-card shadow-sm sm:p-6">
       <Skeleton className="h-7 w-32" />
       <Skeleton className="mt-6 h-3.5 w-20" />
       {Array.from({ length: 6 }).map((_, i) => (
@@ -15,6 +16,6 @@ export default function Loading() {
           </div>
         </div>
       ))}
-    </div>
+    </SkeletonFrame>
   );
 }

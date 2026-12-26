@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
+import { readHead } from "@/lib/read-head";
 import { CONTRACTOR_DOCS_BUCKET } from "@/lib/storage-constants";
 import { PROJECT_PHOTOS_BUCKET } from "@/lib/photos/constants";
 import {
@@ -122,27 +123,7 @@ export async function readObjectHead(path: string, bytes: number): Promise<Uint8
     if (error || !data?.signedUrl) return null;
     const res = await fetch(data.signedUrl, { headers: { Range: `bytes=0-${bytes - 1}` }, cache: "no-store" });
     if (!res.ok || !res.body) return null;
-
-    const reader = res.body.getReader();
-    const chunks: Uint8Array[] = [];
-    let total = 0;
-    while (total < bytes) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      chunks.push(value);
-      total += value.length;
-    }
-    await reader.cancel().catch(() => {});
-
-    const head = new Uint8Array(Math.min(total, bytes));
-    let offset = 0;
-    for (const c of chunks) {
-      const take = Math.min(c.length, head.length - offset);
-      head.set(c.subarray(0, take), offset);
-      offset += take;
-      if (offset >= head.length) break;
-    }
-    return head;
+    return await readHead(res.body, bytes);
   } catch (err) {
     console.error("readObjectHead failed", { message: err instanceof Error ? err.message : String(err) });
     return null;

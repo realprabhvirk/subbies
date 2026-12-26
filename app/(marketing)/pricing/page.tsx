@@ -121,7 +121,9 @@ export default function PricingPage() {
   return (
     <>
       <Section className="py-14 sm:py-20">
-        <h1 className={`rise max-w-[18ch] text-balance ${H1}`}>One monthly price. No per-contractor fees.</h1>
+        <h1 className={`rise max-w-[24ch] text-balance ${H1}`}>
+          One monthly price. <span className="sm:block">No per-contractor fees.</span>
+        </h1>
         <p className="rise mt-5 text-lg text-ink-muted [--anim-delay:120ms]">
           {TRIAL_DAYS} days free on every plan.
         </p>
@@ -182,9 +184,9 @@ export default function PricingPage() {
               <div className="mt-auto pt-10">
                 <ButtonLink
                   href="/signup"
-                  variant={dark ? "inverse" : "outline"}
+                  variant={dark ? "inverse" : "provider"}
                   size="lg"
-                  className="w-full"
+                  className="w-full rounded-full!"
                 >
                   Start your {TRIAL_DAYS}-day free trial
                 </ButtonLink>

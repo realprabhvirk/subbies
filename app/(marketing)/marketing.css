@@ -1,0 +1,210 @@
+/*
+  The public site's look (landing, how it works, pricing, contact, legal): white
+  cloud, powder sky, navy, royal blue. It re-points the shared design tokens
+  inside [data-theme="sky"] only, so the app keeps its own warm palette and none
+  of this loads there.
+*/
+html:has([data-theme="sky"]) {
+  background: #fff;
+}
+
+[data-theme="sky"] {
+  --color-canvas: #ffffff;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f3f8fc;
+  --color-line: #e2e8f0;
+  --color-line-strong: #cbd5e1;
+  --color-field-line: #7d8ca3;
+  --color-ink: #16294d;
+  /* Slate, a touch deeper than #64748b so it clears 4.5:1 on the pale cards as
+     well as on white. .on-sky darkens it again. */
+  --color-ink-muted: #5e6e85;
+  --color-ink-subtle: #5e6e85;
+  --color-brand: #16294d;
+  --color-brand-hover: #21396a;
+  --color-brand-active: #0f1e3a;
+  --color-brand-tint: #e8f3fb;
+  --color-brand-tint-line: #b9d9ec;
+  --color-accent-100: #d3e5fb;
+  --color-spark: #2563eb;
+  --color-spark-soft: #dff2fb;
+  --color-sidebar-bg: #16294d;
+  --color-sidebar-bg-deep: #0f1e3a;
+  --color-sidebar-border: rgb(255 255 255 / 0.14);
+  --color-sidebar-ink-muted: #b6c5de;
+  --shadow-sm: 0 1px 2px rgb(30 64 120 / 0.04), 0 4px 16px -6px rgb(30 64 120 / 0.08);
+  --shadow-md: 0 2px 6px rgb(30 64 120 / 0.05), 0 16px 40px -16px rgb(30 64 120 / 0.18);
+  --shadow-lg: 0 2px 8px rgb(30 64 120 / 0.05), 0 24px 56px -20px rgb(30 64 120 / 0.22);
+  --shadow-xl: 0 4px 12px rgb(30 64 120 / 0.06), 0 40px 80px -28px rgb(30 64 120 / 0.32);
+  background: var(--color-canvas);
+  color: var(--color-ink);
+}
+
+/* Lighter, tighter headings than the app: this page is read, not worked in. */
+[data-theme="sky"] :is(h1, h2) {
+  font-weight: 500;
+  letter-spacing: -0.035em;
+}
+[data-theme="sky"] .figure {
+  font-weight: 500;
+  letter-spacing: -0.04em;
+}
+[data-theme="sky"] h3 {
+  font-weight: 600;
+}
+
+/* Text sitting on a powder wash needs a darker slate to stay above 4.5:1. */
+.on-sky {
+  --color-ink-muted: #47566d;
+  --color-ink-subtle: #47566d;
+  --color-spark: #1d4ed8;
+}
+
+.sky-panel {
+  background: linear-gradient(170deg, #cde9f7 0%, #dff2fb 45%, #f1f9fd 100%);
+}
+.sky-hero {
+  background:
+    radial-gradient(60rem 26rem at 78% 8%, rgb(255 255 255 / 0.75), transparent 70%),
+    linear-gradient(180deg, #bfe2f5 0%, #d3ecf9 38%, #eef8fd 72%, #ffffff 100%);
+}
+/* A soft band of powder behind a section, faded out at both ends so white and
+   blue run into each other with no edge. */
+.wash {
+  background: linear-gradient(180deg, transparent, #eaf6fc 22%, #eaf6fc 78%, transparent);
+}
+
+/* Motion ------------------------------------------------------------------ */
+
+/*
+  [data-anim] is hidden until InView marks it data-in, once. Only when scripts
+  run and motion is allowed, so content never stays hidden.
+*/
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  [data-anim]:not([data-anim="stagger"]),
+  [data-anim="stagger"] > * {
+    transition:
+      opacity 600ms var(--ease-out) var(--anim-delay, 0ms),
+      transform 600ms var(--ease-out) var(--anim-delay, 0ms);
+  }
+  [data-anim="stagger"] > :nth-child(2) {
+    --anim-delay: 70ms;
+  }
+  [data-anim="stagger"] > :nth-child(3) {
+    --anim-delay: 140ms;
+  }
+  [data-anim="stagger"] > :nth-child(4) {
+    --anim-delay: 210ms;
+  }
+  [data-anim="stagger"] > :nth-child(5) {
+    --anim-delay: 280ms;
+  }
+  [data-anim="stagger"] > :nth-child(n + 6) {
+    --anim-delay: 350ms;
+  }
+  [data-anim]:not([data-in], [data-anim="stagger"]),
+  [data-anim="stagger"]:not([data-in]) > * {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  [data-anim="left"]:not([data-in]) {
+    transform: translateX(-24px);
+  }
+  [data-anim="right"]:not([data-in]) {
+    transform: translateX(24px);
+  }
+  /* Chart bars and donuts inside a revealed block fill once it arrives. */
+  .grow {
+    transition: transform 700ms var(--ease-out) calc(var(--i, 0) * 80ms + 200ms);
+  }
+  [data-anim]:not([data-in]) .grow {
+    transform: translateX(-100%) !important;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Hero: the words are on screen from the first frame and only slide, so
+     the page never waits on an animation to show its headline. */
+  @keyframes subbies-line-up {
+    from {
+      transform: translateY(var(--up, 18px));
+    }
+  }
+  .line-up {
+    animation: subbies-line-up 650ms var(--ease-out) backwards;
+    animation-delay: var(--anim-delay, 0ms);
+  }
+  /* The shared load-in, without its fade, for the same reason. */
+  [data-theme="sky"] .rise {
+    animation-name: subbies-line-up;
+    animation-duration: 600ms;
+  }
+  @keyframes subbies-pop {
+    from {
+      opacity: 0;
+      transform: translateY(10px) scale(0.94);
+    }
+  }
+  .pop-in {
+    animation: subbies-pop 600ms var(--ease-out) backwards;
+    animation-delay: var(--anim-delay, 0ms);
+  }
+  @keyframes subbies-idle {
+    50% {
+      transform: translateY(-5px);
+    }
+  }
+  .idle {
+    animation: subbies-idle 4s ease-in-out infinite;
+    animation-delay: var(--idle-delay, 0ms);
+  }
+  [data-offscreen] .idle {
+    animation-play-state: paused;
+  }
+
+  /* Parallax: browser-run, tied to the scroll itself, desktop only. */
+  @supports (animation-timeline: scroll()) {
+    @media (min-width: 64rem) and (hover: hover) {
+      @keyframes subbies-lag {
+        to {
+          transform: translateY(var(--lag, 40px));
+        }
+      }
+      .lag {
+        animation: subbies-lag linear both;
+        animation-timeline: scroll(root);
+        animation-range: 0 100svh;
+      }
+    }
+  }
+  @supports (animation-timeline: view()) {
+    @keyframes subbies-wash {
+      from {
+        opacity: 0;
+      }
+    }
+    .wash {
+      animation: subbies-wash linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 90%;
+    }
+  }
+
+  .story-frame {
+    transition:
+      opacity 450ms var(--ease-out),
+      transform 650ms var(--ease-out);
+  }
+  .story-frame[data-state="next"] {
+    transform: translateY(24px);
+  }
+  .story-frame[data-state="past"] {
+    transform: translateY(-24px);
+  }
+}
+
+.story-frame[data-state="next"],
+.story-frame[data-state="past"] {
+  opacity: 0;
+  pointer-events: none;
+}
