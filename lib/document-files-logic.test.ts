@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { groupFilesByDocument } from "./document-files-logic.ts";
+import { flattenDocumentFiles, groupFilesByDocument } from "./document-files-logic.ts";
 
 test("empty input -> empty map", () => {
   const result = groupFilesByDocument([]);
@@ -47,4 +47,15 @@ test("a null file_name is preserved as null, not coerced", () => {
     { id: "f1", file_name: null, contractor_document_id: "doc1" },
   ]);
   assert.equal(result.get("doc1")?.[0].fileName, null);
+});
+
+test("files embedded in their documents group the same as flat rows", () => {
+  const result = groupFilesByDocument(
+    flattenDocumentFiles([
+      { id: "doc1", contractor_document_files: [{ id: "f1", file_name: "a.pdf" }, { id: "f2", file_name: null }] },
+      { id: "doc2", contractor_document_files: [] },
+      { id: "doc3", contractor_document_files: null },
+    ]),
+  );
+  assert.deepEqual([...result], [["doc1", [{ id: "f1", fileName: "a.pdf" }, { id: "f2", fileName: null }]]]);
 });
