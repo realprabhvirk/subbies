@@ -178,7 +178,7 @@
   --text-eyebrow--line-height: 1.25rem;
   --text-nav: 1.125rem; /* 18px semibold */
   --text-nav--line-height: 1.5rem;
-  --text-card-title: 1.75rem; /* 28px */
+  --text-card-title: 1.75rem; /* 28px, 26px on phones */
   --text-card-title--line-height: 2.1rem;
   --text-page-title: 2.5rem; /* 40px, 28px on phones */
   --text-page-title--line-height: 1.1;
@@ -256,6 +256,7 @@
     --text-page-title: 1.75rem;
     --text-hero: 2.25rem;
     --text-stat: 2.75rem;
+    --text-card-title: 1.625rem;
   }
 }
 

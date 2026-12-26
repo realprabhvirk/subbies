@@ -235,7 +235,7 @@ function Contractors({ m }: { m: ReportModel }) {
                       colour: !r.mandatory && r.status === "missing" ? NEUTRAL : STATE_COLOUR[r.status],
                     }),
                   ),
-                  h(Text, { style: [col.expiry, { fontFamily: "Geist Mono", fontWeight: 500, fontSize: 8.5 }] }, r.expiry),
+                  h(Text, { style: [col.expiry, { fontFamily: "Geist Mono", fontWeight: 500, fontSize: 8.5, marginTop: 2 }] }, r.expiry),
                   h(Text, { style: [col.note, { color: MUTED }] }, r.note),
                 ),
               ),
