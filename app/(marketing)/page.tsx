@@ -510,19 +510,21 @@ function Trust() {
         <h2 className={`mt-4 ${H2}`}>No fuss, no lock-in.</h2>
       </InView>
       <InView anim="stagger" className="mt-14 grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-2 xl:grid-cols-[minmax(0,1.35fr)_repeat(3,minmax(0,1fr))]">
-        <figure className="flex flex-col rounded-[20px] md:min-h-[22rem] bg-surface-muted p-7 sm:p-8">
-          <Quote aria-hidden className="h-14 w-14 fill-[#cde9f7] text-[#cde9f7]" strokeWidth={1} />
-          <blockquote className="mt-6 text-lg font-medium leading-snug tracking-[-0.02em]">
+        <figure className="flex flex-col rounded-[20px] bg-surface-muted p-7 sm:p-8 md:min-h-[18rem] xl:min-h-[23rem]">
+          <Quote aria-hidden className="h-16 w-16 fill-[#bfe2f5] text-[#bfe2f5] md:h-20 md:w-20" strokeWidth={1} />
+          <blockquote className="mt-6 text-xl font-medium leading-snug tracking-[-0.02em]">
             &ldquo;Built by someone who&apos;s spent real afternoons chasing subcontractors for the same insurance certificate twice.&rdquo;
           </blockquote>
           <figcaption className="mt-auto pt-8 text-xs text-ink-muted">From the founder of Subbies</figcaption>
         </figure>
         {TRUST.map((t) => (
-          <div key={t.title} className="flex flex-col rounded-[20px] bg-surface-muted p-7 sm:p-8 md:min-h-[22rem]">
-            <t.icon className="h-7 w-7 text-spark" strokeWidth={1.5} aria-hidden />
-            <div className="mt-auto pt-6 md:pt-10">
-              <h3 className="text-base">{t.title}</h3>
-              <p className="mt-2 text-xs text-ink-muted">{t.body}</p>
+          <div key={t.title} className="flex flex-col rounded-[20px] bg-surface-muted p-7 sm:p-8 md:min-h-[18rem] xl:min-h-[23rem]">
+            <span aria-hidden className="grid h-16 w-16 place-items-center rounded-[20px] bg-white text-spark shadow-sm md:h-20 md:w-20 md:rounded-3xl">
+              <t.icon className="h-8 w-8 md:h-10 md:w-10" strokeWidth={1.5} />
+            </span>
+            <div className="mt-auto pt-7 md:pt-10">
+              <h3 className="text-lg">{t.title}</h3>
+              <p className="mt-2 text-sm text-ink-muted">{t.body}</p>
             </div>
           </div>
         ))}
