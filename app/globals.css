@@ -536,152 +536,18 @@
   }
 }
 
-/*
-  Scroll-reveal for marketing sections. Content is never fully hidden — it
-  starts at 35% opacity — so nothing disappears for a reader, a crawler or a
-  screenshot that never scrolls. Without scroll-driven animation support (or
-  with reduced motion) it simply isn't animated.
-*/
-@media (prefers-reduced-motion: no-preference) {
-  @keyframes subbies-reveal {
-    from {
-      opacity: 0.35;
-      transform: translateY(10px);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
-  }
-
-  .reveal {
-    animation: subbies-reveal both;
-    animation-timeline: view();
-    animation-range: entry 0% cover 18%;
-  }
-
-  @supports not (animation-timeline: view()) {
-    .reveal {
-      animation: none;
-    }
-  }
-}
-
-/*
-  Marketing motion (app/(marketing)/_components/motion.tsx).
-  - [data-anim]: hidden until InView marks it data-in. Only when scripts run
-    and motion is allowed, so content never stays hidden.
-  - .rise / .pop-in: load-in for the hero, CSS only.
-  - .hero-drift: the hero product eases back as the page scrolls (scroll-
-    driven where supported, otherwise still).
-  - .story-frame: the pinned scroll story's visual swaps.
-*/
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-  [data-anim] {
-    transition:
-      opacity 700ms var(--ease-out) var(--anim-delay, 0ms),
-      transform 900ms var(--ease-out) var(--anim-delay, 0ms);
-  }
-  [data-anim]:not([data-in]) {
-    opacity: 0;
-  }
-  [data-anim="up"]:not([data-in]) {
-    transform: translateY(32px);
-  }
-  [data-anim="scale"]:not([data-in]) {
-    transform: translateY(40px) scale(0.95);
-  }
-  [data-anim="left"]:not([data-in]) {
-    transform: translateX(-40px);
-  }
-  [data-anim="right"]:not([data-in]) {
-    transform: translateX(40px);
-  }
-}
-
+/* Load-in for the first screen of public pages. */
 @media (prefers-reduced-motion: no-preference) {
   @keyframes subbies-rise {
     from {
       opacity: 0;
       transform: translateY(28px);
     }
-    to {
-      opacity: 1;
-      transform: none;
-    }
-  }
-  @keyframes subbies-pop {
-    from {
-      opacity: 0;
-      transform: translateY(-14px) scale(0.92);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
-  }
-  @keyframes subbies-ping {
-    0% {
-      box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-brand) 35%, transparent);
-    }
-    100% {
-      box-shadow: 0 0 0 12px transparent;
-    }
   }
   .rise {
-    animation: subbies-rise 900ms var(--ease-out) both;
+    animation: subbies-rise 900ms var(--ease-out) backwards;
     animation-delay: var(--anim-delay, 0ms);
   }
-  .pop-in {
-    animation: subbies-pop 650ms cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
-    animation-delay: var(--anim-delay, 0ms);
-  }
-  .ping {
-    animation: subbies-ping 1.6s var(--ease-out) 1.6s 3;
-  }
-
-  @supports (animation-timeline: scroll()) {
-    @keyframes subbies-hero-drift {
-      to {
-        transform: translateY(-56px) rotateX(8deg) scale(0.96);
-        opacity: 0.5;
-      }
-    }
-    .hero-drift {
-      transform-origin: 50% 0;
-      animation: subbies-hero-drift linear both;
-      animation-timeline: scroll(root);
-      animation-range: 0 85svh;
-    }
-  }
-
-  .story-frame {
-    transition:
-      opacity 450ms var(--ease-out),
-      transform 650ms var(--ease-out);
-  }
-  .story-frame[data-state="next"] {
-    transform: translateY(48px) scale(0.95);
-  }
-  .story-frame[data-state="past"] {
-    transform: translateY(-48px) scale(0.95);
-  }
-}
-
-.story-frame[data-state="next"],
-.story-frame[data-state="past"] {
-  opacity: 0;
-  pointer-events: none;
-}
-
-.story-stage {
-  background-image: repeating-linear-gradient(
-    to bottom,
-    transparent 0,
-    transparent 39px,
-    var(--color-line) 39px,
-    var(--color-line) 40px
-  );
 }
 
 /* Reduced motion: keep press feedback as colour only, no movement. */

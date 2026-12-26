@@ -17,9 +17,9 @@ export default function ContactPage() {
       <Glow tone="soft" className="-left-32 bottom-0 h-80 w-80" />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-12 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-20">
         <div>
-          <p className="rise label-caps eyebrow-dot mb-5 text-brand">Contact</p>
+          <p className="rise label-caps mb-5 text-spark">Contact</p>
           <h1 className={`rise ${H1}`}>
-            Talk to <span className="text-brand">us.</span>
+            Talk to us.
           </h1>
           <p className="rise mt-5 max-w-[30rem] text-lg text-ink-muted [--anim-delay:120ms]">
             Send a note. We reply personally.

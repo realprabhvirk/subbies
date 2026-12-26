@@ -6,6 +6,7 @@ import { InView, StoryScroller } from "../_components/motion";
 import { UploadPreview } from "../_components/upload-preview";
 import { ReminderPreview } from "../_components/reminder-preview";
 import { RequestPreview, ReviewPreview } from "../_components/step-previews";
+import { FAQ } from "../_components/faq";
 import { PLANS } from "@/lib/billing/plans";
 
 export const metadata: Metadata = {
@@ -63,45 +64,14 @@ const DIFFERENT = [
   },
 ];
 
-const FAQ = [
-  {
-    q: "Do contractors need to create an account?",
-    a: "No. They interact entirely through a secure emailed link. There's nothing for them to sign up for, download, or remember.",
-  },
-  {
-    q: "What file types can they upload?",
-    a: "PDF, JPG, PNG, and HEIC (iPhone photos), up to 15 MB per file.",
-  },
-  {
-    q: "Where are the documents stored?",
-    a: "In private, encrypted storage. Files are only ever accessed through short-lived signed links. They're never publicly reachable.",
-  },
-  {
-    q: "Can I customise which documents I ask for?",
-    a: "Yes. You define your own document types, each with its own default validity period and reminder schedule.",
-  },
-  {
-    q: "What happens when a document expires?",
-    a: "Subbies reminds the contractor ahead of time on your schedule, escalates to you if they don't respond, and reflects the lapse on your dashboard.",
-  },
-  {
-    q: "Can my office manager or site supervisor use it too?",
-    a: `Yes, on Business and Pro. Invite them by email from Settings → Team. Managers can set things up and manage the team; members can review documents and send requests. Only the owner sees billing.`,
-  },
-  {
-    q: "Is there a free trial?",
-    a: "Yes. Every plan starts with a free trial and you're not charged until it ends. You can cancel any time from your billing settings.",
-  },
-];
-
 export default function HowItWorksPage() {
   return (
     <>
       <Section className="relative isolate grid grid-cols-[minmax(0,1fr)] items-center gap-14 py-16 sm:py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16">
         <div>
-          <p className="rise label-caps eyebrow-dot mb-5 text-brand">How it works</p>
+          <p className="rise label-caps mb-5 text-spark">How it works</p>
           <h1 className={`rise max-w-[18ch] ${H1}`}>
-            The paperwork problem, <span className="text-brand">solved from both sides.</span>
+            The paperwork problem, solved from both sides.
           </h1>
           <p className="rise mt-6 max-w-[34rem] text-lg text-ink-muted [--anim-delay:120ms]">
             Fast for you, almost effortless for your contractors, and current long after.
@@ -137,11 +107,11 @@ export default function HowItWorksPage() {
           {DIFFERENT.map((d, i) => (
             <li key={d.title} className="flex">
               <InView delay={(i % 2) * 100} className="surface-raised flex flex-1 flex-col rounded-card border border-line bg-surface p-6 sm:p-8">
-                <span className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-brand font-display text-lg font-bold text-white shadow-md">
+                <span className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-brand text-base font-semibold text-white">
                   {i + 1}
                 </span>
-                <p className="mt-5 font-display text-2xl font-bold leading-tight sm:text-[1.75rem]">{d.title}</p>
-                <p className="mt-2 text-lg text-ink-muted">{d.body}</p>
+                <p className="mt-5 text-xl font-semibold">{d.title}</p>
+                <p className="mt-2 text-base text-ink-muted">{d.body}</p>
               </InView>
             </li>
           ))}

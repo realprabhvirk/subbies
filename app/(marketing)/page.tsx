@@ -1,249 +1,532 @@
 import type { Metadata } from "next";
-import Image from "next/image";
-import Link from "next/link";
 import {
-  ArrowRight,
   BellRing,
+  CalendarClock,
   Check,
   CircleCheck,
-  FileCheck,
   FileDown,
+  FolderLock,
   Link2,
   MapPin,
   Quote,
-  ShieldCheck,
-  UsersRound,
   type LucideIcon,
 } from "lucide-react";
 
-import { AnnouncePill, Band, Glow, Section, SectionHead, H2, PrimaryLink, SecondaryLink, CtaBand } from "./_components/ui";
-import { InView, StoryScroller } from "./_components/motion";
-import { TRIAL_DAYS, PLANS } from "@/lib/billing/plans";
-import { ProductPreview } from "./_components/product-preview";
-import { UploadPreview } from "./_components/upload-preview";
-import { ReminderPreview } from "./_components/reminder-preview";
-import { RequestPreview, ReviewPreview } from "./_components/step-previews";
+import { buttonClasses } from "@/app/components/button-styles";
+import { ButtonLink } from "@/app/components/button";
+import { StatusBadge } from "@/app/components/status-badge";
+import { planHighlights } from "@/lib/billing/plan-highlights";
+import { PLANS, PLAN_IDS, TRIAL_DAYS } from "@/lib/billing/plans";
+import type { RequirementState } from "@/lib/compliance/project";
+import contractorScreen from "@/public/marketing/app-contractor.webp";
+import dashboardScreen from "@/public/marketing/app-dashboard.webp";
+import uploadScreen from "@/public/marketing/app-upload.webp";
+import { FAQ } from "./_components/faq";
+import { CountUp, InView, PauseOffscreen, Tilt } from "./_components/motion";
+import { Phone } from "./_components/phone";
+import { CONTAINER, CtaBand, Eyebrow, FaqList, H2, PrimaryLink, SecondaryLink } from "./_components/ui";
+
+const TITLE = "Subbies: contractor compliance for Australian builders";
+const DESCRIPTION =
+  "Collect insurance, licences and workers comp from your subcontractors, see who's cleared for site, and let Subbies chase the renewals.";
 
 export const metadata: Metadata = {
-  title: {
-    absolute: "Subbies: contractor onboarding & compliance tracking",
-  },
-  description:
-    "Stop chasing contractors for paperwork and know whether they're approved to work. Collect, review, and track compliance documents in one place.",
+  title: { absolute: TITLE },
+  description: DESCRIPTION,
+  alternates: { canonical: "/" },
+  // The share card (title, text, picture) comes from app/layout.tsx and
+  // app/opengraph-image.tsx: setting openGraph here would drop the picture.
 };
 
+/* The example company in the app screens: 12 contractors, 8 of them cleared.
+   Every number on this page comes from that example or from the plans. */
+const CLEARED = 8;
+const TOTAL = 12;
+
+const FEATURES: { icon: LucideIcon; title: string; body: string }[] = [
+  { icon: BellRing, title: "Expiry reminders", body: "Contractors hear from us before a document lapses. If they ignore it, you hear from us too." },
+  { icon: Link2, title: "Secure upload links", body: "One link per contractor. No account, no app, no password to forget." },
+  { icon: FolderLock, title: "Document vault", body: "Every certificate in private storage, with past copies kept as a record." },
+  { icon: FileDown, title: "PDF compliance reports", body: "One click for a report you can hand a client or auditor. On Business and Pro." },
+];
+
+const STATUS_MIX = [
+  { label: "Approved", value: 6, color: "#2e9e4f" },
+  { label: "Expiring soon", value: 2, color: "#f2a71b" },
+  { label: "Pending", value: 3, color: "#2563eb" },
+  { label: "Expired", value: 1, color: "#e5412d" },
+];
+
+const BY_PROJECT = [
+  { name: "Riverside units", cleared: 3, total: 3 },
+  { name: "Warehouse fit-out", cleared: 5, total: 5 },
+  { name: "Stafford townhouses", cleared: 4, total: 5 },
+  { name: "School hall upgrade", cleared: 2, total: 4 },
+];
+
+const REGISTER: { name: string; doc: string; when: string; state: RequirementState }[] = [
+  { name: "Redline Concreting", doc: "Public liability", when: "4 days ago", state: "expired" },
+  { name: "Northside Electrical", doc: "Public liability", when: "in 6 days", state: "expiring" },
+  { name: "Skyline Scaffolding", doc: "Workers comp", when: "in 21 days", state: "expiring" },
+  { name: "BJ Plumbing & Gas", doc: "Public liability", when: "sent today", state: "pending_review" },
+  { name: "Summit Tiling", doc: "Trade licence", when: "in 12 months", state: "valid" },
+];
+
+const UPLOAD_POINTS = [
+  "Opens from the email, on any phone",
+  "Take a photo of the certificate, or add a PDF",
+  "They see what's done and what's still missing",
+  "The same link works again at renewal time",
+];
+
 const STEPS = [
-  { title: "Send one link", body: "Pick the documents you need. Subbies emails the contractor a secure link.", visual: <RequestPreview /> },
-  { title: "They upload from their phone", body: "No account, no app. A photo of the certificate is fine.", visual: <UploadPreview /> },
-  { title: "Approve or send it back", body: "Set the expiry and approve, or reject with a reason.", visual: <ReviewPreview /> },
-  { title: "Stay ahead of expiry", body: "Reminders go out before anything lapses.", visual: <ReminderPreview /> },
+  { title: "Send one link", body: "Pick the documents you need. Subbies emails the contractor for you." },
+  { title: "They upload from site", body: "A photo is fine. You get told when something lands." },
+  { title: "Approve and move on", body: "Set the expiry once. Reminders take it from there." },
 ];
 
-/** What you get, in six cards. Every item is live today (see SHIPPED_FEATURES). */
-const FEATURES: { icon: LucideIcon; title: string; body: string; plan?: string }[] = [
-  { icon: Link2, title: "Secure upload links", body: "Contractors upload from any phone. No account, no app, no password." },
-  { icon: ShieldCheck, title: "Approve with confidence", body: "Set expiry dates, then approve, or reject with a reason the contractor sees." },
-  { icon: BellRing, title: "Reminders that chase for you", body: "Contractors are nudged before anything lapses, so you're not the one ringing." },
-  { icon: MapPin, title: "Organised by job", body: "Assign contractors to projects and see who's cleared for each site." },
-  { icon: FileDown, title: "PDF compliance reports", body: "One click for a clean report you can hand to a client or auditor.", plan: "Business and Pro" },
-  { icon: UsersRound, title: "Bring your team", body: "Invite your office manager and supervisors, each with their own login and role.", plan: "Business and Pro" },
+const TRUST: { icon: LucideIcon; title: string; body: string }[] = [
+  { icon: MapPin, title: "Made for Australian sites", body: "ABNs, white cards, SWMS and workers comp, not generic paperwork. Prices in Australian dollars." },
+  { icon: FolderLock, title: "Your documents stay in Sydney", body: "Files and records are held in Sydney, in private storage. They only open through short-lived links." },
+  { icon: CircleCheck, title: "Leave whenever you like", body: `${TRIAL_DAYS} days free, then month to month. Cancel yourself from billing settings.` },
 ];
-
-const TRUST = ["No contractor sign-up", "Works on any phone", "Cancel any time"];
 
 export default function LandingPage() {
   return (
-    <>
-      {/* Hero. Text rises in on load; the product composite eases back as
-          the page scrolls. The ruled background is the one texture. */}
-      <section className="relative isolate overflow-hidden border-b border-line lg:flex lg:min-h-[calc(100svh-4.5rem)] lg:items-center">
-        <div
-          aria-hidden
-          className="absolute inset-0 -z-10 opacity-70 [mask-image:linear-gradient(to_bottom,black,transparent_85%)]"
-          style={{
-            backgroundImage:
-              "repeating-linear-gradient(to bottom, transparent 0, transparent 39px, var(--color-line) 39px, var(--color-line) 40px)",
-          }}
-        />
-        <Section className="grid grid-cols-[minmax(0,1fr)] items-center gap-14 py-14 sm:py-20 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:gap-16">
-          <div>
-            <AnnouncePill href="/pricing" tag="New" className="rise mb-7">
-              Invite your team on Business and Pro
-            </AnnouncePill>
-            <h1 className="rise max-w-[15ch] text-[2.375rem] leading-[1.02] tracking-display sm:text-5xl lg:text-[3.5rem] xl:text-[4rem]">
-              Stop chasing paperwork.{" "}
-              <span className="box-decoration-clone bg-[linear-gradient(transparent_64%,var(--color-spark-soft)_64%,var(--color-spark-soft)_92%,transparent_92%)] text-brand">
-                Know who&apos;s cleared for site.
-              </span>
-            </h1>
-            <p className="rise mt-6 max-w-[30rem] text-lg text-ink-muted [--anim-delay:120ms]">
-              Collect insurance, licences and workers comp from your
-              subcontractors. See who&apos;s approved to work.
-            </p>
-            <div className="rise mt-9 flex flex-col gap-3 [--anim-delay:220ms] sm:flex-row sm:flex-wrap sm:items-center">
-              <PrimaryLink href="/signup">Start {TRIAL_DAYS}-day free trial</PrimaryLink>
-              <SecondaryLink href="/how-it-works">See how it works</SecondaryLink>
-            </div>
-            <ul className="rise mt-7 flex flex-wrap gap-x-6 gap-y-2.5 text-xs font-medium text-ink-muted [--anim-delay:300ms]">
-              {TRUST.map((t) => (
-                <li key={t} className="flex items-center gap-2">
-                  <span className="grid h-5 w-5 place-items-center rounded-full bg-brand-tint">
-                    <Check className="h-3 w-3 text-brand" strokeWidth={3} aria-hidden />
-                  </span>
-                  {t}
-                </li>
-              ))}
-            </ul>
-          </div>
+    <div className="overflow-x-clip">
+      <Hero />
 
-          <div aria-hidden className="relative isolate mx-auto w-full max-w-xl pt-16 [perspective:1600px] lg:max-w-[40rem]">
-            <Glow className="-right-10 top-4 h-80 w-80" />
-            <Glow tone="soft" className="-left-10 bottom-0 h-72 w-72" />
-            <div className="hero-drift">
-              <div className="rise [--anim-delay:180ms]">
-                <ProductPreview />
-              </div>
-            </div>
-            <div className="pop-in absolute left-0 top-0 hidden w-80 items-start gap-3 rounded-card border border-line bg-surface p-3.5 shadow-lg [--anim-delay:900ms] sm:flex lg:-left-8">
-              <span className="ping mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-review-line bg-review-bg text-review">
-                <FileCheck className="h-4 w-4" strokeWidth={2.25} />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold leading-snug">
-                  BJ Plumbing &amp; Gas uploaded Public liability insurance
-                </p>
-                <p className="mt-1 flex justify-between font-mono text-2xs text-ink-subtle">
-                  <span>just now</span>
-                  <span>Example</span>
-                </p>
-              </div>
-            </div>
-            <div className="pop-in absolute -bottom-6 right-2 hidden items-center gap-3 rounded-full border border-line bg-surface py-2 pl-2 pr-5 shadow-lg [--anim-delay:1300ms] sm:flex lg:-right-6">
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-approved text-white">
-                <CircleCheck className="h-5 w-5" strokeWidth={2.25} />
-              </span>
-              <span className="text-sm font-semibold">Harbour Concreting cleared for site</span>
-            </div>
+      {/* Features: phone on a powder panel, words with room to breathe. */}
+      <section id="features" className={`${CONTAINER} scroll-mt-20 pb-16 pt-32 sm:pb-24 lg:pb-32 lg:pt-52`}>
+        <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-12 lg:grid-cols-2 lg:gap-20">
+          <InView anim="left">
+            <PhonePanel>
+              <Phone src={contractorScreen} alt="A contractor's page in Subbies on a phone, with public liability approved and marked as expiring soon." />
+            </PhonePanel>
+          </InView>
+          <div>
+            <InView>
+              <Eyebrow>Features</Eyebrow>
+              <h2 className={`mt-4 max-w-[16ch] ${H2}`}>Know where every subbie stands.</h2>
+              <p className="mt-5 max-w-[44ch] text-base text-ink-muted">
+                Insurance, licences and workers comp in one place, with a straight answer on who can start Monday.
+              </p>
+            </InView>
+            <InView anim="stagger" className="mt-10 grid gap-x-10 gap-y-7 sm:grid-cols-2 sm:gap-y-10">
+              {FEATURES.map((f) => (
+                <div key={f.title} className="flex gap-4 sm:block">
+                  <f.icon className="mt-0.5 h-6 w-6 shrink-0 text-spark" strokeWidth={1.75} aria-hidden />
+                  <div>
+                    <h3 className="text-sm sm:mt-4">{f.title}</h3>
+                    <p className="mt-1 text-xs text-ink-muted sm:mt-1.5">{f.body}</p>
+                  </div>
+                </div>
+              ))}
+            </InView>
           </div>
-        </Section>
+        </div>
       </section>
 
-      {/* The whole flow as one pinned scroll story. */}
-      <Band tone="surface" className="border-b border-line" innerClassName="py-section">
-        <InView>
-          <p className="label-caps eyebrow-dot mb-4 text-brand">How it works</p>
-          <h2 className={`max-w-[20ch] ${H2}`}>
-            From &ldquo;we need someone Monday&rdquo; to <span className="text-brand">approved.</span>
-          </h2>
-        </InView>
-        <div className="mt-6 lg:mt-0">
-          <StoryScroller steps={STEPS} />
-        </div>
-      </Band>
-
-      {/* What you get. */}
-      <Band tone="canvas" className="relative isolate overflow-hidden" innerClassName="py-section">
-        <Glow tone="soft" className="-left-40 top-20 h-[28rem] w-[28rem]" />
-        <InView>
-          <SectionHead label="What you get" title="Everything you need to clear a crew for site." />
-        </InView>
-        <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {FEATURES.map((f, i) => (
-            <InView key={f.title} delay={(i % 3) * 100} className="flex">
-              <article className="surface-raised group flex flex-1 flex-col rounded-card border border-line bg-surface p-6 transition-[transform,box-shadow] duration-[var(--duration-base)] hover:-translate-y-1 hover:shadow-md motion-reduce:hover:translate-y-0 sm:p-7">
-                <span className="grid h-12 w-12 place-items-center rounded-2xl bg-brand text-white shadow-md transition-transform duration-[var(--duration-base)] group-hover:-rotate-6 motion-reduce:group-hover:rotate-0">
-                  <f.icon className="h-6 w-6" strokeWidth={2} aria-hidden />
-                </span>
-                <h3 className="mt-5 text-xl sm:text-[1.375rem]">{f.title}</h3>
-                <p className="mt-2 text-base text-ink-muted">{f.body}</p>
-                {f.plan && (
-                  <span className="mt-4 inline-flex w-fit rounded-full bg-brand-tint px-2.5 py-0.5 text-2xs font-semibold text-brand">
-                    {f.plan}
-                  </span>
-                )}
-              </article>
+      {/* The office view: two panels that slide in from either side. */}
+      <section className="relative isolate py-16 sm:py-24 lg:py-32">
+        <div aria-hidden className="wash absolute inset-0 -z-10" />
+        <div className={CONTAINER}>
+          <InView className="mx-auto max-w-2xl text-center">
+            <h2 className={H2}>The whole picture, before anyone rings you.</h2>
+            <p className="on-sky mx-auto mt-5 max-w-[46ch] text-base text-ink-muted">
+              Who&apos;s cleared, what&apos;s about to lapse and which job it affects.
+            </p>
+          </InView>
+          <div className="mt-14 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-2">
+            <InView anim="left" className="flex">
+              <CompliancePanel />
             </InView>
-          ))}
-        </div>
-      </Band>
-
-      {/* Why Subbies exists: an honest founder note, not a testimonial. */}
-      <Band tone="deep" className="relative isolate overflow-hidden" innerClassName="py-section">
-        <Glow tone="soft" className="-right-40 top-10 h-[30rem] w-[30rem]" />
-        <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-12 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-20">
-          <InView anim="scale" className="relative">
-            <div aria-hidden className="absolute inset-0 -z-10 translate-x-3 translate-y-3 rotate-2 rounded-card bg-brand" />
-            <Image
-              src="/marketing/trust-crew.webp"
-              alt="Two site supervisors reviewing rebar layout on a job site"
-              width={900}
-              height={675}
-              sizes="(min-width: 1024px) 40vw, 90vw"
-              className="aspect-[4/3] w-full -rotate-1 rounded-card border-4 border-surface object-cover shadow-xl"
-            />
-          </InView>
-          <InView delay={120}>
-            <Quote aria-hidden className="mb-4 h-12 w-12 fill-spark text-spark" strokeWidth={1} />
-            <blockquote className="font-display text-2xl font-semibold leading-snug tracking-[-0.02em] sm:text-[2rem] sm:leading-[1.25]">
-              &ldquo;Built by someone who&apos;s spent real afternoons chasing
-              subcontractors for the same insurance certificate twice.&rdquo;
-            </blockquote>
-            <p className="mt-5 text-sm text-ink-muted">
-              Screens on this page are the real product, shown with example data.
-            </p>
-          </InView>
-        </div>
-      </Band>
-
-      {/* Pricing in one line. */}
-      <Band tone="surface" className="border-t border-line" innerClassName="py-section">
-        <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16">
-          <InView>
-            <p className="label-caps eyebrow-dot mb-4 text-brand">Pricing</p>
-            <h2 className={H2}>One monthly price. No per-contractor fees.</h2>
-            <p className="mt-4 text-lg text-ink-muted">
-              {TRIAL_DAYS} days free on every plan. Team plans from A${PLANS.business.amount}.
-            </p>
-            <div className="mt-7">
-              <SecondaryLink href="/pricing">Compare plans</SecondaryLink>
-            </div>
-          </InView>
-          <div className="grid gap-4 sm:grid-cols-3">
-            {(["starter", "business", "pro"] as const).map((id, i) => {
-              const plan = PLANS[id];
-              const dark = plan.featured;
-              return (
-                <InView key={id} delay={i * 100} className="flex">
-                  <Link
-                    href="/pricing"
-                    data-surface={dark ? "sidebar" : undefined}
-                    className={`group relative isolate flex flex-1 flex-col overflow-hidden rounded-card border p-6 transition-transform duration-[var(--duration-base)] hover:-translate-y-1 motion-reduce:hover:translate-y-0 ${
-                      dark ? "border-sidebar-bg bg-sidebar-bg text-sidebar-ink shadow-xl" : "surface-raised border-line bg-surface"
-                    }`}
-                  >
-                    {dark && <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 -z-10 h-48 w-48 rounded-full bg-spark opacity-40 blur-3xl" />}
-                    <span className={`font-display text-xl font-bold ${dark ? "text-sidebar-ink" : ""}`}>{plan.name}</span>
-                    <span className="mt-4 flex items-baseline gap-1.5">
-                      <span className="figure text-5xl">A${plan.amount}</span>
-                      <span className={`text-xs ${dark ? "text-sidebar-ink-muted" : "text-ink-muted"}`}>/mo</span>
-                    </span>
-                    <span className={`mt-4 text-xs ${dark ? "text-sidebar-ink-muted" : "text-ink-muted"}`}>
-                      {plan.seats <= 1 ? "Just you" : `Up to ${plan.seats} team members`}
-                    </span>
-                    <ArrowRight
-                      aria-hidden
-                      className={`mt-6 h-5 w-5 transition-transform duration-[var(--duration-fast)] group-hover:translate-x-1 ${dark ? "text-sidebar-ink" : "text-brand"}`}
-                      strokeWidth={2.25}
-                    />
-                  </Link>
-                </InView>
-              );
-            })}
+            <InView anim="right" className="flex">
+              <RegisterPanel />
+            </InView>
           </div>
+          <p className="on-sky mt-6 text-center text-xs text-ink-muted">Shown with example data.</p>
         </div>
-      </Band>
+      </section>
 
-      <CtaBand />
+      {/* The contractor's side. */}
+      <section className={`${CONTAINER} py-16 sm:py-24 lg:py-32`}>
+        <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-12 lg:grid-cols-2 lg:gap-20">
+          <div className="lg:pl-6">
+            <InView>
+              <Eyebrow>For your contractors</Eyebrow>
+              <h2 className={`mt-4 ${H2}`}>
+                They upload from the ute. <span className="sm:block">No account needed.</span>
+              </h2>
+              <p className="mt-5 max-w-[44ch] text-base text-ink-muted">
+                Logins are where onboarding stalls, so there isn&apos;t one. They tap the link, take a photo and get back to work.
+              </p>
+            </InView>
+            <InView anim="stagger" className="mt-9 space-y-4">
+              {UPLOAD_POINTS.map((p) => (
+                <p key={p} className="flex items-start gap-3 text-sm">
+                  <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-spark-soft text-[#1d4ed8]">
+                    <Check className="h-3.5 w-3.5" strokeWidth={2.75} aria-hidden />
+                  </span>
+                  {p}
+                </p>
+              ))}
+            </InView>
+          </div>
+          <InView anim="right" className="order-first lg:order-none">
+            <PhonePanel>
+              <Phone src={uploadScreen} bar="light" alt="The upload page a contractor opens from their email, listing each document with a button to add a file or take a photo." />
+            </PhonePanel>
+          </InView>
+        </div>
+      </section>
+
+      {/* Three steps, plain. */}
+      <section className={`${CONTAINER} pb-16 sm:pb-24 lg:pb-32`}>
+        <InView className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5 border-t border-line pt-16">
+          <h2 className={`max-w-[18ch] ${H2}`}>From first email to first day on site.</h2>
+          <SecondaryLink href="/how-it-works">See how it works</SecondaryLink>
+        </InView>
+        <InView anim="stagger" className="mt-14 grid gap-10 md:grid-cols-3 md:gap-8">
+          {STEPS.map((s, i) => (
+            <div key={s.title} className="flex gap-5 md:block md:pr-6">
+              <span aria-hidden className="w-6 shrink-0 text-[2.5rem] font-light leading-none tracking-[-0.04em] text-[#7fb6d6]">{i + 1}</span>
+              <div>
+                <h3 className="text-lg md:mt-5">{s.title}</h3>
+                <p className="mt-1.5 max-w-[34ch] text-sm text-ink-muted">{s.body}</p>
+              </div>
+            </div>
+          ))}
+        </InView>
+      </section>
+
+      <Pricing />
+      <Trust />
+
+      <section id="faq" className={`${CONTAINER} scroll-mt-20 py-16 sm:py-24 lg:py-32`}>
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-20">
+          <InView>
+            <Eyebrow>FAQ</Eyebrow>
+            <h2 className={`mt-4 max-w-[14ch] ${H2}`}>Questions we get asked.</h2>
+          </InView>
+          <InView>
+            <FaqList items={FAQ} />
+          </InView>
+        </div>
+      </section>
+
+      <InView>
+        <CtaBand
+          heading="Get your next crew cleared for site."
+          sub="Send your first request in a few minutes."
+          secondary={{ href: "/pricing", label: "See pricing" }}
+          phone={
+            <div aria-hidden className="mx-auto -mb-64 mt-4 lg:-mb-72 lg:mt-0">
+              <Phone src={dashboardScreen} alt="" />
+            </div>
+          }
+        />
+      </InView>
+    </div>
+  );
+}
+
+/** Sky behind the nav, headline left, phone in the middle, the pitch right. */
+function Hero() {
+  return (
+    <section className="relative isolate -mt-16 lg:-mt-[72px]">
+      <div aria-hidden className="absolute inset-0 -z-10 overflow-hidden">
+        <div className="lag sky-hero absolute inset-0 [--lag:70px]" />
+      </div>
+      <div
+        className={`${CONTAINER} grid grid-cols-[minmax(0,1fr)] gap-x-10 pt-28 sm:pt-32 lg:grid-cols-[minmax(0,1fr)_21rem] lg:pt-36 xl:grid-cols-[minmax(0,1.32fr)_19rem_minmax(0,0.88fr)] xl:gap-x-14`}
+      >
+        <div className="on-sky lg:pt-6 xl:pt-10">
+          <h1 className="text-[clamp(2.125rem,10.8vw,2.625rem)] leading-[1.05] sm:text-[3.5rem] xl:text-[clamp(3.25rem,4.25vw,4rem)]">
+            <span className="line-up block">Cleared for site,</span>
+            <span className="line-up block [--anim-delay:80ms]">without the chase.</span>
+          </h1>
+          <div className="xl:hidden">
+            <Pitch />
+          </div>
+          <div className="rise mt-9 flex flex-wrap gap-2 [--anim-delay:260ms] sm:gap-3 xl:mt-12">
+            <div className="flex items-center gap-2 rounded-2xl border border-white/80 bg-white/80 py-2.5 pl-2.5 pr-3 shadow-sm sm:gap-3 sm:pl-3 sm:pr-5">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-tile-expiring sm:h-10 sm:w-10 text-attention">
+                <CalendarClock className="h-5 w-5" strokeWidth={2} aria-hidden />
+              </span>
+              <p className="whitespace-nowrap text-2xs leading-tight text-ink-muted sm:text-xs">
+                <span className="block text-lg font-semibold text-ink">2</span>
+                expiring soon
+              </p>
+            </div>
+            <div className="flex items-center gap-2 rounded-2xl border border-white/80 bg-white/80 py-2.5 pl-2.5 pr-3 shadow-sm sm:gap-3 sm:pl-3 sm:pr-5">
+              <span aria-hidden className="flex -space-x-2.5">
+                {["BJ", "DE", "LE"].map((n) => (
+                  <span key={n} className="grid h-8 w-8 place-items-center rounded-full border-2 border-white bg-spark-soft text-[11px] font-semibold text-ink sm:h-10 sm:w-10 sm:text-2xs">
+                    {n}
+                  </span>
+                ))}
+              </span>
+              <p className="whitespace-nowrap text-2xs leading-tight text-ink-muted sm:text-xs">
+                <span className="block text-lg font-semibold text-ink">3</span>
+                new uploads
+              </p>
+            </div>
+          </div>
+          <p className="rise mt-4 text-2xs text-ink-muted [--anim-delay:320ms]">Real Subbies screens, shown with example data.</p>
+        </div>
+
+        {/* The one focal object. It hangs over the bottom edge of the sky. */}
+        <PauseOffscreen className="relative z-10 mx-auto -mb-20 mt-14 w-fit lg:-mb-28 lg:mt-0">
+          {/* Slides, never fades: on a phone this is the page's largest element. */}
+          <div className="line-up [--anim-delay:120ms] [--up:32px]">
+            <Tilt>
+              <Phone src={dashboardScreen} priority alt="The Subbies dashboard on a phone: 8 of 12 contractors approved, 3 pending, with expiring and expired documents flagged." />
+            </Tilt>
+          </div>
+          <div aria-hidden className="lag absolute -left-7 top-[56%] [--lag:34px] sm:-left-24">
+            <div className="pop-in [--anim-delay:550ms]">
+              <div className="idle flex w-56 items-start gap-3 rounded-2xl bg-white p-3.5 shadow-lg">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-tile-expiring text-attention">
+                  <BellRing className="h-4.5 w-4.5" strokeWidth={2} />
+                </span>
+                <p className="text-[13px] leading-snug text-ink-muted">
+                  <span className="block font-semibold text-ink">Expires in 6 days</span>
+                  Northside Electrical, public liability
+                </p>
+              </div>
+            </div>
+          </div>
+          <div aria-hidden className="lag absolute -right-7 top-[22%] [--lag:52px] sm:-right-20 xl:-right-[4.5rem] xl:top-[10%]">
+            <div className="pop-in [--anim-delay:700ms]">
+              <div className="idle rounded-2xl bg-white p-4 text-center shadow-lg [--idle-delay:-2s]">
+                <Ring value={CLEARED / TOTAL} className="mx-auto h-[4.5rem] w-[4.5rem]">
+                  <span className="text-base font-semibold">{Math.round((CLEARED / TOTAL) * 100)}%</span>
+                </Ring>
+                <p className="mt-2 text-[13px] leading-tight text-ink-muted">
+                  <span className="block font-semibold text-ink">
+                    {CLEARED} of {TOTAL}
+                  </span>
+                  approved
+                </p>
+              </div>
+            </div>
+          </div>
+        </PauseOffscreen>
+
+        <div className="on-sky hidden self-end pb-20 pl-2 xl:block">
+          <Pitch />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Pitch() {
+  return (
+    <>
+      <p className="line-up mt-5 max-w-[34ch] text-base text-ink-muted [--anim-delay:160ms]">
+        Subbies collects insurance, licences and workers comp from your contractors, then keeps after them when it&apos;s time to renew.
+      </p>
+      <div className="rise mt-7 flex flex-col items-stretch gap-3 [--anim-delay:220ms] min-[420px]:flex-row min-[420px]:flex-wrap min-[420px]:items-center">
+        <PrimaryLink href="/signup">Start free for {TRIAL_DAYS} days</PrimaryLink>
+        <ButtonLink href="/pricing" variant="ghost" size="lg" className="rounded-full! text-ink!">
+          See pricing
+        </ButtonLink>
+      </div>
     </>
+  );
+}
+
+function PhonePanel({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="sky-panel relative flex h-[26rem] justify-center overflow-hidden rounded-[28px] pt-10 sm:h-[36rem] sm:rounded-[32px] sm:pt-16">
+      <Tilt>{children}</Tilt>
+    </div>
+  );
+}
+
+/** A single-value ring with a round end. The number inside is the text. */
+function Ring({ value, className = "", children }: { value: number; className?: string; children: React.ReactNode }) {
+  const c = 2 * Math.PI * 42;
+  return (
+    <div className={`relative ${className}`}>
+      <svg viewBox="0 0 100 100" aria-hidden className="h-full w-full -rotate-90">
+        <circle cx="50" cy="50" r="42" fill="none" stroke="#e2e8f0" strokeWidth="9" />
+        <circle cx="50" cy="50" r="42" fill="none" stroke="#2e9e4f" strokeWidth="9" strokeLinecap="round" strokeDasharray={`${value * c} ${c}`} />
+      </svg>
+      <span className="absolute inset-0 grid place-items-center">{children}</span>
+    </div>
+  );
+}
+
+function CompliancePanel() {
+  return (
+    <div className="sky-panel on-sky flex min-w-0 flex-1 flex-col rounded-[28px] p-6 sm:rounded-[32px] sm:p-10">
+      <h3 className="text-lg">Compliance at a glance</h3>
+      <p className="mt-1.5 max-w-[40ch] text-sm text-ink-muted">Every contractor counted once, by their most urgent status.</p>
+      <p className="mt-8 flex items-baseline gap-2.5">
+        <span className="text-[3.5rem] font-medium leading-none tracking-[-0.04em]">
+          <CountUp to={CLEARED} />
+        </span>
+        <span className="text-sm text-ink-muted">of {TOTAL} approved</span>
+      </p>
+      <div aria-hidden className="mt-5 flex h-3 gap-1">
+        {STATUS_MIX.map((s, i) => (
+          <span key={s.label} className="overflow-hidden rounded-full" style={{ flexGrow: s.value, flexBasis: 0 }}>
+            <span className="grow block h-full rounded-full" style={{ background: s.color, ["--i" as string]: i }} />
+          </span>
+        ))}
+      </div>
+      <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-2xs">
+        {STATUS_MIX.map((s) => (
+          <li key={s.label} className="flex items-center gap-2">
+            <span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: s.color }} />
+            {s.value} {s.label.toLowerCase()}
+          </li>
+        ))}
+      </ul>
+      <div className="mt-auto pt-10">
+        <p className="label-caps text-ink-muted">Cleared, by project</p>
+        <ul className="mt-4 space-y-4">
+          {BY_PROJECT.map((p, i) => (
+            <li key={p.name} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 text-xs">
+              <span className="truncate font-medium">{p.name}</span>
+              <span className="tabular-nums text-ink-muted">
+                {p.cleared} of {p.total}
+              </span>
+              <span aria-hidden className="col-span-2 h-2 overflow-hidden rounded-full bg-white/80">
+                <span
+                  className="grow block h-full rounded-full bg-[#2563eb]"
+                  style={{ transform: `translateX(${(p.cleared / p.total) * 100 - 100}%)`, ["--i" as string]: i }}
+                />
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+function RegisterPanel() {
+  return (
+    <div className="sky-panel on-sky flex min-w-0 flex-1 flex-col rounded-[28px] p-6 sm:rounded-[32px] sm:p-10">
+      <h3 className="text-lg">Nothing lapses quietly</h3>
+      <p className="mt-1.5 max-w-[42ch] text-sm text-ink-muted">Each document has an expiry date, and the urgent ones come to the top.</p>
+      <ul className="mt-8 divide-y divide-line rounded-[20px] bg-white px-4 shadow-sm sm:px-6">
+        {REGISTER.map((r) => (
+          <li key={r.name} className="py-3.5">
+            <div className="flex items-baseline justify-between gap-3">
+              <p className="min-w-0 truncate text-sm font-semibold">{r.name}</p>
+              <p className="shrink-0 text-xs tabular-nums">{r.when}</p>
+            </div>
+            <div className="mt-1 flex items-center justify-between gap-3">
+              <p className="min-w-0 truncate text-xs text-ink-muted">{r.doc}</p>
+              <StatusBadge kind="requirement" status={r.state} size="sm" />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Real plans, real prices (lib/billing/plans.ts). The middle one sits in a navy frame. */
+function Pricing() {
+  return (
+    <section id="pricing" className="relative isolate scroll-mt-20 py-16 sm:py-24 lg:py-32">
+      <div aria-hidden className="wash absolute inset-0 -z-10" />
+      <div className={CONTAINER}>
+        <InView className="mx-auto max-w-2xl text-center">
+          <h2 className={H2}>
+            One monthly price. <span className="sm:block">No per-contractor fees.</span>
+          </h2>
+          <p className="on-sky mt-5 text-base text-ink-muted">{TRIAL_DAYS} days free on every plan. Change or cancel any time.</p>
+        </InView>
+        <InView anim="stagger" className="mx-auto mt-14 grid max-w-6xl grid-cols-[minmax(0,1fr)] items-center gap-6 lg:grid-cols-3">
+          {PLAN_IDS.map((id) => {
+            const plan = PLANS[id];
+            const top = plan.featured;
+            const card = (
+              <div className={`overflow-hidden bg-white ${top ? "rounded-[22px]" : "rounded-[24px] border border-line"}`}>
+                <div className={`px-6 pb-7 sm:px-8 ${top ? "sky-panel on-sky pt-9" : "pt-8"}`}>
+                  <h3 className="text-base">{plan.name}</h3>
+                  <p className="mt-1.5 min-h-12 text-xs text-ink-muted">{plan.blurb}</p>
+                  <p className="mt-6 flex items-baseline gap-1.5">
+                    <span className="text-[2.75rem] font-medium leading-none tracking-[-0.04em]">A${plan.amount}</span>
+                    <span className="text-xs text-ink-muted">a month</span>
+                  </p>
+                  <ButtonLink href="/signup" variant={top ? "primary" : "provider"} size="lg" className="mt-7 w-full rounded-full!">
+                    Start free trial
+                  </ButtonLink>
+                </div>
+                <div className={`px-6 pb-9 sm:px-8 ${top ? "pt-7" : "pt-1"}`}>
+                  <p className="flex items-center gap-3 text-ink-muted">
+                    <span className="label-caps">Features</span>
+                    <span aria-hidden className="h-px flex-1 bg-line" />
+                  </p>
+                  <ul className={`mt-5 text-xs ${top ? "space-y-4" : "space-y-3.5"}`}>
+                    {planHighlights(id).map((f) => (
+                      <li key={f} className="flex items-start gap-3">
+                        <span className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full ${top ? "bg-ink text-white" : "border border-line-strong text-ink-muted"}`}>
+                          <Check className="h-3 w-3" strokeWidth={3} aria-hidden />
+                        </span>
+                        {f}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            );
+            return top ? (
+              <div key={id} className="order-first lg:order-none">
+                <div className="rounded-[28px] bg-ink p-1.5 shadow-xl transition-transform duration-300 ease-out motion-safe:hover:scale-[1.02]">
+                  <p className="py-3 text-center text-xs font-semibold text-white">{plan.tag}</p>
+                  {card}
+                </div>
+              </div>
+            ) : (
+              <div key={id}>{card}</div>
+            );
+          })}
+        </InView>
+        <p className="mt-10 text-center">
+          <a href="/pricing" className={buttonClasses("ghost", "lg", "rounded-full! text-ink!")}>
+            Compare every feature
+          </a>
+        </p>
+      </div>
+    </section>
+  );
+}
+
+/** No customer quotes exist yet, so none are shown: the founder's own words and three facts. */
+function Trust() {
+  return (
+    <section className={`${CONTAINER} py-16 sm:py-24 lg:py-32`}>
+      <InView className="max-w-2xl">
+        <Eyebrow>Why Subbies</Eyebrow>
+        <h2 className={`mt-4 ${H2}`}>No fuss, no lock-in.</h2>
+      </InView>
+      <InView anim="stagger" className="mt-14 grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-2 xl:grid-cols-[minmax(0,1.35fr)_repeat(3,minmax(0,1fr))]">
+        <figure className="flex flex-col rounded-[20px] md:min-h-[22rem] bg-surface-muted p-7 sm:p-8">
+          <Quote aria-hidden className="h-14 w-14 fill-[#cde9f7] text-[#cde9f7]" strokeWidth={1} />
+          <blockquote className="mt-6 text-lg font-medium leading-snug tracking-[-0.02em]">
+            &ldquo;Built by someone who&apos;s spent real afternoons chasing subcontractors for the same insurance certificate twice.&rdquo;
+          </blockquote>
+          <figcaption className="mt-auto pt-8 text-xs text-ink-muted">From the founder of Subbies</figcaption>
+        </figure>
+        {TRUST.map((t) => (
+          <div key={t.title} className="flex flex-col rounded-[20px] bg-surface-muted p-7 sm:p-8 md:min-h-[22rem]">
+            <t.icon className="h-7 w-7 text-spark" strokeWidth={1.5} aria-hidden />
+            <div className="mt-auto pt-6 md:pt-10">
+              <h3 className="text-base">{t.title}</h3>
+              <p className="mt-2 text-xs text-ink-muted">{t.body}</p>
+            </div>
+          </div>
+        ))}
+      </InView>
+    </section>
   );
 }

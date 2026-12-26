@@ -37,19 +37,20 @@ export const metadata: Metadata = {
     template: "%s · Subbies",
   },
   description:
-    "Collect, review, and track contractor compliance documents without chasing paperwork.",
+    "Collect insurance, licences and workers comp from your subcontractors, and see who's cleared for site.",
   openGraph: {
     type: "website",
     siteName: "Subbies",
-    title: "Subbies: contractor compliance, without the chasing",
+    locale: "en_AU",
+    title: "Subbies: cleared for site, without the chase",
     description:
-      "Collect, review, and track contractor compliance documents without chasing paperwork.",
+      "Collect insurance, licences and workers comp from your subcontractors, and see who's cleared for site.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Subbies: contractor compliance, without the chasing",
+    title: "Subbies: cleared for site, without the chase",
     description:
-      "Collect, review, and track contractor compliance documents without chasing paperwork.",
+      "Collect insurance, licences and workers comp from your subcontractors, and see who's cleared for site.",
   },
 };
 

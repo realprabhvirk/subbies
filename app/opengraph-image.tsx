@@ -5,16 +5,16 @@ import { ImageResponse } from "next/og";
 
 export const runtime = "nodejs";
 
-export const alt = "Subbies: contractor compliance, without the chasing";
+export const alt = "Subbies: cleared for site, without the chase";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-// Design-system tokens (see app/globals.css / lib/email/template.ts).
-const CANVAS = "#f8f6f4";
-const SURFACE = "#fcfcfa";
-const INK = "#120e0e";
-const INK_MUTED = "#7a736f";
-const LINE = "#ebe7e3";
+// The public site's palette (see app/(marketing)/marketing.css).
+const CANVAS = "linear-gradient(180deg, #bfe2f5 0%, #eef8fd 70%, #ffffff 100%)";
+const SURFACE = "#ffffff";
+const INK = "#16294d";
+const INK_MUTED = "#47566d";
+const LINE = "#d6e4ee";
 
 // The site's own typeface, Manrope (SIL Open Font License; licence alongside
 // in app/_fonts). Bundled as static TTF because the image renderer can't read
@@ -72,7 +72,7 @@ export default async function OpengraphImage() {
               maxWidth: 940,
             }}
           >
-            Contractor compliance, without the chasing.
+            Cleared for site, without the chase.
           </div>
           <div style={{ fontSize: 34, color: INK_MUTED, maxWidth: 900, lineHeight: 1.35 }}>
             Collect, review and track your subcontractors&rsquo; licences and
